@@ -2,10 +2,16 @@ import { useState } from "react";
 import { useDetections } from "../../api/methaneQueries";
 import type { Detection } from "../../api/types";
 import {
+  BELOW_FLOOR_TAG,
+  FLAG_HINTS,
+  type FeedFilter,
   ML_Q_CAPTION,
   NOISE_FLOOR_TOOLTIP,
   disagreementBadge,
   formatEmission,
+  isFeedFilterActive,
+  matchesFeedFilter,
+  tagCounts,
 } from "../../lib/methane";
 import { useMethaneStore } from "../../stores/methaneStore";
 
@@ -15,10 +21,14 @@ export function DetectionFeed() {
   const site = useMethaneStore((s) => s.selectedSite);
   const selectedId = useMethaneStore((s) => s.selectedDetectionId);
   const select = useMethaneStore((s) => s.selectDetection);
+  const feedFilter = useMethaneStore((s) => s.feedFilter);
+  const clearFeedFilter = useMethaneStore((s) => s.clearFeedFilter);
   const [filter, setFilter] = useState<SourceFilter>("all");
   const { data: detections } = useDetections(site?.id ?? null, filter === "all" ? null : filter);
 
   if (!site) return <p className="muted">Select a site to see its detections.</p>;
+
+  const shown = (detections ?? []).filter((d) => matchesFeedFilter(d, feedFilter));
 
   return (
     <>
@@ -33,11 +43,21 @@ export function DetectionFeed() {
           </button>
         ))}
       </div>
+      {detections && detections.length > 0 ? (
+        <FeedFilterPanel detections={detections} shownCount={shown.length} />
+      ) : null}
       {!detections || detections.length === 0 ? (
         <p className="muted">No detections yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="muted feed-filter-empty">
+          No detections match the filter.{" "}
+          <button className="mini" onClick={clearFeedFilter}>
+            Clear filter
+          </button>
+        </p>
       ) : (
         <ul className="detection-feed">
-          {detections.map((d) => (
+          {shown.map((d) => (
             <DetectionCard
               key={d.id}
               detection={d}
@@ -48,6 +68,124 @@ export function DetectionFeed() {
         </ul>
       )}
     </>
+  );
+}
+
+const MODE_LABEL = { require: "showing only these", exclude: "hidden" } as const;
+
+function tagHint(tag: string): string {
+  return tag === BELOW_FLOOR_TAG ? NOISE_FLOOR_TOOLTIP : (FLAG_HINTS[tag] ?? "QC flag");
+}
+
+/**
+ * Filter the feed by QC flag (and method). Chips list the tags present at this
+ * site with their counts, plus any active tag that is absent here — an active
+ * filter must never be invisible, since the filter is kept across site switches.
+ */
+function FeedFilterPanel({
+  detections,
+  shownCount,
+}: {
+  detections: Detection[];
+  shownCount: number;
+}) {
+  const feedFilter = useMethaneStore((s) => s.feedFilter);
+  const cycleTag = useMethaneStore((s) => s.cycleTagFilter);
+  const setMethod = useMethaneStore((s) => s.setMethodFilter);
+  const clear = useMethaneStore((s) => s.clearFeedFilter);
+  const active = isFeedFilterActive(feedFilter);
+  const [open, setOpen] = useState(active);
+
+  const counts = tagCounts(detections);
+  const present = new Set(counts.map(([tag]) => tag));
+  const chips: [string, number][] = [
+    ...counts,
+    ...Object.keys(feedFilter.tags)
+      .filter((tag) => !present.has(tag))
+      .map((tag): [string, number] => [tag, 0]),
+  ];
+  const methods = new Set(detections.map((d) => d.method));
+  const nActive = Object.keys(feedFilter.tags).length + (feedFilter.method !== "all" ? 1 : 0);
+
+  return (
+    <div className="feed-filter">
+      <div className="feed-filter-bar">
+        <button
+          className="feed-filter-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? "▾" : "▸"} Filter{active ? ` · ${nActive} active` : ""}
+        </button>
+        <span className="muted feed-filter-count">
+          {shownCount} of {detections.length}
+        </span>
+        {active ? (
+          <button className="mini" onClick={clear}>
+            Clear
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <div className="feed-filter-body">
+          {methods.size > 1 || feedFilter.method !== "all" ? (
+            <div className="source-filter">
+              {(["all", "mbmp", "mbsp"] as const).map((m) => (
+                <button
+                  key={m}
+                  className={feedFilter.method === m ? "toggle active" : "toggle"}
+                  onClick={() => setMethod(m)}
+                >
+                  {m === "all" ? "Any method" : m.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {chips.length === 0 ? (
+            <p className="muted">No QC flags at this site.</p>
+          ) : (
+            <div className="tag-chips">
+              {chips.map(([tag, n]) => (
+                <TagChip
+                  key={tag}
+                  tag={tag}
+                  count={n}
+                  mode={feedFilter.tags[tag]}
+                  onClick={() => cycleTag(tag)}
+                />
+              ))}
+            </div>
+          )}
+          <p className="muted feed-filter-help">Click a flag: show only → hide → off.</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function TagChip({
+  tag,
+  count,
+  mode,
+  onClick,
+}: {
+  tag: string;
+  count: number;
+  mode: FeedFilter["tags"][string] | undefined;
+  onClick: () => void;
+}) {
+  const state = mode ? ` — ${MODE_LABEL[mode]}` : "";
+  return (
+    <button
+      className={`tag-chip${mode ? ` ${mode}` : ""}`}
+      aria-pressed={mode !== undefined}
+      title={`${tagHint(tag)}${state}`}
+      onClick={onClick}
+    >
+      {mode === "require" ? "✓ " : mode === "exclude" ? "✕ " : ""}
+      <span className="tag-label">{tag === BELOW_FLOOR_TAG ? "below noise floor" : tag}</span>
+      <span className="tag-count">{count}</span>
+    </button>
   );
 }
 

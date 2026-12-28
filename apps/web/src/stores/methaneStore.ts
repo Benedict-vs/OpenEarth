@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import type { Site } from "../api/types";
-import { type AnalysisArea, defaultAnalysisArea } from "../lib/methane";
+import {
+  type AnalysisArea,
+  defaultAnalysisArea,
+  EMPTY_FEED_FILTER,
+  type FeedFilter,
+  nextTagMode,
+} from "../lib/methane";
 
 export interface RunParams {
   method: "mbmp" | "mbsp";
@@ -47,6 +53,9 @@ interface MethaneState {
   /** ΔXCH4 detection overlay visibility + opacity (bare-eye RGB comparison). */
   overlayVisible: boolean;
   overlayOpacity: number;
+  /** Detection-feed filter by QC flag / method. Kept across site switches on purpose:
+   * "hide source_not_in_mask" is an audit stance, not a per-site choice. */
+  feedFilter: FeedFilter;
 
   selectSite(site: Site | null): void;
   setDates(start: string, end: string): void;
@@ -64,6 +73,10 @@ interface MethaneState {
   setRgbPreview(enabled: boolean): void;
   setOverlayVisible(visible: boolean): void;
   setOverlayOpacity(opacity: number): void;
+  /** Cycle one tag's filter mode: off → show only → hide → off. */
+  cycleTagFilter(tag: string): void;
+  setMethodFilter(method: FeedFilter["method"]): void;
+  clearFeedFilter(): void;
 }
 
 const DEFAULT_PARAMS: RunParams = {
@@ -100,6 +113,7 @@ export const useMethaneStore = create<MethaneState>()((set) => ({
   rgbPreviewEnabled: true,
   overlayVisible: true,
   overlayOpacity: 0.85,
+  feedFilter: EMPTY_FEED_FILTER,
 
   selectSite: (site) =>
     set({
@@ -157,6 +171,16 @@ export const useMethaneStore = create<MethaneState>()((set) => ({
   setRgbPreview: (enabled) => set({ rgbPreviewEnabled: enabled }),
   setOverlayVisible: (visible) => set({ overlayVisible: visible }),
   setOverlayOpacity: (opacity) => set({ overlayOpacity: opacity }),
+  cycleTagFilter: (tag) =>
+    set((s) => {
+      const tags = { ...s.feedFilter.tags };
+      const next = nextTagMode(tags[tag]);
+      if (next) tags[tag] = next;
+      else delete tags[tag];
+      return { feedFilter: { ...s.feedFilter, tags } };
+    }),
+  setMethodFilter: (method) => set((s) => ({ feedFilter: { ...s.feedFilter, method } })),
+  clearFeedFilter: () => set({ feedFilter: EMPTY_FEED_FILTER }),
 }));
 
 /**

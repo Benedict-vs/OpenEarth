@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import type { DetectionDetail, Site } from "../api/types";
 import {
+  BELOW_FLOOR_TAG,
   DEFAULT_ANALYSIS_KM,
+  EMPTY_FEED_FILTER,
   FLAG_HINTS,
   MIN_ANALYSIS_KM,
   analysisAreaPx,
@@ -13,15 +15,20 @@ import {
   disagreementBadge,
   formatEmission,
   formatFloorTh,
+  detectionTags,
   histogramOption,
+  isFeedFilterActive,
   isIntInRange,
   kghToTh,
+  matchesFeedFilter,
   mgrsTile,
   mlDetectionNumbers,
+  nextTagMode,
   parseNumberInput,
   pctFraction,
   referenceCheck,
   referenceDeltaDays,
+  tagCounts,
   toImageCoordinates,
   verdictBadge,
 } from "./methane";
@@ -334,4 +341,76 @@ it("shows the source → mask distance only when a source was given", () => {
   expect(detectionNumbers(withSource).find((r) => r.label === "Source → mask")?.value).toBe(
     "1412 m",
   );
+});
+
+describe("feed filter", () => {
+  const hit = {
+    flags: ["possible_reference_contamination"],
+    below_noise_floor: true,
+    method: "mbmp",
+  };
+  const miss = {
+    flags: ["possible_reference_contamination", "source_not_in_mask", "surface_correlated"],
+    below_noise_floor: false,
+    method: "mbmp",
+  };
+  const mbsp = { flags: ["source_not_in_mask"], below_noise_floor: false, method: "mbsp" };
+
+  it("treats below_noise_floor as a tag alongside the QC flags", () => {
+    expect(detectionTags(hit)).toEqual(["possible_reference_contamination", BELOW_FLOOR_TAG]);
+    expect(detectionTags(miss)).toEqual(miss.flags);
+  });
+
+  it("counts tags per detection, most common first", () => {
+    expect(tagCounts([hit, miss, mbsp])).toEqual([
+      ["possible_reference_contamination", 2],
+      ["source_not_in_mask", 2],
+      [BELOW_FLOOR_TAG, 1],
+      ["surface_correlated", 1],
+    ]);
+    // A duplicated flag on one detection still counts that detection once.
+    expect(tagCounts([{ flags: ["a", "a"], below_noise_floor: false }])).toEqual([["a", 1]]);
+  });
+
+  it("the empty filter matches everything and is inactive", () => {
+    expect(isFeedFilterActive(EMPTY_FEED_FILTER)).toBe(false);
+    for (const d of [hit, miss, mbsp]) expect(matchesFeedFilter(d, EMPTY_FEED_FILTER)).toBe(true);
+  });
+
+  it("require keeps only carriers; exclude drops them; both combine with AND", () => {
+    const req = { tags: { source_not_in_mask: "require" as const }, method: "all" as const };
+    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, req))).toEqual([false, true, true]);
+
+    const exc = { tags: { source_not_in_mask: "exclude" as const }, method: "all" as const };
+    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, exc))).toEqual([true, false, false]);
+
+    const both = {
+      tags: { source_not_in_mask: "require" as const, surface_correlated: "exclude" as const },
+      method: "all" as const,
+    };
+    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, both))).toEqual([false, false, true]);
+  });
+
+  it("filters by method and by the below-noise-floor pseudo-tag", () => {
+    const onlyMbsp = { tags: {}, method: "mbsp" as const };
+    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, onlyMbsp))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(isFeedFilterActive(onlyMbsp)).toBe(true);
+
+    const aboveFloor = { tags: { [BELOW_FLOOR_TAG]: "exclude" as const }, method: "all" as const };
+    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, aboveFloor))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("a chip click cycles off → require → exclude → off", () => {
+    expect(nextTagMode(undefined)).toBe("require");
+    expect(nextTagMode("require")).toBe("exclude");
+    expect(nextTagMode("exclude")).toBeUndefined();
+  });
 });

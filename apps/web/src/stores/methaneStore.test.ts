@@ -29,6 +29,7 @@ describe("methaneStore", () => {
       },
       selectedDetectionId: null,
       job: null,
+      feedFilter: { tags: {}, method: "all" },
     });
   });
 
@@ -122,5 +123,26 @@ describe("methaneStore", () => {
     expect(isStillOnSite(1)).toBe(false);
     useMethaneStore.getState().selectSite(null);
     expect(isStillOnSite(1)).toBe(false);
+  });
+
+  it("the feed filter cycles per tag and survives a site switch", () => {
+    const store = useMethaneStore.getState();
+    store.cycleTagFilter("source_not_in_mask");
+    expect(useMethaneStore.getState().feedFilter.tags).toEqual({ source_not_in_mask: "require" });
+    store.cycleTagFilter("source_not_in_mask");
+    store.setMethodFilter("mbsp");
+    expect(useMethaneStore.getState().feedFilter).toEqual({
+      tags: { source_not_in_mask: "exclude" },
+      method: "mbsp",
+    });
+
+    // An audit stance ("hide misses") carries across sites, unlike the run selection.
+    store.selectSite(SITE);
+    expect(useMethaneStore.getState().feedFilter.tags).toEqual({ source_not_in_mask: "exclude" });
+
+    store.cycleTagFilter("source_not_in_mask");
+    expect(useMethaneStore.getState().feedFilter.tags).toEqual({});
+    store.clearFeedFilter();
+    expect(useMethaneStore.getState().feedFilter).toEqual({ tags: {}, method: "all" });
   });
 });

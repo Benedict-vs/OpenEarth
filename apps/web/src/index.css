@@ -1422,6 +1422,82 @@ button.link-button {
   gap: 4px;
   margin-bottom: 8px;
 }
+/* Detection-feed flag filter */
+.feed-filter {
+  margin-bottom: 8px;
+}
+.feed-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feed-filter-toggle {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.feed-filter-count {
+  font-size: 11px;
+  margin-left: auto;
+}
+.feed-filter-body {
+  margin-top: 6px;
+  padding: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.tag-chip:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.tag-chip.require {
+  background: var(--accent-dim);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.tag-chip.exclude {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.tag-chip.exclude .tag-label {
+  text-decoration: line-through;
+}
+.tag-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.feed-filter-help {
+  margin: 6px 0 0;
+  font-size: 11px;
+}
+.feed-filter-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .source-badge {
   font-size: 10px;
   padding: 1px 6px;
