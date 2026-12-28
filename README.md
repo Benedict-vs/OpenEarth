@@ -5,6 +5,12 @@ region and time window, quantify methane super-emitters with a physics-honest re
 two scenes side by side, and export polished timelapse movies — all served from Google Earth
 Engine through a clean API and a fast MapLibre GL web app.
 
+![Methane enhancement around a well near Hassi Messaoud, Algeria: no plume on 2 January 2020, a plume of 32.6 ± 11.2 t/h on 4 January 2020](docs/images/methane-plume-hassi-messaoud.png)
+
+*Methane Lab retrieval of the January 2020 well blowout near Hassi Messaoud, Algeria (Sentinel-2,
+MBMP): no plume on 2 January, 32.6 ± 11.2 t/h on 4 January, against 21 ± 6 t/h published (Pandey
+et al. 2023). The speckle along the dunes is surface noise.*
+
 ## Stack
 
 Three layers, one workspace:
@@ -50,6 +56,10 @@ Three layers, one workspace:
   running render can be **stopped** — its completed frames are kept as a "Partial — N frames"
   gallery item (with a movie when ≥ 2 frames). Optional frame-to-frame **smoothing** cross-fades
   between frames at encode time (a display effect, not more data).
+
+![Las Vegas in 1984 and 2024, annual Landsat composites](docs/images/las-vegas-1984-2024.jpg)
+
+*Timelapse Studio: first and last full-year frames of a 42-frame Landsat timelapse, 1984–2024.*
 
 ## Data sources
 
