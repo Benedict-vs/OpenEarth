@@ -146,7 +146,7 @@ def test_builder_product_is_422(client: TestClient, seams: dict[str, Any]) -> No
     body = {**GEOTIFF_BODY, "product": "CH4_ANOMALY"}
     response = client.post("/api/export/geotiff", json=body)
     assert response.status_code == 422
-    assert "Phase 3" in response.json()["detail"]
+    assert "methane_ref" in response.json()["detail"]
 
 
 # ── PNG: synchronous attachment ──────────────────────────────

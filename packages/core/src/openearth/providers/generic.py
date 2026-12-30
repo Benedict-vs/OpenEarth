@@ -50,6 +50,30 @@ def _mask_valid_range(image: ee.Image, config: ProductSpec) -> ee.Image:
     return image.updateMask(valid)
 
 
+def get_raw_band_collection(
+    dataset_id: str,
+    product_key: str,
+    band: str,
+    roi: ROI,
+    start_date: str | date | datetime,
+    end_date: str | date | datetime,
+) -> ee.ImageCollection:
+    """One raw *band* of the collection behind *product_key*, filtered but unmasked.
+
+    A user compare recipe names raw bands in ``bands``, exactly like an
+    ``expression`` product does; those have no ``[products.*]`` entry of their own
+    and so no valid range to mask with.
+    """
+    dataset = get_dataset(dataset_id)
+    config = dataset.get(product_key)
+    return (
+        ee.ImageCollection(config.collection_id or dataset.collection_id)
+        .filterDate(to_ee_date(start_date), to_ee_date(end_date))
+        .filterBounds(roi.to_ee_geometry())
+        .select([band])
+    )
+
+
 def get_generic_collection(
     dataset_id: str,
     product_key: str,

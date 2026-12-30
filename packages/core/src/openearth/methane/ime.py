@@ -10,7 +10,7 @@ retrieval noise (off-plume bootstrap), and the mass-balance model error.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -178,6 +178,17 @@ def quantify(
     with np.errstate(divide="ignore", invalid="ignore"):
         q_draw = u_eff_draw / length_draw * ime_draw * 3600.0 * model_factor
     q_draw = q_draw[np.isfinite(q_draw)]
+    mask_npx_by_k = {f"{k:g}": int(n) for k, n in zip(mc.k_grid, npix_k, strict=True)}
+    if q_draw.size == 0:
+        # A faint plume can survive the display threshold yet none of the MC ones;
+        # there is no rate distribution then, only the measured mass and length.
+        return replace(
+            _nan_estimate(u10, sigma_u10, wind.wind_from_deg, mc.n),
+            ime_kg=ime_kg(delta_omega, display.mask, grid),
+            l_m=plume_length_m(display.mask, grid),
+            sigma_noise_delta_omega=sigma_noise,
+            mask_npx_by_k=mask_npx_by_k,
+        ), display
 
     percentiles = {
         name: float(np.percentile(q_draw, p))
@@ -199,7 +210,7 @@ def quantify(
         wind_from_deg=wind.wind_from_deg,
         n_mc=mc.n,
         sigma_noise_delta_omega=sigma_noise,
-        mask_npx_by_k={f"{k:g}": int(n) for k, n in zip(mc.k_grid, npix_k, strict=True)},
+        mask_npx_by_k=mask_npx_by_k,
     )
     return estimate, display
 

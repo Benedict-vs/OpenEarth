@@ -38,7 +38,7 @@ from openearth.timelapse import (
     render_frames,
 )
 from openearth.timelapse_post import GradeOptions
-from openearth_api.cache import cache_key, roi_key_part
+from openearth_api.cache import cache_key, recipe_key_part, roi_key_part
 from openearth_api.models import Render, utcnow_iso
 from openearth_api.schemas import (
     ExtrasIn,
@@ -50,7 +50,7 @@ from openearth_api.schemas import (
     TimelapseCreated,
     TimelapseRequest,
 )
-from openearth_api.services.tiles import resolve_catalog
+from openearth_api.services.tiles import require_single_window, resolve_catalog
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -201,7 +201,8 @@ async def submit_timelapse(
     honesty wall (422 post on non-RGB), draft/pacing plan, GIF cap — all
     before any Earth Engine work.
     """
-    resolve_catalog(req.dataset, req.product)  # 404 unknown / 422 builder product
+    _, product = resolve_catalog(req.dataset, req.product)  # 404 unknown / 422 builder product
+    require_single_window(product)
     roi = req.roi.to_domain()  # 422 on malformed geometry
     bbox = roi if isinstance(roi, BBox) else roi.bounds
 
@@ -218,8 +219,7 @@ async def submit_timelapse(
     if len(windows) < 2:
         raise HTTPException(422, "A timelapse needs at least 2 frames; widen the date range.")
 
-    product_is_rgb = get_product(req.dataset, req.product).is_rgb
-    post = _build_post_options(req, product_is_rgb)  # 422 on the honesty wall
+    post = _build_post_options(req, product.is_rgb)  # 422 on the honesty wall
     fallback = "hls" if req.fallback_source else None
     plan = _compile_plan(req, len(windows))
     native_dim = native_max_dim(bbox, req.dataset)
@@ -336,7 +336,7 @@ def _landsat_advisory(
     if window.end <= SLC_OFF_DATE:
         return None
     try:
-        info = ee_call(scene_metadata(roi, window.start, window.end).getInfo)
+        info = ee_call(scene_metadata(roi, window.start, window.end_exclusive).getInfo)
     except Exception:  # the advisory is a nicety — it must never 500 the strip
         return None
     return advisory_from_metadata(info)
@@ -354,7 +354,8 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
     from openearth.ee.client import ee_call
     from openearth.providers import get_collection
 
-    resolve_catalog(req.dataset, req.product)  # 404 unknown / 422 builder product
+    dataset_spec, product_spec = resolve_catalog(req.dataset, req.product)  # 404 / 422 builder
+    require_single_window(product_spec)
     roi = req.roi.to_domain()
     bbox = roi if isinstance(roi, BBox) else roi.bounds
     try:
@@ -369,7 +370,7 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
         raise HTTPException(422, str(exc)) from exc
 
     key = cache_key(
-        "timelapse_preflight",
+        "timelapse_preflight_v2",  # v2: counts include each window's last day
         dataset=req.dataset,
         product=req.product,
         roi=roi_key_part(roi),
@@ -377,6 +378,7 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
         end=req.dates.end.isoformat(),
         step=req.step.model_dump(),
         fallback=req.fallback_source,
+        **recipe_key_part(dataset_spec, product_spec),
     )
     cached = cache.get(key)
     if cached is not None:
@@ -388,13 +390,14 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
 
     out_windows: list[PreflightWindowOut] = []
     empty = 0
+    errored = False
     for window in windows:
         count, used = 0, req.dataset
         for src in sources:
             try:
                 n = int(
                     ee_call(
-                        get_collection(req.product, roi, window.start, window.end, src)
+                        get_collection(req.product, roi, window.start, window.end_exclusive, src)
                         .size()
                         .getInfo
                     )
@@ -402,6 +405,7 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
                 )
             except Exception:  # a broken window is "no data here", not a 500
                 n = 0
+                errored = True
             if n > 0:
                 count, used = n, src
                 break
@@ -425,7 +429,8 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
         empty_count=empty,
         native_max_dim=native_max_dim(bbox, req.dataset),
     )
-    cache.set(key, out.model_dump(mode="json"), expire=6 * 3600)
+    if not errored:  # an EE hiccup must not read as "no scenes" for six hours
+        cache.set(key, out.model_dump(mode="json"), expire=6 * 3600)
     return out
 
 
@@ -457,6 +462,20 @@ def _insert_running_row(
     )
     with Session(engine) as session:
         session.add(row)
+        session.commit()
+
+
+def sweep_orphaned_renders(engine: Engine) -> None:
+    """Startup: fail renders a previous process left ``running``.
+
+    Their runner died with that process, so nothing would ever finish the row, and
+    a ``running`` render can't be deleted. The jobs table has the same sweep.
+    """
+    with Session(engine) as session:
+        for row in session.exec(select(Render).where(Render.status == "running")).all():
+            row.status = "failed"
+            row.updated_at = utcnow_iso()
+            session.add(row)
         session.commit()
 
 

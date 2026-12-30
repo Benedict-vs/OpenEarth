@@ -176,6 +176,10 @@ class ExportGeotiffRequest(BaseModel):
     half_window_days: int = Field(default=3, ge=0, le=30)
     timestamp_ms: int | None = None
     scale_m: int | None = Field(default=None, ge=1)
+    # Reference windows, as on ``TilesRequest``: ``ref`` for two-window compare
+    # products, ``methane_ref`` for the CH4_ANOMALY quicklook. 422 when missing.
+    methane_ref: DateRangeIn | None = None
+    ref: DateRangeIn | None = None
 
 
 # ── Inspect (pixel value) ────────────────────────────────────
@@ -196,6 +200,10 @@ class InspectRequest(BaseModel):
     target_date: date | None = None
     half_window_days: int = Field(default=3, ge=0, le=30)
     timestamp_ms: int | None = None
+    # Reference windows, as on ``TilesRequest``: ``ref`` for two-window compare
+    # products, ``methane_ref`` for the CH4_ANOMALY quicklook. 422 when missing.
+    methane_ref: DateRangeIn | None = None
+    ref: DateRangeIn | None = None
     lon: float
     lat: float
 
@@ -333,6 +341,10 @@ class WorkspaceLayer(BaseModel):
     opacity: float
     visible: bool
     viz_overrides: VizOverrides | None = None
+    auto_range: bool = False
+    # Reference window of a two-window compare product. Without it the restored
+    # layer cannot be minted. Absent in snapshots saved before it was recorded.
+    ref: DateRangeIn | None = None
 
 
 class WorkspaceDate(BaseModel):

@@ -26,7 +26,7 @@ from openearth_api.schemas import (
     TimeseriesRequest,
     TimeseriesResultOut,
 )
-from openearth_api.services.tiles import resolve_catalog
+from openearth_api.services.tiles import require_single_window, resolve_catalog
 
 if TYPE_CHECKING:
     import diskcache
@@ -55,6 +55,7 @@ def _frame_to_points(frame: pd.DataFrame) -> list[dict[str, Any]]:
 def _resolve(req: TimeseriesRequest) -> tuple[DatasetSpec, ProductSpec, ROI, int, str]:
     """Validate the request at submit time (422/404 here, never inside a job)."""
     dataset, product = resolve_catalog(req.dataset, req.product)  # 404/422 builder
+    require_single_window(product)
     if product.is_rgb:
         raise HTTPException(
             status_code=422,
