@@ -390,8 +390,9 @@ function ReferenceBlock({ detail }: { detail: DetectionDetailT }) {
           ) : (
             <>
               <p className="muted small">
-                The reference itself shows an enhancement near the source — a recurrent emitter may
-                have no plume-free single reference.
+                The reference itself shows an enhancement at the source (or, without a source point,
+                at the reported plume) — a recurrent emitter may have no plume-free single
+                reference.
               </p>
               <button className="mini" disabled={retrying} onClick={retryComposite}>
                 {retrying ? "Retrying…" : "Retry with composite reference"}

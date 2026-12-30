@@ -309,7 +309,7 @@ export const FLAG_HINTS: Record<string, string> = {
   cross_tile_reference:
     "reference from a different UTM tile — registration/BRDF structure inflates noise; prefer a same-tile reference",
   possible_reference_contamination:
-    "the reference scene itself shows an enhancement near the source — a recurrent emitter may have no plume-free reference; consider MBSP or pin a different date",
+    "the reference scene itself shows an enhancement at the source (or, without a source point, at the reported plume) — a recurrent emitter may have no plume-free reference; consider MBSP or pin a different date",
   unstable_mask:
     "the plume mask swings by ≥4× across the k-sweep (or a k empties it) — the rate is mask-noise-dominated, order-of-magnitude only",
   lut_hi_clipped_mask:
