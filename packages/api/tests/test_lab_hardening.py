@@ -248,7 +248,7 @@ def test_finished_job_persists_final_progress(client: TestClient, app: FastAPI) 
 
     job_id = client.portal.call(app.state.jobs.submit, "test_job", {}, runner)  # type: ignore[union-attr]
     deadline = time.monotonic() + 5
-    while client.get(f"/api/jobs/{job_id}").json()["status"] == "running":
+    while client.get(f"/api/jobs/{job_id}").json()["status"] in ("queued", "running"):
         assert time.monotonic() < deadline
         time.sleep(0.01)
     body = client.get(f"/api/jobs/{job_id}").json()
