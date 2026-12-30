@@ -40,7 +40,7 @@ from openearth.methane.ime import emission_over_mask
 from openearth.methane.plume import mask_outline_geojson
 from openearth.methane.retrieval import RetrievalChip, check_chip_bbox, fetch_chip
 from openearth.methane.scenes import S2Scene, dedupe_overpasses, list_scenes, pick_reference
-from openearth.methane.wind import sample_wind_at
+from openearth.methane.wind import GLOBAL_ERA5_HOURLY_ID, sample_wind_at
 from openearth.settings import Settings
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.schemas import JobCreated, MlScanRequest, MlStatusOut
@@ -240,7 +240,7 @@ def _scan_one_scene(
     delta_r = raw[..., 0].astype(np.float64)
     delta_omega = invert_fractional_signal(delta_r, load_lut(), scene.spacecraft, scene.amf)
     xch4 = np.asarray(delta_omega_to_xch4_ppb(delta_omega), dtype=np.float64)
-    wind = sample_wind_at(bbox, scene.time)
+    wind = sample_wind_at(bbox, scene.time, fallback_collection_id=GLOBAL_ERA5_HOURLY_ID)
     emission = emission_over_mask(delta_omega, target.grid, mask, wind, _SIGMA_U10)
 
     return _persist_ml_detection(

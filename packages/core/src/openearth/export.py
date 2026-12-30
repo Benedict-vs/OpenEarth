@@ -19,6 +19,7 @@ import shutil
 import urllib.request
 from typing import TYPE_CHECKING
 
+import numpy as np
 import rasterio
 from rasterio.crs import CRS
 from rasterio.transform import Affine
@@ -48,6 +49,14 @@ if TYPE_CHECKING:
 FAST_PATH_MAX_BYTES = 32 * 1024 * 1024
 
 _BYTES_PER_VALUE = 4
+
+# computePixels delivers masked pixels as an ordinary number, so they are given an
+# explicit fill before the fetch and mapped to the file's NaN nodata after it (the
+# same convention as methane/retrieval.py).
+_FILL = -9999.0
+
+# A stalled download must fail the job, not hold its worker thread forever.
+_DOWNLOAD_TIMEOUT_S = 300
 
 
 def _bands_for(spec: ProductSpec) -> list[str]:
@@ -79,13 +88,16 @@ def export_geotiff(
     bands = _bands_for(product_spec)
     spec = grid_for(bbox, scale_m)
 
-    if estimate_bytes(spec, len(bands)) <= FAST_PATH_MAX_BYTES:
-        _download_geotiff(image, product_spec, roi, scale_m, dest)
-        if on_progress is not None:
-            on_progress(1, 1)
-        return dest
-
-    return _assemble_geotiff(image, spec, bands, dest, on_progress)
+    try:
+        if estimate_bytes(spec, len(bands)) <= FAST_PATH_MAX_BYTES:
+            _download_geotiff(image, product_spec, roi, scale_m, dest)
+            if on_progress is not None:
+                on_progress(1, 1)
+            return dest
+        return _assemble_geotiff(image, spec, bands, dest, on_progress)
+    except BaseException:  # cancelled or failed: a truncated GeoTIFF is worse than none
+        dest.unlink(missing_ok=True)
+        raise
 
 
 def _download_geotiff(
@@ -94,7 +106,10 @@ def _download_geotiff(
     """Fast path: mint an EE GeoTIFF URL and stream it to *dest*."""
     # The URL is minted by Earth Engine (trusted host); stream it to disk.
     url = download_url(image, product_spec, roi, scale_m=scale_m)
-    with urllib.request.urlopen(url) as response, dest.open("wb") as out:
+    with (
+        urllib.request.urlopen(url, timeout=_DOWNLOAD_TIMEOUT_S) as response,
+        dest.open("wb") as out,
+    ):
         shutil.copyfileobj(response, out)
 
 
@@ -123,9 +138,11 @@ def _assemble_geotiff(
         "tiled": True,
     }
 
+    filled = image.unmask(_FILL, False)
     with rasterio.open(dest, "w", **profile) as writer:
         for done, window in enumerate(windows, start=1):
-            block = fetch_window(image, spec.window_grid(window), bands)
+            block = fetch_window(filled, spec.window_grid(window), bands)
+            block[block == _FILL] = np.nan
             rio_window = Window(window.col_off, window.row_off, window.width, window.height)
             for band_index in range(len(bands)):
                 writer.write(block[:, :, band_index], band_index + 1, window=rio_window)

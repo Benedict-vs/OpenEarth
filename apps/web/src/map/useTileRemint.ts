@@ -44,4 +44,10 @@ export function useTileRemint(layer: Layer): void {
       schedulerRef.current?.noteMint(mintedAt, expiresAt);
     }
   }, [mintedAt, expiresAt]);
+
+  // Every attempt passes through "minting", so this runs once per failure.
+  const failed = layer.status === "error";
+  useEffect(() => {
+    if (failed) schedulerRef.current?.noteMintFailed();
+  }, [failed]);
 }

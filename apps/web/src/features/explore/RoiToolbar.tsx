@@ -25,9 +25,11 @@ export function RoiToolbar({ draw }: { draw: DrawApi }) {
   const deleteAoi = useDeleteAoi();
   const roi = useRoiStore((state) => state.roi);
   const presetName = useRoiStore((state) => state.presetName);
+  const presetIsSaved = useRoiStore((state) => state.presetIsSaved);
 
   const savedByName = new Map((aois ?? []).map((a) => [a.name, a]));
-  const currentSaved = presetName != null ? savedByName.get(presetName) : undefined;
+  const currentSaved =
+    presetName != null && presetIsSaved ? savedByName.get(presetName) : undefined;
   // The <select> value: saved AOIs are namespaced so they can share a name with
   // a built-in preset without the dropdown confusing the two.
   const selectValue =
@@ -65,7 +67,7 @@ export function RoiToolbar({ draw }: { draw: DrawApi }) {
 
   const applySavedAoi = (aoi: Aoi) => {
     draw.clear();
-    useRoiStore.getState().applyPreset(aoi.name, aoi.roi);
+    useRoiStore.getState().applyPreset(aoi.name, aoi.roi, { saved: true });
     fitTo(aoi.roi);
   };
 
@@ -85,7 +87,7 @@ export function RoiToolbar({ draw }: { draw: DrawApi }) {
     saveAoi.mutate(
       { name, roi },
       {
-        onSuccess: () => useRoiStore.getState().applyPreset(name, roi),
+        onSuccess: () => useRoiStore.getState().applyPreset(name, roi, { saved: true }),
         onError: (err) =>
           window.alert(err instanceof ApiError ? err.detail : "Could not save the AOI."),
       },

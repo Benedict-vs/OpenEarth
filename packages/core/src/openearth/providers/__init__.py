@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 
 import ee
 
-from openearth.catalog import ProductSpec, resolve_product
+from openearth.catalog import ProductSpec, get_dataset, resolve_product
 from openearth.ee.client import ee_call
-from openearth.providers.generic import get_generic_collection
+from openearth.providers.generic import get_generic_collection, get_raw_band_collection
 from openearth.providers.hls import get_hls_collection
 from openearth.providers.landsat import get_landsat_collection
 from openearth.providers.s1 import get_s1_collection
@@ -87,8 +87,12 @@ def get_compare_image(
     if not config.expression or not config.bands:
         raise ValueError(f"Compare product {data_key!r} needs an expression over input bands.")
 
+    products = get_dataset(dataset_id).products
+
     def _window_band(band: str, s: str | date | datetime, e: str | date | datetime) -> ee.Image:
-        band_out = get_product_config(band, dataset_id).band
+        if band not in products:  # user TOML may list raw bands, like 'expression' products
+            return get_raw_band_collection(dataset_id, data_key, band, roi, s, e).mean()
+        band_out = products[band].band
         return get_collection(band, roi, s, e, dataset_id).mean().select(band_out)
 
     combined: ee.Image | None = None

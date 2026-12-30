@@ -100,7 +100,7 @@ def test_unknown_dataset_and_product_are_404(client: TestClient, seams: dict[str
 def test_builder_product_is_422(client: TestClient, seams: dict[str, Any]) -> None:
     response = _post(client, product="CH4_ANOMALY")
     assert response.status_code == 422
-    assert "Phase 3" in response.json()["detail"]
+    assert "methane_ref" in response.json()["detail"]
 
 
 def test_missing_mode_params_propagate_422(client: TestClient, seams: dict[str, Any]) -> None:

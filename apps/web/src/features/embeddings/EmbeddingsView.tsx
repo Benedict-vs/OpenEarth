@@ -14,6 +14,8 @@ import {
   useEmbeddingYears,
 } from "../../api/embeddingsQueries";
 import type { EmbeddingTile } from "../../api/types";
+import { viewportBBox, wrapLon } from "../../lib/geo";
+import { isoToMs, remintAtMs, retryDelayMs } from "../../lib/time";
 import { BASEMAP_STYLES, DEFAULT_BASEMAP } from "../../map/basemap";
 
 const ATTRIBUTION =
@@ -26,7 +28,6 @@ type Seed = { lat: number; lon: number };
 export function EmbeddingsView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const readyRef = useRef(false);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const modeRef = useRef<Mode>("similarity");
 
@@ -41,6 +42,13 @@ export function EmbeddingsView() {
   const [tile, setTile] = useState<EmbeddingTile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mintedAt, setMintedAt] = useState(0);
+  const [failures, setFailures] = useState(0);
+  // State, not a ref: a tile minted before the style loads is drawn once it has.
+  const [ready, setReady] = useState(false);
+  // Newest request wins; switching mode retires whatever is still in flight.
+  const requestRef = useRef(0);
+  const lastMintRef = useRef<(() => Promise<EmbeddingTile>) | null>(null);
 
   modeRef.current = mode;
 
@@ -66,15 +74,13 @@ export function EmbeddingsView() {
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
     mapRef.current = map;
-    map.on("load", () => {
-      readyRef.current = true;
-    });
+    map.on("load", () => setReady(true));
     map.on("click", (e) => {
       if (modeRef.current !== "similarity") return;
-      setSeed({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+      setSeed({ lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
     });
     return () => {
-      readyRef.current = false;
+      setReady(false);
       map.remove();
       mapRef.current = null;
     };
@@ -83,8 +89,7 @@ export function EmbeddingsView() {
   // Bind the active tile to one raster source (create once, setTiles on re-mint).
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !readyRef.current) return;
-    if (!tile) return;
+    if (!map || !ready || !tile) return;
     const existing = map.getSource(LAYER_SRC) as maplibregl.RasterTileSource | undefined;
     if (existing) {
       existing.setTiles([tile.tile_url]);
@@ -102,7 +107,7 @@ export function EmbeddingsView() {
         paint: { "raster-opacity": 0.85 },
       });
     }
-  }, [tile]);
+  }, [ready, tile]);
 
   // Seed marker (similarity mode only).
   useEffect(() => {
@@ -118,16 +123,39 @@ export function EmbeddingsView() {
   }, [seed, mode]);
 
   const run = useCallback(async (fn: () => Promise<EmbeddingTile>) => {
+    const request = ++requestRef.current;
+    const live = () => request === requestRef.current;
+    lastMintRef.current = fn;
     setBusy(true);
     setError(null);
     try {
-      setTile(await fn());
+      const minted = await fn();
+      if (!live()) return;
+      setTile(minted);
+      setMintedAt(Date.now());
+      setFailures(0);
     } catch (e) {
+      if (!live()) return;
       setError((e as Error)?.message ?? "Request failed.");
+      setFailures((n) => n + 1);
     } finally {
-      setBusy(false);
+      if (live()) setBusy(false);
     }
   }, []);
+
+  // Tile URLs die after a few hours: renew the shown layer at 75 % of its life,
+  // and back off if the renewal fails.
+  useEffect(() => {
+    if (!tile) return;
+    const delay =
+      failures > 0
+        ? retryDelayMs(failures)
+        : Math.max(0, remintAtMs(mintedAt, isoToMs(tile.expires_at)) - Date.now());
+    const timer = setTimeout(() => {
+      if (lastMintRef.current) void run(lastMintRef.current);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [tile, mintedAt, failures, run]);
 
   // Similarity: re-mint when the seed or year changes.
   useEffect(() => {
@@ -145,25 +173,23 @@ export function EmbeddingsView() {
     const map = mapRef.current;
     if (!map || year === null) return;
     const b = map.getBounds();
-    void run(() =>
-      mintCluster({
-        roi: {
-          kind: "bbox",
-          west: b.getWest(),
-          south: b.getSouth(),
-          east: b.getEast(),
-          north: b.getNorth(),
-        },
-        year,
-        k,
-      }),
-    );
+    const view = viewportBBox({
+      west: b.getWest(),
+      south: b.getSouth(),
+      east: b.getEast(),
+      north: b.getNorth(),
+    });
+    void run(() => mintCluster({ roi: { kind: "bbox", ...view }, year, k }));
   };
 
   const switchMode = (m: Mode) => {
     setMode(m);
+    requestRef.current += 1;
+    lastMintRef.current = null;
+    setBusy(false);
     setTile(null);
     setError(null);
+    setFailures(0);
     const map = mapRef.current;
     if (map?.getLayer(LAYER_SRC)) map.removeLayer(LAYER_SRC);
     if (map?.getSource(LAYER_SRC)) map.removeSource(LAYER_SRC);

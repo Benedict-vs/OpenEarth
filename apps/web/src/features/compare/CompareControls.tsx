@@ -1,5 +1,6 @@
 import { useCatalog } from "../../api/queries";
 import type { Dataset } from "../../api/types";
+import { singleWindowProducts } from "../../lib/catalog";
 import { productBounds } from "../../lib/coverage";
 import type { TimeWindow } from "../../lib/timeWindow";
 import { useCompareStore, type SideConfig } from "../../stores/compareStore";
@@ -134,7 +135,7 @@ function LayerPicker({
   onChange: (dataset: string, product: string) => void;
 }) {
   const current = catalog?.find((d) => d.id === dataset) ?? catalog?.[0];
-  const products = current?.products.filter((p) => !p.requires_builder) ?? [];
+  const products = singleWindowProducts(current);
 
   return (
     <div className="compare-layer-picker">
@@ -142,7 +143,7 @@ function LayerPicker({
         value={current?.id ?? ""}
         onChange={(e) => {
           const next = catalog?.find((d) => d.id === e.target.value);
-          const firstProduct = next?.products.find((p) => !p.requires_builder);
+          const firstProduct = singleWindowProducts(next)[0];
           onChange(e.target.value, firstProduct?.key ?? "");
         }}
       >

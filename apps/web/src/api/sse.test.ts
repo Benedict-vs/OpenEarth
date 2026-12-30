@@ -4,9 +4,12 @@ import { subscribeJob } from "./sse";
 type Listener = (event: { data?: string }) => void;
 
 class MockEventSource {
+  static readonly CONNECTING = 0;
+  static readonly CLOSED = 2;
   static instances: MockEventSource[] = [];
   readonly url: string;
   closed = false;
+  readyState = 1; // OPEN
   private readonly listeners = new Map<string, Listener[]>();
 
   constructor(url: string) {
@@ -88,9 +91,19 @@ describe("subscribeJob", () => {
     const onError = vi.fn();
     subscribeJob("j", { onError });
     const es = only();
+    es.readyState = MockEventSource.CONNECTING;
     es.emit("error"); // no data → connection hiccup, not a job failure
     expect(onError).not.toHaveBeenCalled();
     expect(es.closed).toBe(false);
+  });
+
+  it("reports a refused connection, which the browser never retries", () => {
+    const onError = vi.fn();
+    subscribeJob("j", { onError });
+    const es = only();
+    es.readyState = MockEventSource.CLOSED; // e.g. 404 after a server restart
+    es.emit("error");
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it("closes the stream when unsubscribed", () => {

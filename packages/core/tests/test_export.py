@@ -67,6 +67,13 @@ def test_fast_path_streams_download_to_dest(
     assert progress == [(1, 1)]
 
 
+class _FakeImage:
+    """No masked pixels: ``unmask`` is the identity."""
+
+    def unmask(self, value: float, sameFootprint: bool = True) -> _FakeImage:
+        return self
+
+
 def _install_fake_compute_pixels(monkeypatch: pytest.MonkeyPatch, spec: Any) -> None:
     """Each pixel encodes its global (row, col): value = row + col/1000."""
 
@@ -98,7 +105,7 @@ def test_windowed_path_writes_georeferenced_geotiff(
     progress: list[tuple[int, int]] = []
     dest = tmp_path / "big.tif"
     export_geotiff(
-        object(),
+        _FakeImage(),
         NDVI,
         bbox,
         100,

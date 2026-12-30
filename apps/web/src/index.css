@@ -3168,6 +3168,25 @@ button.link-button {
   gap: 8px;
   max-width: min(720px, 92vw);
 }
+.compare-side-error {
+  position: absolute;
+  bottom: 44px;
+  z-index: 5;
+  max-width: 40%;
+  margin: 0;
+  padding: 6px 10px;
+  background: rgba(13, 17, 23, 0.92);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+  font-size: 12px;
+}
+.compare-side-error.left {
+  left: 12px;
+}
+.compare-side-error.right {
+  right: 12px;
+}
 .compare-controls-head {
   display: flex;
   align-items: center;

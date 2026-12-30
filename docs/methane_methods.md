@@ -268,6 +268,13 @@ is a human PATCH only).
   and surfaced as the feed's floor context (`below_noise_floor`, §9.5). At recurrent emitters
   the floor also absorbs real residual emission, so it is an **upper bound** on trustworthiness
   (the conservative direction).
+  *Update (2026-12-30), v3, now served (`noise_floor_v3.json`, 26 of 35 pairs, pooled floor
+  25.4 t/h; v2 gave 22.0 from 28 pairs).* The same 35 targets, but the reference picker has since
+  stopped returning tile copies of one overpass (§7.1), so 15 pairs use another reference. Per site,
+  v2 → v3: Hassi Messaoud 6.2 → 23.8, Korpezhe 10.7 → 16.4, Four Corners 44.0 → 33.1, Upper Silesia
+  35.4 → 32.2, Permian 29.0 → 29.7; Galkynysh (11.8) and Basra (16.6) unchanged. So Hassi Messaoud is no
+  longer a low-floor site. The ALGO 8 changes themselves move none of the 35 runs, which give no
+  source point. With five pairs per site, one pair can move a site's floor by this much.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`

@@ -93,6 +93,51 @@ describe("remintScheduler timer", () => {
   });
 });
 
+describe("remintScheduler failed re-mints", () => {
+  const MIN = 60_000;
+
+  it("retries with growing gaps until one succeeds, then re-arms", () => {
+    const { clock, scheduler, fires } = setup();
+    mint(scheduler, clock);
+    clock.advance(3 * HOUR);
+    expect(fires()).toBe(1);
+
+    scheduler.noteMintFailed();
+    clock.advance(1 * MIN);
+    expect(fires()).toBe(2);
+    scheduler.noteMintFailed();
+    clock.advance(1 * MIN); // the second gap is 2 min
+    expect(fires()).toBe(2);
+    clock.advance(1 * MIN);
+    expect(fires()).toBe(3);
+
+    mint(scheduler, clock);
+    clock.advance(3 * HOUR);
+    expect(fires()).toBe(4);
+  });
+
+  it("tile errors from the dead URL do not shortcut the wait", () => {
+    const { clock, scheduler, fires } = setup();
+    mint(scheduler, clock);
+    clock.advance(3 * HOUR);
+    scheduler.noteMintFailed();
+    for (let i = 0; i < 5; i++) scheduler.noteTileError();
+    expect(fires()).toBe(1);
+  });
+
+  it("ignores failures it did not cause, and anything after dispose", () => {
+    const { clock, scheduler, fires } = setup();
+    scheduler.noteMintFailed(); // e.g. the very first mint was refused
+    expect(clock.pendingCount()).toBe(0);
+    mint(scheduler, clock);
+    clock.advance(3 * HOUR);
+    scheduler.dispose();
+    scheduler.noteMintFailed();
+    clock.advance(1 * HOUR);
+    expect(fires()).toBe(1);
+  });
+});
+
 describe("remintScheduler error bursts", () => {
   it("3 errors within 10 s force an immediate re-mint", () => {
     const { clock, scheduler, fires } = setup();

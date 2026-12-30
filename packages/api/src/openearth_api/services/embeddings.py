@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
 def _validate_year(year: int) -> None:
     years = available_years()
+    if not years:
+        raise HTTPException(502, "AlphaEarth lists no available years right now; try again.")
     if year not in years:
         raise HTTPException(
             422,

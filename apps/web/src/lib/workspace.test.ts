@@ -15,6 +15,8 @@ const LAYERS: WorkspaceState["layers"] = [
     opacity: 0.6,
     visible: true,
     viz_overrides: null,
+    auto_range: true,
+    ref: null,
   },
   {
     dataset: "s5p",
@@ -23,6 +25,18 @@ const LAYERS: WorkspaceState["layers"] = [
     opacity: 0.3,
     visible: false,
     viz_overrides: { vis_min: 1800, vis_max: 1900 },
+    auto_range: false,
+    ref: null,
+  },
+  {
+    dataset: "s2",
+    product: "DNBR",
+    label: "Sentinel-2 · dNBR",
+    opacity: 0.8,
+    visible: true,
+    viz_overrides: null,
+    auto_range: false,
+    ref: { start: "2023-06-01", end: "2023-06-30" },
   },
 ];
 
@@ -95,8 +109,12 @@ describe("applyWorkspace", () => {
     applyWorkspace(STATE_V2);
 
     const layers = useLayersStore.getState().layers;
-    expect(layers).toHaveLength(2);
-    expect(layers.map((l) => l.product)).toEqual(["NDVI", "CH4"]);
+    expect(layers).toHaveLength(3);
+    expect(layers.map((l) => l.product)).toEqual(["NDVI", "CH4", "DNBR"]);
+    expect(layers.map((l) => l.autoRange)).toEqual([true, false, false]);
+    // A compare product cannot be minted without its reference window.
+    expect(layers.map((l) => l.needsRef)).toEqual([false, false, true]);
+    expect(layers[2]!.ref).toEqual({ start: "2023-06-01", end: "2023-06-30" });
     expect(layers[0]!.opacity).toBe(0.6);
     expect(layers[1]!.visible).toBe(false);
     expect(layers[1]!.vizOverrides).toEqual({ vis_min: 1800, vis_max: 1900 });

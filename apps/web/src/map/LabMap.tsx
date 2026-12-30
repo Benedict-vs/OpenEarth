@@ -9,6 +9,7 @@ import { mintTiles } from "../api/queries";
 import { useDetectionDetail, useEmitPlumes } from "../api/methaneQueries";
 import { overlayUrl } from "../api/methaneQueries";
 import type { BBoxIn, EmitPlume, EmitPlumes, Site } from "../api/types";
+import { wrapLon } from "../lib/geo";
 import { analysisAreaToBBox, toImageCoordinates } from "../lib/methane";
 import { useMethaneStore } from "../stores/methaneStore";
 import { BASEMAP_STYLES, DEFAULT_BASEMAP } from "./basemap";
@@ -87,6 +88,8 @@ export function LabMap() {
   const placingSource = useMethaneStore((s) => s.placingSource);
   const setSourcePoint = useMethaneStore((s) => s.setSourcePoint);
   const setPlacingSource = useMethaneStore((s) => s.setPlacingSource);
+  /** Detaches the EMIT overlay's map handlers and popup, which outlive its layers. */
+  const detachPlumes = useRef<(() => void) | null>(null);
   const sourceMarker = useRef<maplibregl.Marker | null>(null);
   const targetSceneTime = useMethaneStore((s) => s.targetSceneTime);
   const rgbEnabled = useMethaneStore((s) => s.rgbPreviewEnabled);
@@ -150,6 +153,7 @@ export function LabMap() {
     return () => {
       setReady(false);
       renderedDetection.current = null;
+      detachPlumes.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -241,7 +245,7 @@ export function LabMap() {
     const canvas = map.getCanvas();
     canvas.style.cursor = "crosshair";
     const onClick = (e: maplibregl.MapMouseEvent) => {
-      setAnalysisArea({ lon: e.lngLat.lng, lat: e.lngLat.lat });
+      setAnalysisArea({ lon: wrapLon(e.lngLat.lng), lat: e.lngLat.lat });
       setPlacingArea(false);
     };
     map.once("click", onClick);
@@ -258,7 +262,7 @@ export function LabMap() {
     const canvas = map.getCanvas();
     canvas.style.cursor = "crosshair";
     const onClick = (e: maplibregl.MapMouseEvent) => {
-      setSourcePoint({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+      setSourcePoint({ lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
       setPlacingSource(false);
     };
     map.once("click", onClick);
@@ -347,6 +351,8 @@ export function LabMap() {
     const map = mapRef.current;
     if (!map || !ready) return;
     if (!emitEnabled || !plumes) {
+      detachPlumes.current?.();
+      detachPlumes.current = null;
       removePlumeLayers(map);
       return;
     }
@@ -355,7 +361,7 @@ export function LabMap() {
     if (existing) {
       existing.setData(fc);
     } else {
-      addPlumeLayers(map, fc);
+      detachPlumes.current = addPlumeLayers(map, fc);
     }
   }, [ready, emitEnabled, plumes]);
 
@@ -452,7 +458,8 @@ function plumesFeatureCollection(plumes: EmitPlumes): GeoJSON.FeatureCollection 
   };
 }
 
-function addPlumeLayers(map: maplibregl.Map, fc: GeoJSON.FeatureCollection) {
+/** Draws the plumes; returns the cleanup for their handlers and popup. */
+function addPlumeLayers(map: maplibregl.Map, fc: GeoJSON.FeatureCollection): () => void {
   map.addSource(PLUME_SRC, { type: "geojson", data: fc });
   const colorByProvenance: maplibregl.ExpressionSpecification = [
     "match",
@@ -484,18 +491,30 @@ function addPlumeLayers(map: maplibregl.Map, fc: GeoJSON.FeatureCollection) {
   });
 
   const popup = new maplibregl.Popup({ closeButton: false, maxWidth: "260px" });
-  for (const layer of [`${PLUME_SRC}-line-v002`, `${PLUME_SRC}-line-v001`, `${PLUME_SRC}-fill`]) {
-    map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
-    map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
-    map.on("click", layer, (e) => {
-      const f = e.features?.[0];
-      if (!f) return;
-      popup
-        .setLngLat(e.lngLat)
-        .setHTML(plumePopupHtml(f.properties ?? {}))
-        .addTo(map);
-    });
+  const enter = () => void (map.getCanvas().style.cursor = "pointer");
+  const leave = () => void (map.getCanvas().style.cursor = "");
+  const click = (e: maplibregl.MapLayerMouseEvent) => {
+    const f = e.features?.[0];
+    if (!f) return;
+    popup
+      .setLngLat(e.lngLat)
+      .setHTML(plumePopupHtml(f.properties ?? {}))
+      .addTo(map);
+  };
+  const layers = [`${PLUME_SRC}-line-v002`, `${PLUME_SRC}-line-v001`, `${PLUME_SRC}-fill`];
+  for (const layer of layers) {
+    map.on("mouseenter", layer, enter);
+    map.on("mouseleave", layer, leave);
+    map.on("click", layer, click);
   }
+  return () => {
+    for (const layer of layers) {
+      map.off("mouseenter", layer, enter);
+      map.off("mouseleave", layer, leave);
+      map.off("click", layer, click);
+    }
+    popup.remove();
+  };
 }
 
 function removePlumeLayers(map: maplibregl.Map) {

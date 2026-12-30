@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useMapContext } from "../../map/MapContext";
 import { useBrowseFrames } from "../../map/useBrowseFrames";
 import { advanceFrame, dateAxis, PREFETCH_MAX } from "../../lib/animation";
+import { previewStep } from "../../lib/timelapse";
 import { useDateStore } from "../../stores/dateStore";
 import { useLayersStore, type Layer } from "../../stores/layersStore";
 import { useTimelapseStore } from "../../stores/timelapseStore";
 import { useUiStore } from "../../stores/uiStore";
 import { PeriodPicker } from "./PeriodPicker";
 import { useLayerBounds } from "./useLayerBounds";
-
-const MS_PER_DAY = 24 * 3600 * 1000;
 
 /**
  * Explore **Preview** transport (Phase 8): slides the layer window across the
@@ -87,14 +86,6 @@ function PreviewControls({
   const held = playing && total > 1 && advanceFrame(status, safeIndex, total) === safeIndex;
 
   const renderAsTimelapse = () => {
-    const periodDays = Math.max(
-      1,
-      Math.round(
-        (new Date(`${period.end}T00:00:00Z`).getTime() -
-          new Date(`${period.start}T00:00:00Z`).getTime()) /
-          MS_PER_DAY,
-      ),
-    );
     setForm({
       title: `Preview · ${layer.label}`,
       datasetId: layer.dataset,
@@ -103,9 +94,8 @@ function PreviewControls({
       start: period.start,
       end: period.end,
       stepMode: "interval",
-      intervalDays: Math.max(1, Math.ceil(periodDays / Math.max(1, total))),
       // Each frame averages the current window's width (2·halfDays + 1 days).
-      windowDays: 2 * halfDays + 1 || null,
+      ...previewStep(period, total, halfDays),
     });
     navigate("timelapse");
   };
@@ -184,7 +174,12 @@ function PreviewControls({
           ) : null}
           <button
             className="mini"
-            title="Seed a Timelapse render from this preview's layer, period and window"
+            disabled={layer.needsRef}
+            title={
+              layer.needsRef
+                ? "A two-window comparison cannot be rendered as a timelapse"
+                : "Seed a Timelapse render from this preview's layer, period and window"
+            }
             onClick={renderAsTimelapse}
           >
             Render as timelapse…

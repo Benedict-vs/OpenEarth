@@ -15,7 +15,7 @@ from fastapi import HTTPException
 
 from openearth.ee.client import ee_call
 from openearth_api.schemas import InspectRequest, InspectResult, TilesRequest
-from openearth_api.services.tiles import GLOBAL_BBOX, build_image, resolve_catalog
+from openearth_api.services.tiles import build_image, resolve_request
 
 
 def sample_point(image: ee.Image, band: str, lon: float, lat: float, scale_m: int) -> float | None:
@@ -46,12 +46,15 @@ def _as_tiles_request(req: InspectRequest) -> TilesRequest:
         target_date=req.target_date,
         half_window_days=req.half_window_days,
         timestamp_ms=req.timestamp_ms,
+        methane_ref=req.methane_ref,
+        ref=req.ref,
     )
 
 
 def inspect_point(req: InspectRequest) -> InspectResult:
     """Resolve, build the composite, and sample it at the requested point."""
-    dataset, spec = resolve_catalog(req.dataset, req.product)  # 404 / 422 builder
+    composite = _as_tiles_request(req)
+    dataset, spec, roi = resolve_request(composite)  # 404 / 422 builder
     if spec.is_rgb:
         raise HTTPException(
             status_code=422,
@@ -60,8 +63,7 @@ def inspect_point(req: InspectRequest) -> InspectResult:
                 "composite — pick a scalar product."
             ),
         )
-    roi = req.roi.to_domain() if req.roi is not None else GLOBAL_BBOX
-    image = build_image(_as_tiles_request(req), roi, spec)  # per-mode 422 like tiles
+    image = build_image(composite, roi, spec)  # per-mode 422 like tiles
     value = sample_point(image, spec.band, req.lon, req.lat, dataset.default_scale_m)
     return InspectResult(
         value=value,

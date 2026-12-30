@@ -199,7 +199,7 @@ def test_sweep_never_quantifies_a_blob_away_from_an_anchored_plume() -> None:
     assert est.percentiles["p95"] < 0.1 * far.q_kg_h
 
 
-def test_sweep_that_loses_the_plume_everywhere_quantifies_the_displayed_mask() -> None:
+def test_sweep_that_loses_the_plume_everywhere_reports_mass_but_no_rate() -> None:
     shape = (60, 60)
     grid = _grid(shape)
     field = _faint_source_plume_and_strong_far_blob(shape)
@@ -212,5 +212,5 @@ def test_sweep_that_loses_the_plume_everywhere_quantifies_the_displayed_mask() -
         mc=McParams(n=50, seed=0, k_grid=(2.5, 3.0)),
     )
     assert set(est.mask_npx_by_k.values()) == {0}
-    assert np.isfinite(est.q_kg_h)
+    assert np.isnan(est.q_kg_h)  # never the far blob's rate
     assert est.ime_kg == pytest.approx(ime_kg(field, plume.mask, grid))

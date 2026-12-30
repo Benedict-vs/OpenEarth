@@ -11,6 +11,11 @@ export function remintAtMs(
   return mintedAtMs + Math.max(0, expiresAtMs - mintedAtMs) * fraction;
 }
 
+/** Wait before retrying a failed re-mint: 1 min, doubling, capped at 15 min. */
+export function retryDelayMs(failures: number): number {
+  return Math.min(15 * 60_000, 60_000 * 2 ** Math.max(0, failures - 1));
+}
+
 export function isoToMs(iso: string): number {
   return new Date(iso).getTime();
 }

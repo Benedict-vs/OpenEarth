@@ -11,7 +11,7 @@ import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { inspectPoint, useCatalog } from "../api/queries";
 import type { Dataset, InspectRequest, InspectResult } from "../api/types";
-import { pointBBox } from "../lib/geo";
+import { pointBBox, wrapLon } from "../lib/geo";
 import { useAnalysisStore } from "../stores/analysisStore";
 import { useDateStore } from "../stores/dateStore";
 import { useLayersStore, type Layer } from "../stores/layersStore";
@@ -79,7 +79,7 @@ function resultNode(
 
   const coords = document.createElement("div");
   coords.className = "inspect-coords muted";
-  coords.textContent = `${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}`;
+  coords.textContent = `${lngLat.lat.toFixed(4)}, ${wrapLon(lngLat.lng).toFixed(4)}`;
   wrap.appendChild(coords);
 
   const button = document.createElement("button");
@@ -99,11 +99,11 @@ function startMiniSeries(
   scaleM: number,
   range: { start: string; end: string },
 ): void {
-  const b = pointBBox(lngLat.lng, lngLat.lat, scaleM);
+  const b = pointBBox(wrapLon(lngLat.lng), lngLat.lat, scaleM);
   void useAnalysisStore.getState().run({
     dataset: layer.dataset,
     product: layer.product,
-    label: `${layer.label} @ ${lngLat.lat.toFixed(3)}, ${lngLat.lng.toFixed(3)}`,
+    label: `${layer.label} @ ${lngLat.lat.toFixed(3)}, ${wrapLon(lngLat.lng).toFixed(3)}`,
     roi: boundsToBBox(b.west, b.south, b.east, b.north),
     start: range.start,
     end: range.end,
@@ -146,7 +146,7 @@ async function sampleAt(
   );
   // Reuse the layer's composite params; a point value ignores viz, and the
   // server ignores the extra field — no separate request builder needed.
-  const request: InspectRequest = { ...tiles, lon: lngLat.lng, lat: lngLat.lat };
+  const request: InspectRequest = { ...tiles, lon: wrapLon(lngLat.lng), lat: lngLat.lat };
 
   try {
     const result = await inspectPoint(request);

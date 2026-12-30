@@ -72,6 +72,9 @@ def _fetch_bytes(url: str) -> bytes:
 
 def _effective_end_date(req: ThumbnailRequest) -> date | None:
     """Latest date the request can see — drives the cache TTL policy."""
+    if req.methane_ref is not None and req.target_date is not None:
+        # CH4_ANOMALY: the builder reads target_date whatever ``composite`` says.
+        return req.target_date + timedelta(days=req.half_window_days)
     if req.composite == "mean" and req.dates is not None:
         return req.dates.end
     if req.composite == "date_window" and req.target_date is not None:

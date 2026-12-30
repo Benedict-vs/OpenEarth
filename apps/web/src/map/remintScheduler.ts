@@ -8,7 +8,7 @@
  *
  * Pure and timer-injectable — fully unit-tested without a map.
  */
-import { REMINT_FRACTION, remintAtMs } from "../lib/time";
+import { REMINT_FRACTION, remintAtMs, retryDelayMs } from "../lib/time";
 
 export interface RemintSchedulerOptions {
   onRemint: () => void;
@@ -28,6 +28,11 @@ export interface RemintSchedulerOptions {
 export interface RemintScheduler {
   /** Call after every successful mint; (re)arms the 75 % timer. */
   noteMint(mintedAtMs: number, expiresAtMs: number): void;
+  /** Call when a mint failed. A re-mint this scheduler asked for is retried with
+   *  backoff — otherwise one failed request would leave the layer on a URL that
+   *  expires, with nothing left to renew it. Other failures (the first mint, a
+   *  parameter change) are the user's to resolve and are ignored here. */
+  noteMintFailed(): void;
   /** Call for every failed tile request of this layer's source. */
   noteTileError(): void;
   dispose(): void;
@@ -50,6 +55,8 @@ export function createRemintScheduler(options: RemintSchedulerOptions): RemintSc
   let lastMintAt = Number.NEGATIVE_INFINITY;
   // One re-mint in flight at a time; cleared by the next noteMint.
   let awaitingMint = false;
+  let failures = 0;
+  let disposed = false;
 
   const fire = () => {
     if (awaitingMint) return;
@@ -60,11 +67,24 @@ export function createRemintScheduler(options: RemintSchedulerOptions): RemintSc
   return {
     noteMint(mintedAtMs, expiresAtMs) {
       awaitingMint = false;
+      failures = 0;
       lastMintAt = mintedAtMs;
       errorTimes = [];
       if (timer !== null) cancel(timer);
       const fireAt = remintAtMs(mintedAtMs, expiresAtMs, fraction);
       timer = schedule(fire, Math.max(0, fireAt - now()));
+    },
+
+    noteMintFailed() {
+      if (disposed || !awaitingMint) return;
+      failures += 1;
+      if (timer !== null) cancel(timer);
+      // `awaitingMint` stays set until the retry, so tile errors from the dead
+      // URL cannot shortcut the backoff.
+      timer = schedule(() => {
+        awaitingMint = false;
+        fire();
+      }, retryDelayMs(failures));
     },
 
     noteTileError() {
@@ -81,6 +101,7 @@ export function createRemintScheduler(options: RemintSchedulerOptions): RemintSc
     dispose() {
       if (timer !== null) cancel(timer);
       timer = null;
+      disposed = true;
       awaitingMint = true; // block any late noteTileError from firing
     },
   };
