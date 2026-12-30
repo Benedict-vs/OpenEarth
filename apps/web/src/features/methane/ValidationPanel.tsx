@@ -39,6 +39,9 @@ export function ValidationPanel() {
         <p className="muted">
           Imported {importEvents.data.imported}, skipped {importEvents.data.skipped}
           {importEvents.data.duplicates ? `, ${importEvents.data.duplicates} already imported` : ""}
+          {importEvents.data.rates_dropped
+            ? `, ${importEvents.data.rates_dropped} without their rate (out of range)`
+            : ""}
           .
         </p>
       ) : null}

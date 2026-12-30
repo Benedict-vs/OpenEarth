@@ -13,6 +13,7 @@ import {
   pacingSummary,
   planFps,
   preloadComplete,
+  previewStep,
 } from "./timelapse";
 
 describe("frame transport math", () => {
@@ -213,6 +214,21 @@ describe("pacing (mirrors plan_fps)", () => {
         },
       ],
     };
-    expect(middleWindow(preflight)).toEqual({ start: "2024-02-01", end: "2024-02-28" });
+    // Feb 28 is the window's last day; mint dates end exclusively.
+    expect(middleWindow(preflight)).toEqual({ start: "2024-02-01", end: "2024-02-29" });
+  });
+});
+
+describe("previewStep", () => {
+  it("spreads the period over the frames, one window wide each", () => {
+    const period = { start: "2024-01-01", end: "2024-12-31" };
+    expect(previewStep(period, 12, 15)).toEqual({ intervalDays: 31, windowDays: 31 });
+    expect(previewStep(period, 500, 0)).toEqual({ intervalDays: 1, windowDays: 1 });
+  });
+
+  it("stays within the API's 366-day bounds", () => {
+    // The widest Explore window is ±183 d = 367 days.
+    const step = previewStep({ start: "2017-01-01", end: "2024-12-31" }, 2, 183);
+    expect(step).toEqual({ intervalDays: 366, windowDays: 366 });
   });
 });

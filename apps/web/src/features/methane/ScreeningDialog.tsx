@@ -4,6 +4,7 @@ import { useCatalog } from "../../api/queries";
 import { subscribeJob } from "../../api/sse";
 import type { Hotspot, ScreeningRequest } from "../../api/types";
 import { productBounds } from "../../lib/coverage";
+import { describeApiError } from "../../lib/methane";
 import { useMethaneStore } from "../../stores/methaneStore";
 import { PeriodPicker } from "../explore/PeriodPicker";
 
@@ -18,6 +19,7 @@ export function ScreeningDialog({ onClose }: { onClose: () => void }) {
   const createSite = useCreateSite();
   const [dates, setDates] = useState({ start: "2023-06-01", end: "2023-09-01" });
   const [status, setStatus] = useState<string>("");
+  const [running, setRunning] = useState(false);
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
   // Screening reads the S5P OFFL L3 CH4 archive (first granule 2019-02-08).
   const { data: catalog } = useCatalog();
@@ -29,6 +31,7 @@ export function ScreeningDialog({ onClose }: { onClose: () => void }) {
 
   const run = async () => {
     setHotspots([]);
+    setRunning(true);
     setStatus("Submitting…");
     const body: ScreeningRequest = {
       roi: bbox,
@@ -39,14 +42,25 @@ export function ScreeningDialog({ onClose }: { onClose: () => void }) {
       sigma_thresh: 2,
       top_n: 50,
     };
-    const { job_id } = await submitScreening(body);
-    subscribeJob(job_id, {
+    let jobId: string;
+    try {
+      jobId = (await submitScreening(body)).job_id;
+    } catch (err) {
+      setStatus(`Error: ${describeApiError(err)}`);
+      setRunning(false);
+      return;
+    }
+    subscribeJob(jobId, {
       onProgress: (d) => setStatus(`${d.done}/${d.total} · ${d.message ?? ""}`),
       onDone: (d) => {
         setStatus("Done");
+        setRunning(false);
         setHotspots(((d.result as { hotspots?: Hotspot[] }).hotspots ?? []).slice(0, 30));
       },
-      onError: (d) => setStatus(`Error: ${d.detail}`),
+      onError: (d) => {
+        setStatus(`Error: ${d.detail}`);
+        setRunning(false);
+      },
     });
   };
 
@@ -73,10 +87,13 @@ export function ScreeningDialog({ onClose }: { onClose: () => void }) {
           label="Screening period"
           bounds={bounds}
         />
-        <button className="primary" onClick={run}>
+        <button className="primary" onClick={() => void run()} disabled={running}>
           Run screening
         </button>
         {status ? <p className="muted">{status}</p> : null}
+        {createSite.isError ? (
+          <p className="error-text">{describeApiError(createSite.error)}</p>
+        ) : null}
 
         {hotspots.length > 0 ? (
           <table className="hotspot-table">

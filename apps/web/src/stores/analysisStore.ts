@@ -36,6 +36,19 @@ export interface RunParams {
   end: string;
 }
 
+/** True when the series was run for exactly this layer's product and region. */
+export function isSeriesFor(
+  params: RunParams | null,
+  target: { dataset: string; product: string; roi: RoiIn | null },
+): boolean {
+  return (
+    params !== null &&
+    params.dataset === target.dataset &&
+    params.product === target.product &&
+    JSON.stringify(params.roi) === JSON.stringify(target.roi)
+  );
+}
+
 export type AnalysisStatus = "idle" | "running" | "done" | "error";
 
 interface AnalysisState {
@@ -49,8 +62,8 @@ interface AnalysisState {
   fineJobId: string | null;
   progress: { done: number; total: number } | null;
   meta: AnalysisMeta | null;
-  label: string | null;
-  range: { start: string; end: string } | null;
+  /** What the shown series was run for — not necessarily the selected layer. */
+  params: RunParams | null;
   error: string | null;
   _cleanup: (() => void) | null;
 
@@ -72,11 +85,14 @@ const IDLE = {
   fineJobId: null,
   progress: null,
   meta: null,
-  label: null,
-  range: null,
+  params: null,
   error: null,
   _cleanup: null,
 };
+
+// Bumped by every run and reset: callbacks of an older run compare it and drop
+// out, so two overlapping runs can never mix their points.
+let currentRun = 0;
 
 export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
   open: false,
@@ -88,11 +104,14 @@ export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
   selectLayer: (layerId) => set({ layerId }),
 
   reset: () => {
+    currentRun += 1;
     get()._cleanup?.();
     set(IDLE);
   },
 
   run: async (params) => {
+    const token = ++currentRun;
+    const live = () => token === currentRun;
     get()._cleanup?.();
     set({
       ...IDLE,
@@ -100,8 +119,7 @@ export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
       coarse: new Map(),
       fine: new Map(),
       open: true,
-      label: params.label,
-      range: { start: params.start, end: params.end },
+      params,
     });
 
     const request = (scale: "coarse" | "native"): TimeseriesRequest => ({
@@ -127,16 +145,20 @@ export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
         apiPost<JobCreated>("/api/timeseries", request("coarse")),
         apiPost<JobCreated>("/api/timeseries", request("native")),
       ]);
+      if (!live()) return; // superseded while submitting — never subscribe
 
       const unsubCoarse = subscribeJob(coarseJob.job_id, {
         onPoints: (d) => mergePoints("coarse", d.points),
         onDone: () => {
           // Authoritative coarse series; ignore failures — fine is truth.
           loadResult(coarseJob.job_id)
-            .then((result) => set({ coarse: pointsToMap(result.points) }))
+            .then((result) => {
+              if (live()) set({ coarse: pointsToMap(result.points) });
+            })
             .catch(() => {});
         },
-        onError: (d) => set({ status: "error", error: d.detail }),
+        // No onError: the coarse pass is only a preview. A failure that matters
+        // also fails the native job, which reports it.
       });
 
       const unsubFine = subscribeJob(fineJob.job_id, {
@@ -144,7 +166,8 @@ export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
         onPoints: (d) => mergePoints("fine", d.points),
         onDone: () => {
           loadResult(fineJob.job_id)
-            .then((result) =>
+            .then((result) => {
+              if (!live()) return;
               set({
                 fine: pointsToMap(result.points),
                 meta: {
@@ -155,11 +178,12 @@ export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
                 },
                 status: "done",
                 progress: null,
-              }),
-            )
-            .catch((e: unknown) =>
-              set({ status: "error", error: e instanceof Error ? e.message : String(e) }),
-            );
+              });
+            })
+            .catch((e: unknown) => {
+              if (live())
+                set({ status: "error", error: e instanceof Error ? e.message : String(e) });
+            });
         },
         onError: (d) => set({ status: "error", error: d.detail }),
       });
@@ -172,6 +196,7 @@ export const useAnalysisStore = create<AnalysisState>()((set, get) => ({
         },
       });
     } catch (e) {
+      if (!live()) return;
       set({ status: "error", error: e instanceof Error ? e.message : String(e) });
     }
   },

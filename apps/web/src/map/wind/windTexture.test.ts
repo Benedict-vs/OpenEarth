@@ -60,6 +60,13 @@ describe("buildWindTexture", () => {
     expect(Math.abs(dv)).toBeLessThanOrEqual(vQ + 1e-9);
   });
 
+  it("encodes masked cells as zero velocity when every measured wind is one-sided", () => {
+    const tex = buildWindTexture(field([null, 3, 5], [null, -6, -2], 3, 1));
+    const [du, dv] = decode(tex, 0);
+    expect(du).toBeCloseTo(0, 1);
+    expect(dv).toBeCloseTo(0, 1);
+  });
+
   it("handles an all-masked field without NaNs", () => {
     const tex = buildWindTexture(field([null, null], [null, null], 2, 1));
     expect(tex.windMin.every(Number.isFinite)).toBe(true);

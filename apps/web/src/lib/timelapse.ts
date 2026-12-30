@@ -8,6 +8,7 @@ import type {
   TimelapseRequest,
 } from "../api/types";
 import type { TimelapseForm } from "../stores/timelapseStore";
+import { addDays } from "./timeWindow";
 import { activePreset, presetModifiesPixels } from "./presets";
 
 // ── Frame transport (drives the rAF player; no DOM here) ──────
@@ -207,14 +208,34 @@ export function buildPreflightRequest(form: TimelapseForm, roi: RoiIn): Prefligh
   };
 }
 
+const MS_PER_DAY = 24 * 3600 * 1000;
+/** The API's bound on a step's interval and window. */
+const STEP_DAYS_MAX = 366;
+
+/** Explore's Preview axis (`frames` windows of ±`halfDays` over a period) as the
+ *  Studio's interval step, kept within what the API accepts. */
+export function previewStep(
+  period: { start: string; end: string },
+  frames: number,
+  halfDays: number,
+): { intervalDays: number; windowDays: number } {
+  const periodDays = Math.round((Date.parse(period.end) - Date.parse(period.start)) / MS_PER_DAY);
+  const interval = Math.ceil(periodDays / Math.max(1, frames));
+  return {
+    intervalDays: Math.min(STEP_DAYS_MAX, Math.max(1, interval)),
+    windowDays: Math.min(STEP_DAYS_MAX, 2 * halfDays + 1),
+  };
+}
+
 /**
- * The middle window of a preflight, used to mint a representative preview still.
- * Returns `null` for an empty probe.
+ * The middle window of a preflight as mint dates, for a representative preview
+ * still. A probe window's end is its last day; mint dates end exclusively, so
+ * the end moves one day on. Returns `null` for an empty probe.
  */
 export function middleWindow(preflight: Preflight): { start: string; end: string } | null {
   const withData = preflight.windows.filter((w) => w.scene_count > 0);
   const pool = withData.length > 0 ? withData : preflight.windows;
   const w = pool[Math.floor(pool.length / 2)];
   if (!w) return null;
-  return { start: w.start, end: w.end };
+  return { start: w.start, end: addDays(w.end, 1) };
 }

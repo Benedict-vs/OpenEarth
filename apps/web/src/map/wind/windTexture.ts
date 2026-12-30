@@ -38,6 +38,9 @@ export function buildWindTexture(field: WindField): WindTexture {
       vMax = Math.max(vMax, cv);
     }
   }
+  // Masked cells encode zero velocity, so zero has to lie inside the range.
+  if (u.some((c) => c == null)) [uMin, uMax] = [Math.min(uMin, 0), Math.max(uMax, 0)];
+  if (v.some((c) => c == null)) [vMin, vMax] = [Math.min(vMin, 0), Math.max(vMax, 0)];
   // All-masked (or degenerate) field: fall back to a symmetric ±1 range so the
   // encoder is well-defined and zero velocity maps to the mid-point.
   if (!Number.isFinite(uMin)) [uMin, uMax] = [-1, 1];

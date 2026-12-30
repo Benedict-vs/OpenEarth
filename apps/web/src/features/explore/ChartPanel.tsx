@@ -27,7 +27,7 @@ export function ChartPanel() {
   const fineJobId = useAnalysisStore((s) => s.fineJobId);
   const error = useAnalysisStore((s) => s.error);
   const storeLayerId = useAnalysisStore((s) => s.layerId);
-  const range = useAnalysisStore((s) => s.range);
+  const params = useAnalysisStore((s) => s.params);
   const run = useAnalysisStore((s) => s.run);
   const selectLayer = useAnalysisStore((s) => s.selectLayer);
   const toggleOpen = useAnalysisStore((s) => s.toggleOpen);
@@ -44,12 +44,14 @@ export function ChartPanel() {
   // Default target = topmost (last) visible ready layer, else topmost layer.
   const topDown = [...layers].reverse();
   const defaultLayer = topDown.find((l) => l.visible && l.status === "ready") ?? topDown[0];
-  const selectedId = storeLayerId ?? defaultLayer?.id ?? null;
-  const selected = layers.find((l) => l.id === selectedId) ?? null;
+  // An explicit choice only holds while that layer exists.
+  const selected = layers.find((l) => l.id === storeLayerId) ?? defaultLayer ?? null;
+  const selectedId = selected?.id ?? null;
 
+  // Unit and scale belong to the series on screen, not to the current selection.
   const product = catalog
-    ?.find((d) => d.id === selected?.dataset)
-    ?.products.find((p) => p.key === selected?.product);
+    ?.find((d) => d.id === params?.dataset)
+    ?.products.find((p) => p.key === params?.product);
   const unit = product?.display_unit ?? "";
   const displayScale = product?.display_scale ?? 1;
 
@@ -65,7 +67,8 @@ export function ChartPanel() {
     return () => cancelAnimationFrame(frame);
   }, [open, map]);
 
-  const canRun = Boolean(selected && roi) && status !== "running";
+  const needsRef = selected?.needsRef ?? false;
+  const canRun = Boolean(selected && roi) && !needsRef && status !== "running";
   const onRun = () => {
     if (!selected || !roi) return;
     void run({
@@ -99,7 +102,12 @@ export function ChartPanel() {
           ))}
         </select>
         <PeriodPicker period={period} onChange={setPeriod} compact bounds={bounds} />
-        <button className="primary" onClick={onRun} disabled={!canRun}>
+        <button
+          className="primary"
+          onClick={onRun}
+          disabled={!canRun}
+          title={needsRef ? "A two-window comparison has no time series" : undefined}
+        >
           Run
         </button>
         {status === "running" ? (
@@ -131,8 +139,8 @@ export function ChartPanel() {
               <StatsCards
                 points={displaySeries}
                 unit={unit}
-                rangeStart={range?.start ?? start}
-                rangeEnd={range?.end ?? end}
+                rangeStart={params?.start ?? start}
+                rangeEnd={params?.end ?? end}
               />
             </div>
           ) : null}

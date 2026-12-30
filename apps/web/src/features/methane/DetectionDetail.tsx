@@ -97,7 +97,7 @@ export function DetectionDetail() {
         </>
       )}
 
-      {!isMl ? <ReferenceBlock detail={detail} /> : null}
+      {!isMl ? <ReferenceBlock key={detId} detail={detail} /> : null}
 
       <div className="review-row">
         <button

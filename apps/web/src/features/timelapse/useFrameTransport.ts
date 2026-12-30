@@ -90,18 +90,27 @@ export function useFrameTransport(frames: string[], opts: FrameTransportOptions)
 
   const ready = preloadComplete(loadedCount, frames.length);
 
-  const show = useCallback((i: number) => {
-    indexRef.current = i;
-    setIndex(i);
+  // A frame that failed to load has no pixels, and drawing it to a canvas throws,
+  // which would kill the play loop: keep the previous frame on screen instead.
+  const paint = useCallback((i: number) => {
     const img = imagesRef.current[i];
-    if (img) onFrameRef.current?.(i, img);
+    if (img && img.naturalWidth > 0) onFrameRef.current?.(i, img);
   }, []);
+
+  const show = useCallback(
+    (i: number) => {
+      indexRef.current = i;
+      setIndex(i);
+      paint(i);
+    },
+    [paint],
+  );
 
   // Paint the poster (frame 0) once loaded — a pure external draw (index is
   // already 0 from the reset above, so no React state changes here).
   useEffect(() => {
-    if (ready && imagesRef.current[0]) onFrameRef.current?.(0, imagesRef.current[0]);
-  }, [ready]);
+    if (ready) paint(0);
+  }, [ready, paint]);
 
   useEffect(() => {
     if (!playing) return;

@@ -18,6 +18,7 @@ import type {
   ThumbnailRequest,
   TimelapseRequest,
 } from "../../api/types";
+import { singleWindowProducts } from "../../lib/catalog";
 import { parseManifest } from "../../lib/manifest";
 import { buildPlate, downloadBlob, plateInputFromDetail } from "../../lib/plate";
 import {
@@ -54,12 +55,11 @@ export function TimelapsePage() {
   const [submitting, setSubmitting] = useState(false);
   const previewUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
+  /** Job the monitor follows; `null` once the user has moved on to something else. */
+  const monitorJobRef = useRef<string | null>(null);
 
   const dataset = catalog?.find((d) => d.id === form.datasetId) ?? catalog?.[0] ?? null;
-  const products = useMemo(
-    () => dataset?.products.filter((p) => !p.requires_builder) ?? [],
-    [dataset],
-  );
+  const products = useMemo(() => singleWindowProducts(dataset), [dataset]);
   const productKey = form.productKey || products[0]?.key || "";
   const productIsRgb = products.find((p) => p.key === productKey)?.is_rgb ?? false;
 
@@ -69,9 +69,11 @@ export function TimelapsePage() {
   );
 
   // Availability probe drives the timeline, the frame count, and the native-limit readout.
+  const datasetId = dataset?.id ?? form.datasetId;
   const preflightReq = useMemo(
-    () => (roi && productKey ? buildPreflightRequest({ ...form, productKey }, roi) : null),
-    [form, productKey, roi],
+    () =>
+      roi && productKey ? buildPreflightRequest({ ...form, datasetId, productKey }, roi) : null,
+    [form, datasetId, productKey, roi],
   );
   const preflightQ = usePreflight(preflightReq);
   const preflight = preflightQ.data ?? null;
@@ -95,6 +97,7 @@ export function TimelapsePage() {
   }, []);
 
   const clearMonitor = () => {
+    monitorJobRef.current = null;
     setActiveRenderId(null);
     setRun(null);
     revokePreview();
@@ -110,7 +113,7 @@ export function TimelapsePage() {
     setPreviewing(true);
     setPreviewError(null);
     const body: ThumbnailRequest = {
-      dataset: form.datasetId,
+      dataset: datasetId,
       product: productKey,
       roi,
       dates: previewWindow,
@@ -128,6 +131,7 @@ export function TimelapsePage() {
       revokePreview();
       const url = URL.createObjectURL(blob);
       previewUrlRef.current = url;
+      monitorJobRef.current = null;
       setActiveRenderId(null);
       setRun(null);
       setPreview({
@@ -149,6 +153,7 @@ export function TimelapsePage() {
     revokePreview();
     setPreview(null);
     setActiveRenderId(null);
+    monitorJobRef.current = job_id;
     setRun({
       jobId: job_id,
       renderId: render_id,
@@ -157,16 +162,24 @@ export function TimelapsePage() {
       total: 0,
       message: "Queued",
     });
+    // Every job stays subscribed so the gallery learns of its end, but only the
+    // one on the monitor may write to it.
+    const patchRun = (patch: Partial<LiveRun>) =>
+      setRun((r) => (r?.jobId === job_id ? { ...r, ...patch } : r));
+    const refreshGallery = () => qc.invalidateQueries({ queryKey: ["timelapse", "renders"] });
     subscribeJob(job_id, {
-      onProgress: (d) =>
-        setRun((r) => (r ? { ...r, done: d.done, total: d.total, message: d.message } : r)),
+      onProgress: (d) => patchRun({ done: d.done, total: d.total, message: d.message }),
       onDone: () => {
-        setRun((r) => (r ? { ...r, status: "done" } : r));
+        void refreshGallery();
+        if (monitorJobRef.current !== job_id) return;
+        patchRun({ status: "done" });
         setActiveRenderId(render_id);
         setDockTab("renders");
-        void qc.invalidateQueries({ queryKey: ["timelapse", "renders"] });
       },
-      onError: (d) => setRun((r) => (r ? { ...r, status: "error", detail: d.detail } : r)),
+      onError: (d) => {
+        void refreshGallery();
+        patchRun({ status: "error", detail: d.detail });
+      },
     });
   };
 
@@ -228,6 +241,7 @@ export function TimelapsePage() {
   };
 
   const selectRender = (r: Render) => {
+    monitorJobRef.current = null;
     revokePreview();
     setPreview(null);
     setRun(null);
@@ -337,12 +351,15 @@ export function TimelapsePage() {
                     ? String(preflightQ.error)
                     : null
               }
-              primary={form.datasetId}
+              primary={datasetId}
             />
           ) : (
             <RenderGallery
               activeId={activeRenderId}
               onSelect={selectRender}
+              onDeleted={(id) => {
+                if (id === activeRenderId) clearMonitor();
+              }}
               onRenderFinal={renderFinal}
             />
           )}
