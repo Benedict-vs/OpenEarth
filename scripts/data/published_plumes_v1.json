@@ -18,7 +18,8 @@
     "reference_mode": "single",
     "mask_domain": "frozen_lut_delta_omega",
     "mask_at_source": "a plume mask exists and source_not_in_mask is not flagged",
-    "algo_version_note": "Not stored per run. Inferred from the run dates: ALGO 7 landed on 2026-07-21 and was current throughout."
+    "algo_version_note": "Not stored per run. Inferred from the run dates: ALGO 7 landed on 2026-07-21 and was current throughout.",
+    "flags_note": "Flags are as the run's code set them. Later changes to a flag's rule, such as possible_reference_contamination, are not applied here."
   },
   "sources": {
     "guanter2024": {
