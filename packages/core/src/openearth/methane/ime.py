@@ -151,9 +151,23 @@ def quantify(
     npix_k = np.empty(len(mc.k_grid), dtype=np.intp)
     for i, k in enumerate(mc.k_grid):
         pm = detect_plume(field, grid, k_sigma=k, min_area_px=min_area_px, source_rc=source_rc)
+        if display.source_hit and pm.source_hit is False:
+            # At this k nothing is anchored at the source and the peak fallback picked a
+            # blob elsewhere. That is a different object, not this plume's mask noise:
+            # count it as "mask empty at this k" (its draws are dropped below as NaN).
+            ime_k[i], length_k[i], npix_k[i] = 0.0, 0.0, 0
+            continue
         ime_k[i] = ime_kg(delta_omega, pm.mask, grid)
         length_k[i] = plume_length_m(pm.mask, grid)
         npix_k[i] = pm.n_pixels
+    mask_npx_by_k = {f"{k:g}": int(n) for k, n in zip(mc.k_grid, npix_k, strict=True)}
+    if not npix_k.any():
+        # No k of the sweep keeps the plume (possible only when k_sigma lies outside the
+        # sweep): quantify the displayed mask rather than nothing. The recorded zeros
+        # above still raise the caller's unstable-mask flag.
+        ime_k[:] = ime_kg(delta_omega, display.mask, grid)
+        length_k[:] = plume_length_m(display.mask, grid)
+        npix_k[:] = display.n_pixels
 
     rng = np.random.default_rng(mc.seed)
     k_choice = rng.integers(0, len(mc.k_grid), mc.n)
@@ -199,7 +213,7 @@ def quantify(
         wind_from_deg=wind.wind_from_deg,
         n_mc=mc.n,
         sigma_noise_delta_omega=sigma_noise,
-        mask_npx_by_k={f"{k:g}": int(n) for k, n in zip(mc.k_grid, npix_k, strict=True)},
+        mask_npx_by_k=mask_npx_by_k,
     )
     return estimate, display
 

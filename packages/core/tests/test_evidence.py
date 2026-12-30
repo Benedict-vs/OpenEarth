@@ -6,9 +6,11 @@ import numpy as np
 import pytest
 
 from openearth.methane.evidence import (
+    SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
     b12_dimming_ok,
     chip_flags,
+    surface_change,
     surface_correlation,
 )
 
@@ -78,3 +80,40 @@ def test_chip_flags() -> None:
 
     cloudy = {"B12": np.full(shape, 0.3), "B2": np.full(shape, 0.4)}
     assert "cloudy_chip" in chip_flags(cloudy)
+
+
+# ── surface_change ──
+
+
+def _swir_chip(shape: tuple[int, int], level: float = 0.3) -> dict[str, np.ndarray]:
+    noise = np.random.default_rng(3).normal(1.0, 0.01, shape)
+    return {"B8A": level * noise, "B11": 1.2 * level * noise, "B12": level * noise}
+
+
+def test_surface_change_sees_soot_but_not_methane_or_haze() -> None:
+    shape = (40, 40)
+    mask = np.zeros(shape, dtype=bool)
+    mask[15:25, 15:25] = True
+    reference = _swir_chip(shape)
+
+    # Methane absorbs in B12 only (here 20 %); a scene-wide brightening is not local.
+    plume = {name: band * 1.15 for name, band in reference.items()}
+    plume["B12"] = np.where(mask, plume["B12"] * 0.8, plume["B12"])
+    assert surface_change(mask, plume, reference) == pytest.approx(0.0, abs=1e-9)
+
+    # Soot darkens the ground under the mask in every band.
+    soot = {name: np.where(mask, band * 0.7, band) for name, band in reference.items()}
+    change = surface_change(mask, soot, reference)
+    assert change == pytest.approx(-np.log(0.7), abs=1e-9)
+    assert change > SURFACE_CHANGE_CUT
+
+
+def test_surface_change_without_comparable_pixels_is_zero() -> None:
+    shape = (40, 40)
+    reference = _swir_chip(shape)
+    empty = np.zeros(shape, dtype=bool)
+    assert surface_change(empty, reference, reference) == 0.0
+    mask = empty.copy()
+    mask[15:25, 15:25] = True
+    masked = {name: np.where(mask, np.nan, band) for name, band in reference.items()}
+    assert surface_change(mask, masked, reference) == 0.0

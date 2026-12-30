@@ -173,3 +173,44 @@ def test_emission_over_mask_empty_mask_is_nan() -> None:
     est = emission_over_mask(np.zeros((16, 16)), grid, np.zeros((16, 16), bool), _wind(3.0), 1.0)
     assert np.isnan(est.q_kg_h)
     assert est.ime_kg == 0.0
+
+
+# ── the k-sweep of a source-anchored plume ──
+
+
+def _faint_source_plume_and_strong_far_blob(shape: tuple[int, int]) -> np.ndarray:
+    field = np.random.default_rng(8).normal(0.0, 0.1, shape)
+    field[10:16, 10:16] = 0.225  # clears k = 2.0 at the source, not k = 2.5
+    field[40:52, 40:52] = 5.0
+    return field
+
+
+def test_sweep_never_quantifies_a_blob_away_from_an_anchored_plume() -> None:
+    shape = (60, 60)
+    grid = _grid(shape)
+    field = _faint_source_plume_and_strong_far_blob(shape)
+    est, plume = quantify(
+        field, grid, _wind(4.0), sigma_u10=0.5, source_rc=(12, 12), mc=McParams(n=500, seed=0)
+    )
+    assert plume.source_hit is True
+    assert est.mask_npx_by_k["2.5"] == 0  # lost at this k, not swapped for the far blob
+    # The far blob alone is ~100x the plume; one draw from it would dominate p95.
+    far, _ = quantify(field, grid, _wind(4.0), sigma_u10=0.5, mc=McParams(n=100, seed=0))
+    assert est.percentiles["p95"] < 0.1 * far.q_kg_h
+
+
+def test_sweep_that_loses_the_plume_everywhere_quantifies_the_displayed_mask() -> None:
+    shape = (60, 60)
+    grid = _grid(shape)
+    field = _faint_source_plume_and_strong_far_blob(shape)
+    est, plume = quantify(
+        field,
+        grid,
+        _wind(4.0),
+        sigma_u10=0.5,
+        source_rc=(12, 12),
+        mc=McParams(n=50, seed=0, k_grid=(2.5, 3.0)),
+    )
+    assert set(est.mask_npx_by_k.values()) == {0}
+    assert np.isfinite(est.q_kg_h)
+    assert est.ime_kg == pytest.approx(ime_kg(field, plume.mask, grid))

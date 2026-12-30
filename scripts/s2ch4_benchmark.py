@@ -759,7 +759,7 @@ def _print_summary(result: dict[str, object]) -> None:
 
 
 def _freeze_path(algo_version: int) -> Path:
-    version = {6: 1, 7: 2}.get(algo_version, algo_version)
+    version = {6: 1, 7: 2, 8: 3}.get(algo_version, algo_version)
     return _REPO_ROOT / "scripts" / "data" / f"s2ch4_benchmark_v{version}.json"
 
 

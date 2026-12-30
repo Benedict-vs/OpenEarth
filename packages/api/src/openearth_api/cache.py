@@ -35,7 +35,9 @@ if TYPE_CHECKING:
 # 6: LUT v5 (ΔΩ grid to 6.0) + median-centered plume masks moved masks + columns (Phase 7 Stage 2).
 # 7: retrieval-robustness bundle (Phase 9) — analyze opts into robust-σ refit + NHI flare
 #    exclusion, shifting every ΔR calibration (and thus ΔΩ/IME/masks) slightly.
-ALGO_VERSION = 7
+# 8: source anchoring — plumes cut from their source by the opening are linked back, the
+#    k-sweep no longer mixes in blobs elsewhere, and the source pixel is the containing one.
+ALGO_VERSION = 8
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

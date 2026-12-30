@@ -1,6 +1,6 @@
 """Per-site empirical noise-floor context (Tier 1 fix 1 + fix 9b).
 
-Loads the packaged ``noise_floor_v1.json`` (frozen by ``scripts/noise_floor.py``)
+Loads the packaged ``noise_floor_v3.json`` (frozen by ``scripts/noise_floor.py``)
 and resolves, for a detection, the floor it should be read against: the median Q
 this pipeline retrieves from plume-free scene pairs at the detection's site (or a
 pooled global floor for unknown/custom sites). Reported as display context and a
@@ -19,7 +19,7 @@ from typing import Any
 # Phase 9 (ALGO 7): the robust-σ refit + NHI exclusion shift the retrieved noise
 # Qs, so the served floor is re-frozen as v2 (v1 kept for lineage). Bump in lockstep
 # with a scripts/noise_floor.py --freeze rerun.
-_FLOOR_FILENAME = "noise_floor_v2.json"
+_FLOOR_FILENAME = "noise_floor_v3.json"
 
 
 @lru_cache(maxsize=4)

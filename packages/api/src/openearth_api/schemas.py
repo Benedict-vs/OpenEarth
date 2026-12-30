@@ -520,7 +520,7 @@ class DetectionOut(BaseModel):
     # (physics ran, empty) / physics_not_run. None for physics rows.
     physics_agreement: Literal["agree", "physics_no_plume", "physics_not_run"] | None = None
     # Empirical noise-floor context (fix 1 + fix 9b), derived at read time from the
-    # packaged noise_floor_v1.json. floor_source: "site" (own site) | "global"
+    # packaged noise_floor_v3.json. floor_source: "site" (own site) | "global"
     # (unknown/custom) | None (floor not frozen). below_noise_floor: q_kg_h ≤ floor —
     # indistinguishable from this pipeline's retrieval noise. Physics AND ML rows.
     noise_floor_kg_h: float | None = None

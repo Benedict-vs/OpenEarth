@@ -275,6 +275,10 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     ...(typeof r.source_distance_m === "number"
       ? [{ label: "Source → mask", value: fmt(r.source_distance_m, 0, "m") }]
       : []),
+    // Only for MBMP with a plume: the B8A/B11 change under the mask against the reference.
+    ...(typeof r.surface_change === "number"
+      ? [{ label: "Ground change", value: fmt(r.surface_change * 100, 0, "%") }]
+      : []),
   ];
 }
 
@@ -335,6 +339,10 @@ export const FLAG_HINTS: Record<string, string> = {
     "the ML footprint's integrated ΔΩ is net negative — a column deficit, not an enhancement; the Q is reported as computed but this is unlikely to be a plume",
   source_not_in_mask:
     "a source point was given but the reported mask does not touch it (±60 m) — it is the chip's strongest blob instead. 'Source → mask' says how far off: a few hundred m may still be this plume (coordinate error, fragmented mask); kilometres means the Q is not this source's rate",
+  source_linked_mask:
+    "nothing solid sits at the source itself; this mask is joined to it only by a thin trail of pixels above the threshold, so it can start a few hundred metres away. In tests with injected plumes about half of such links were chance: check the overlay before trusting the rate",
+  surface_change:
+    "the ground under the mask changed brightness by more than 10 % against the reference scene, in bands methane barely affects (soot, a burn scar, water, construction). MBMP reads that as methane, so the rate can be far too high; pin a reference from after the change",
   source_outside_chip:
     "the source point lies outside the analysis area and was ignored — centre the area on the source",
   no_reference_mbsp_fallback:

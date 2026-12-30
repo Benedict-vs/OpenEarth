@@ -218,3 +218,59 @@ def test_distance_to_mask_m() -> None:
     expected = 10 * grid.xscale * 111_320.0 * np.cos(np.radians(lat))
     assert distance_to_mask_m(mask, grid, lon, lat) == pytest.approx(expected, rel=1e-3)
     assert distance_to_mask_m(np.zeros((40, 40), bool), grid, lon, lat) is None
+
+
+# ── source anchoring through a thin neck ──
+
+
+def _necked_plume(shape: tuple[int, int] = (60, 60), *, gap: bool = False) -> np.ndarray:
+    """A plume body at rows/cols 28-36, joined to a source at (30, 10) by a 1-px neck."""
+    field = np.random.default_rng(6).normal(0.0, 0.01, shape)
+    field[28:37, 28:37] = 1.0
+    field[30, 10:28] = 1.0
+    if gap:
+        field[30, 18:21] = 0.0
+    field[48:56, 48:56] = 5.0  # a stronger, unrelated blob: the peak fallback's pick
+    return field
+
+
+def test_plume_cut_from_its_source_by_the_opening_is_linked_not_lost() -> None:
+    field = _necked_plume()
+    result = detect_plume(field, _grid(field.shape), source_rc=(30, 10))
+    assert (result.source_hit, result.source_linked) == (True, True)
+    assert result.mask[32, 32]
+    assert not result.mask[52, 52]
+    # The footprint stays the opened one: the neck decides the anchoring only.
+    assert not result.mask[30, 15]
+
+
+def test_unconnected_plume_is_not_linked_to_the_source() -> None:
+    field = _necked_plume(gap=True)
+    result = detect_plume(field, _grid(field.shape), source_rc=(30, 10))
+    assert (result.source_hit, result.source_linked) == (False, False)
+    assert result.mask[52, 52]  # peak fallback, as before
+
+
+def test_thin_trail_alone_is_not_a_plume_at_the_source() -> None:
+    # Above-threshold pixels at the source with no 3-px-wide body anywhere on them
+    # (seen on a zero-release control scene) must not count as a detection there.
+    field = _necked_plume()
+    field[28:37, 28:37] = 0.0
+    result = detect_plume(field, _grid(field.shape), source_rc=(30, 10))
+    assert (result.source_hit, result.source_linked) == (False, False)
+
+
+def test_direct_hit_ignores_what_the_neck_would_add() -> None:
+    field = _necked_plume()
+    field[28:33, 8:13] = 1.0  # a solid blob at the source itself
+    result = detect_plume(field, _grid(field.shape), source_rc=(30, 10))
+    assert (result.source_hit, result.source_linked) == (True, False)
+    assert result.mask[30, 10]
+    assert not result.mask[32, 32]
+
+
+def test_without_a_source_nothing_is_linked() -> None:
+    field = _necked_plume()
+    result = detect_plume(field, _grid(field.shape))
+    assert (result.source_hit, result.source_linked) == (None, False)
+    assert result.mask[52, 52]
