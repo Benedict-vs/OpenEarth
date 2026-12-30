@@ -9,6 +9,7 @@ selection are pure Python, unit-tested offline.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 from dataclasses import dataclass
@@ -25,9 +26,11 @@ from openearth.errors import RetrievalError
 if TYPE_CHECKING:
     from openearth.geometry import ROI
 
-# Scene metadata we pull for every candidate. A missing zenith property must
-# fail loudly (it would otherwise NaN-poison the AMF), so both are required.
-_REQUIRED_PROPS = ("sun_zenith", "view_zenith", "time", "spacecraft")
+logger = logging.getLogger(__name__)
+
+# Scene metadata a candidate cannot be used without: a missing zenith would
+# NaN-poison the AMF, so such a scene is never built (``list_scenes`` skips it).
+_REQUIRED_PROPS = ("sun_zenith", "view_zenith", "time", "spacecraft", "relative_orbit")
 
 
 @dataclass(frozen=True)
@@ -70,7 +73,7 @@ def _scene_from_props(props: dict[str, Any]) -> S2Scene:
         if props.get(key) is None:
             raise RetrievalError(
                 f"Sentinel-2 scene {props.get('scene_id')!r} is missing required "
-                f"metadata {key!r}; cannot compute its air mass factor."
+                f"metadata {key!r}; it cannot be used for a retrieval."
             )
     cloud = props.get("cloud_pct")
     return S2Scene(
@@ -113,9 +116,18 @@ def list_scenes(
     *,
     max_cloud: float = 80.0,
 ) -> list[S2Scene]:
-    """List S2 L1C scenes over *roi* in ``[start, end)``, sorted by time."""
-    features = _fetch_scene_features(roi, start, end, max_cloud)
-    scenes = [_scene_from_props(f["properties"]) for f in features]
+    """List S2 L1C scenes over *roi* in ``[start, end)``, sorted by time.
+
+    A scene with incomplete metadata (some early-2016 products carry no B12
+    incidence angle) is skipped with a logged warning: it has no air mass factor,
+    so it can be neither target nor reference, but it must not fail the search.
+    """
+    scenes: list[S2Scene] = []
+    for feature in _fetch_scene_features(roi, start, end, max_cloud):
+        try:
+            scenes.append(_scene_from_props(feature["properties"]))
+        except RetrievalError as exc:
+            logger.warning("Skipping scene: %s", exc)
     return sorted(scenes, key=lambda s: s.time)
 
 

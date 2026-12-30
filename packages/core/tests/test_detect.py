@@ -317,6 +317,54 @@ def test_reference_contamination_flagged_only_when_reference_has_plume(
     assert "possible_reference_contamination" not in clean.flags
 
 
+def _blob_at(row: int, col: int, amplitude: float = 0.4) -> np.ndarray:
+    # Noise keeps the MAD-based σ finite: on a noiseless field a small blob gives
+    # σ ≈ 0, nothing is detected, and a "not flagged" assertion passes vacuously.
+    rows, cols = np.indices(_SHAPE)
+    noise = np.random.default_rng(row * 100 + col).normal(0.0, 0.01, _SHAPE)
+    return noise + amplitude * np.exp(-(((rows - row) ** 2 + (cols - col) ** 2) / (2 * 3.0**2)))
+
+
+@pytest.mark.parametrize("with_source", [True, False])
+@pytest.mark.parametrize(
+    ("ref_delta", "expected"),
+    [
+        (_blob_at(8, 50), False),  # a residual ~600 m away says nothing about this source
+        (_blob_at(30, 30, amplitude=0.15), True),  # a weaker plume at the same source
+    ],
+)
+def test_reference_contamination_needs_enhancement_at_the_plume(
+    monkeypatch: pytest.MonkeyPatch, ref_delta: np.ndarray, expected: bool, with_source: bool
+) -> None:
+    _install_fakes(monkeypatch, target_delta=_truth_delta_omega(), ref_delta=ref_delta)
+    result = analyze(
+        _BBOX,
+        "20180619T074619_x",
+        source_lonlat=_lonlat_of(30, 30) if with_source else None,
+        mc=McParams(n=50, seed=1),
+    )
+    assert result.plume.n_pixels > 0
+    assert ("possible_reference_contamination" in result.flags) is expected
+
+
+def test_reference_contamination_ignores_a_peak_fallback_mask(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When the mask is not at the given source, only the source is tested: a
+    reference blob under that unrelated mask is not contamination of the source."""
+    _install_fakes(
+        monkeypatch, target_delta=_blob_at(8, 50), ref_delta=_blob_at(8, 50, amplitude=0.15)
+    )
+    result = analyze(
+        _BBOX,
+        "20180619T074619_x",
+        source_lonlat=_lonlat_of(40, 15),
+        mc=McParams(n=50, seed=1),
+    )
+    assert "source_not_in_mask" in result.flags
+    assert "possible_reference_contamination" not in result.flags
+
+
 def test_mgrs_tile_parse() -> None:
     assert detect_mod._mgrs_tile("20180619T074619_20180619T075534_T39RUN") == "39RUN"
     assert detect_mod._mgrs_tile("20180619T074619_x") is None

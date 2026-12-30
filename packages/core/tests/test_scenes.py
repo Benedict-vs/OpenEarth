@@ -254,11 +254,24 @@ def test_list_scenes_parses_and_sorts(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result[1].amf == pytest.approx(2.305, abs=1e-3)
 
 
-def test_list_scenes_missing_zenith_fails_loudly(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        scenes_mod,
-        "_fetch_scene_features",
-        _fake_features(_feature("bad", 1_528_000_000_000, 5.0, 50, "Sentinel-2A", 40.0, None)),
-    )
+@pytest.mark.parametrize("missing", ["view_zenith", "sun_zenith", "relative_orbit"])
+def test_list_scenes_skips_scene_with_missing_metadata(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, missing: str
+) -> None:
+    """One unusable product (early 2016) must not fail the whole search."""
+    bad = _feature("bad", 1_455_000_000_000, 5.0, 50, "Sentinel-2A", 40.0, 5.0)
+    bad["properties"][missing] = None
+    good = _feature("good", 1_460_000_000_000, 5.0, 50, "Sentinel-2A", 40.0, 5.0)
+    monkeypatch.setattr(scenes_mod, "_fetch_scene_features", _fake_features(bad, good))
+    result = list_scenes(BBox(53.7, 38.2, 54.7, 38.8), "2016-01-01", "2016-05-01")
+    assert [s.scene_id for s in result] == ["good"]
+    assert "'bad'" in caplog.text
+    assert missing in caplog.text
+
+
+def test_scene_without_zenith_is_never_built() -> None:
+    # Skipping happens in the listing; the parser itself still refuses, so no
+    # scene can reach a retrieval with a NaN air mass factor.
+    props = _feature("bad", 1_528_000_000_000, 5.0, 50, "Sentinel-2A", 40.0, None)["properties"]
     with pytest.raises(RetrievalError, match="view_zenith"):
-        list_scenes(BBox(53.7, 38.2, 54.7, 38.8), "2018-06-01", "2018-07-01")
+        scenes_mod._scene_from_props(props)
