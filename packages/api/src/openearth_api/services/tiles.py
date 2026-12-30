@@ -79,6 +79,18 @@ def resolve_request(req: TilesRequest) -> tuple[DatasetSpec, ProductSpec, ROI]:
     return dataset, spec, roi
 
 
+def require_single_window(spec: ProductSpec) -> None:
+    """422 a two-window compare product on a route that only has one window."""
+    if spec.needs_ref:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Product {spec.key!r} compares two date windows and needs a reference "
+                "window; it is only available as a map layer, export or point value."
+            ),
+        )
+
+
 def build_image(req: TilesRequest, roi: ROI, spec: ProductSpec) -> ee.Image:
     """Dispatch the composite mode (or the methane-anomaly builder) to core."""
     if spec.builder == "methane_anomaly":

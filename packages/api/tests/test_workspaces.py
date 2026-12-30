@@ -29,7 +29,19 @@ def _state(**overrides: Any) -> dict[str, Any]:
                 "opacity": 0.8,
                 "visible": True,
                 "viz_overrides": None,
-            }
+                "auto_range": True,
+                "ref": None,
+            },
+            {
+                "dataset": "s2",
+                "product": "DNBR",
+                "label": "Sentinel-2 · dNBR",
+                "opacity": 0.8,
+                "visible": True,
+                "viz_overrides": None,
+                "auto_range": False,
+                "ref": {"start": "2023-06-01", "end": "2023-06-30"},
+            },
         ],
         "roi": BBOX,
         "date": {

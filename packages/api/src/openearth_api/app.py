@@ -42,6 +42,7 @@ from openearth_api.routers import (
     workspaces,
 )
 from openearth_api.services.methane import seed_sites
+from openearth_api.services.timelapse import sweep_orphaned_renders
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -74,6 +75,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.db_engine = engine
     app.state.jobs = JobManager(engine)
     app.state.jobs.start()
+    sweep_orphaned_renders(engine)  # same reason: their runners died with that process
 
     # Non-fatal EE init attempt so /config reports real status; routes that
     # need EE retry lazily via deps.ensure_ee.

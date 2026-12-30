@@ -24,10 +24,12 @@ function midFrame(r: Render): number {
 export function RenderGallery({
   activeId,
   onSelect,
+  onDeleted,
   onRenderFinal,
 }: {
   activeId: string | null;
   onSelect: (render: Render) => void;
+  onDeleted: (renderId: string) => void;
   onRenderFinal: (renderId: string) => void;
 }) {
   const { data: renders } = useRenders();
@@ -146,7 +148,7 @@ export function RenderGallery({
                 <button
                   className="mini danger"
                   onClick={() => {
-                    del.mutate(r.id);
+                    del.mutate(r.id, { onSuccess: () => onDeleted(r.id) });
                     setConfirmId(null);
                   }}
                 >

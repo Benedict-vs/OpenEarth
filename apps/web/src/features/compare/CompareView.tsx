@@ -8,10 +8,15 @@ import { useCompareSide } from "../../map/useCompareSide";
 import { useCompareStore } from "../../stores/compareStore";
 import { CompareControls } from "./CompareControls";
 
-/** Headless per-side controller: binds the side's layer to its own map. */
+/** Per-side controller: binds the side's layer to its own map; draws only failures. */
 function SideController({ side }: { side: "left" | "right" }) {
-  useCompareSide(side);
-  return null;
+  const { error } = useCompareSide(side);
+  if (!error) return null;
+  return (
+    <p className={`compare-side-error ${side}`} role="alert">
+      {side === "left" ? "Left (A)" : "Right (B)"}: {error}
+    </p>
+  );
 }
 
 /**

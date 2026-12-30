@@ -5,17 +5,21 @@ interface RoiState {
   roi: RoiIn | null;
   /** Name of the applied preset, if the ROI came from one. */
   presetName: string | null;
+  /** Whether `presetName` names a saved AOI — it may share a built-in's name. */
+  presetIsSaved: boolean;
   setRoi(roi: RoiIn | null): void;
-  applyPreset(name: string, roi: RoiIn): void;
+  applyPreset(name: string, roi: RoiIn, opts?: { saved?: boolean }): void;
   clear(): void;
 }
 
 export const useRoiStore = create<RoiState>()((set) => ({
   roi: null,
   presetName: null,
-  setRoi: (roi) => set({ roi, presetName: null }),
-  applyPreset: (name, roi) => set({ roi, presetName: name }),
-  clear: () => set({ roi: null, presetName: null }),
+  presetIsSaved: false,
+  setRoi: (roi) => set({ roi, presetName: null, presetIsSaved: false }),
+  applyPreset: (name, roi, opts) =>
+    set({ roi, presetName: name, presetIsSaved: opts?.saved ?? false }),
+  clear: () => set({ roi: null, presetName: null, presetIsSaved: false }),
 }));
 
 /** Convert a drawn ring to the API polygon shape (closed ring accepted). */

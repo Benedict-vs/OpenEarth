@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { mintTiles } from "../api/queries";
 import type { Legend, TilesRequest } from "../api/types";
-import { isoToMs, remintAtMs } from "../lib/time";
+import { isoToMs, remintAtMs, retryDelayMs } from "../lib/time";
 import { windowMeanDates } from "../lib/timeWindow";
 import { useCompareStore } from "../stores/compareStore";
 import type { Layer, LayerMint, LayerStatus } from "../stores/layersStore";
@@ -28,6 +28,7 @@ export function useCompareSide(side: "left" | "right"): CompareSideState {
   const [mint, setMint] = useState<LayerMint | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  const [failures, setFailures] = useState(0);
 
   const key = useMemo(
     () =>
@@ -63,22 +64,29 @@ export function useCompareSide(side: "left" | "right"): CompareSideState {
           paramsKey: key,
         });
         setError(null);
+        setFailures(0);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : String(e));
+        setFailures((n) => n + 1);
       });
     return () => {
       cancelled = true;
     };
   }, [key, nonce]);
 
-  // Per-instance expiry re-mint at 75 % of the tile URL's lifetime.
+  // Per-instance expiry re-mint at 75 % of the tile URL's lifetime; if that
+  // re-mint fails, retry with backoff rather than letting the tiles expire.
   useEffect(() => {
     if (!mint) return;
-    const delay = Math.max(0, remintAtMs(mint.mintedAt, mint.expiresAt) - Date.now());
+    const delay =
+      failures > 0
+        ? retryDelayMs(failures)
+        : Math.max(0, remintAtMs(mint.mintedAt, mint.expiresAt) - Date.now());
     const timer = setTimeout(() => setNonce((n) => n + 1), delay);
     return () => clearTimeout(timer);
-  }, [mint]);
+  }, [mint, failures]);
 
   const status: LayerStatus = error ? "error" : mint ? "ready" : "minting";
   const layer: Layer = {

@@ -9,11 +9,10 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import { mintTiles } from "../api/queries";
-import type { TilesRequest } from "../api/types";
 import { evictableKeys, poolIndices, type FrameStatus } from "../lib/animation";
-import { windowMeanDates } from "../lib/timeWindow";
 import type { Layer } from "../stores/layersStore";
 import { useRoiStore } from "../stores/roiStore";
+import { buildTilesRequest } from "./useMintLayer";
 
 const POOL_RADIUS = 2;
 // EE-budget bound: at most this many mint-ahead requests are ever in flight,
@@ -48,6 +47,9 @@ export function useBrowseFrames(
   const roi = useRoiStore((s) => s.roi);
   const pool = useRef<Map<number, PoolEntry>>(new Map());
   const inFlight = useRef(0);
+  // Bumped on every teardown: a mint started for the old pool must neither land
+  // in the new one nor touch its in-flight count.
+  const generation = useRef(0);
   const [status, setStatus] = useState<Record<number, FrameStatus>>({});
   const statusRef = useRef<Record<number, FrameStatus>>({});
   // The *live* index, so a mint's follow-up fill always targets the current
@@ -55,13 +57,18 @@ export function useBrowseFrames(
   // each other's edge frames into an infinite re-mint loop when play holds).
   const indexRef = useRef(index);
 
+  const opacityRef = useRef(opts.opacity);
+
   const active = opts.enabled && layer !== null && dates.length > 1;
   const radius = opts.poolRadius ?? POOL_RADIUS;
 
-  // A stable key: any change to layer identity / roi / dates / window width
-  // rebuilds the pool (each frame is a window, so a width change is new data).
+  // A stable key: any change to what a frame requests (layer identity, vis range,
+  // reference window, roi, window width) or to the dates rebuilds the pool.
   const poolKey = active
-    ? JSON.stringify([layer.dataset, layer.product, layer.vizOverrides, roi, dates, opts.halfDays])
+    ? JSON.stringify([
+        buildTilesRequest(layer, roi, { center: dates[0]!, halfDays: opts.halfDays }),
+        dates,
+      ])
     : "";
 
   const publishStatus = useCallback(() => {
@@ -85,6 +92,7 @@ export function useBrowseFrames(
     }
     pool.current.clear();
     inFlight.current = 0;
+    generation.current += 1;
   }, [map]);
 
   // Swap which pooled source is visible: only the current index, and only once
@@ -107,26 +115,18 @@ export function useBrowseFrames(
       const frameDate = dates[i];
       if (!map || !layer || frameDate === undefined) return;
       if (pool.current.has(i) || inFlight.current >= MAX_IN_FLIGHT) return;
+      const born = generation.current;
       pool.current.set(i, { status: "minting" });
       inFlight.current += 1;
       publishStatus();
 
       // Each frame is a window centered on its date; compile it to a mean
-      // composite (windowMeanDates) so a wide window never rides the tiles
-      // `half_window_days` cap. `half_window_days` is vestigial for mean.
-      const req: TilesRequest = {
-        dataset: layer.dataset,
-        product: layer.product,
-        roi: roi ?? null,
-        viz_overrides: layer.vizOverrides ?? null,
-        auto_range: layer.autoRange,
-        composite: "mean",
-        dates: windowMeanDates({ center: frameDate, halfDays: opts.halfDays }),
-        half_window_days: 0,
-      };
+      // composite so a wide window never rides the tiles
+      // `half_window_days` cap — the same request the still layer mints.
+      const req = buildTilesRequest(layer, roi, { center: frameDate, halfDays: opts.halfDays });
       try {
         const res = await mintTiles(req);
-        if (!pool.current.has(i)) return; // evicted while minting
+        if (born !== generation.current || !pool.current.has(i)) return; // superseded or evicted
         const sid = sourceIdForFrame(i);
         if (!map.getSource(sid)) {
           map.addSource(sid, {
@@ -139,23 +139,27 @@ export function useBrowseFrames(
             id: sid,
             type: "raster",
             source: sid,
-            paint: { "raster-opacity": opts.opacity },
+            paint: { "raster-opacity": opacityRef.current },
             layout: { visibility: "none" },
           });
         }
         pool.current.set(i, { status: "ready", tileUrl: res.tile_url });
       } catch {
-        pool.current.set(i, { status: "error" });
+        if (born === generation.current && pool.current.has(i)) {
+          pool.current.set(i, { status: "error" });
+        }
       } finally {
-        inFlight.current = Math.max(0, inFlight.current - 1);
-        publishStatus();
-        // Follow-up work targets the *live* index, so all in-flight mints agree
-        // on one keep-window (no competing eviction loop).
-        swapVisible(indexRef.current);
-        ensurePoolRef.current(indexRef.current);
+        if (born === generation.current) {
+          inFlight.current = Math.max(0, inFlight.current - 1);
+          publishStatus();
+          // Follow-up work targets the *live* index, so all in-flight mints agree
+          // on one keep-window (no competing eviction loop).
+          swapVisible(indexRef.current);
+          ensurePoolRef.current(indexRef.current);
+        }
       }
     },
-    [map, layer, roi, dates, opts.halfDays, opts.opacity, publishStatus, swapVisible],
+    [map, layer, roi, dates, opts.halfDays, publishStatus, swapVisible],
   );
 
   const ensurePoolRef = useRef<(current: number) => void>(() => {});
@@ -204,6 +208,16 @@ export function useBrowseFrames(
     swapVisible(index);
     ensurePoolRef.current(index);
   }, [map, ready, active, index, radius, swapVisible]);
+
+  // The opacity slider only touches paint, on frames already pooled too.
+  useEffect(() => {
+    opacityRef.current = opts.opacity;
+    if (!map) return;
+    for (const i of pool.current.keys()) {
+      const sid = sourceIdForFrame(i);
+      if (map.getLayer(sid)) map.setPaintProperty(sid, "raster-opacity", opts.opacity);
+    }
+  }, [map, opts.opacity]);
 
   return { status, statusRef };
 }

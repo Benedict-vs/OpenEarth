@@ -64,3 +64,22 @@ describe("roiStore", () => {
     expect(useRoiStore.getState().roi).toBeNull();
   });
 });
+
+describe("preset attribution", () => {
+  const roi = boundsToBBox(8, 49, 9, 50);
+
+  it("tells a saved AOI from a built-in preset of the same name", () => {
+    useRoiStore.getState().applyPreset("Heidelberg", roi, { saved: true });
+    expect(useRoiStore.getState().presetIsSaved).toBe(true);
+    // The toolbar offers Delete for saved AOIs only.
+    useRoiStore.getState().applyPreset("Heidelberg", roi);
+    expect(useRoiStore.getState().presetIsSaved).toBe(false);
+  });
+
+  it("drops the attribution with a drawn ROI", () => {
+    useRoiStore.getState().applyPreset("x", roi, { saved: true });
+    useRoiStore.getState().setRoi(roi);
+    expect(useRoiStore.getState().presetName).toBeNull();
+    expect(useRoiStore.getState().presetIsSaved).toBe(false);
+  });
+});

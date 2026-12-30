@@ -8,6 +8,7 @@ end to end. No Earth Engine anywhere — runners are plain callables.
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import json
 import threading
 from typing import TYPE_CHECKING, Any
@@ -77,6 +78,35 @@ async def test_happy_path_persists_result(manager: JobManager) -> None:
     assert row.started_at is not None
     assert row.finished_at is not None
     assert json.loads(row.params_json) == {"x": 1}
+
+
+@pytest.mark.asyncio
+async def test_events_survive_a_runner_that_finishes_instantly(
+    manager: JobManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # If the worker is done before the loop chains its future, awaiting it never
+    # yields, and the terminal event used to overtake the runner's own events.
+    loop = asyncio.get_running_loop()
+    submit = loop.run_in_executor
+
+    def run_then_chain(executor: Any, func: Any, *args: Any) -> Any:
+        done: concurrent.futures.Future[Any] = concurrent.futures.Future()
+        worker = threading.Thread(target=lambda: done.set_result(func(*args)))
+        worker.start()
+        worker.join()
+        return asyncio.wrap_future(done, loop=loop)
+
+    monkeypatch.setattr(loop, "run_in_executor", run_then_chain)
+
+    def runner(ctx: JobContext) -> dict[str, Any]:
+        for i in range(1, 8):
+            ctx.progress(i, 7, f"step {i}")
+        return {}
+
+    job_id = await manager.submit("fast", {}, runner)
+    row = await _wait_terminal(manager, job_id)
+    monkeypatch.setattr(loop, "run_in_executor", submit)
+    assert (row.progress_done, row.progress_total, row.message) == (7, 7, "step 7")
 
 
 @pytest.mark.asyncio

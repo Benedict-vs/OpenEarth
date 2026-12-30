@@ -1372,8 +1372,10 @@ export interface components {
        * @default 3
        */
       half_window_days: number;
+      methane_ref?: components["schemas"]["DateRangeIn"] | null;
       /** Product */
       product: string;
+      ref?: components["schemas"]["DateRangeIn"] | null;
       /** Roi */
       roi: components["schemas"]["BBoxIn"] | components["schemas"]["PolygonIn"];
       /** Scale M */
@@ -1465,8 +1467,10 @@ export interface components {
       lat: number;
       /** Lon */
       lon: number;
+      methane_ref?: components["schemas"]["DateRangeIn"] | null;
       /** Product */
       product: string;
+      ref?: components["schemas"]["DateRangeIn"] | null;
       /** Roi */
       roi?: (components["schemas"]["BBoxIn"] | components["schemas"]["PolygonIn"]) | null;
       /** Target Date */
@@ -2338,6 +2342,11 @@ export interface components {
      *     mint (tile URLs expire; they are re-minted on load, not restored).
      */
     WorkspaceLayer: {
+      /**
+       * Auto Range
+       * @default false
+       */
+      auto_range: boolean;
       /** Dataset */
       dataset: string;
       /** Label */
@@ -2346,6 +2355,7 @@ export interface components {
       opacity: number;
       /** Product */
       product: string;
+      ref?: components["schemas"]["DateRangeIn"] | null;
       /** Visible */
       visible: boolean;
       viz_overrides?: components["schemas"]["VizOverrides"] | null;

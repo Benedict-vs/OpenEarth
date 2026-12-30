@@ -246,7 +246,10 @@ class JobManager:
                 else:
                     self._write(job.id, status="running", started_at=utcnow_iso())
                     payload = await self._execute(job)
-                job.queue.put_nowait((_TERMINAL, payload))
+                # Via call_soon, not directly: a runner that finished before its
+                # future was chained resumes us without a loop turn, while its
+                # events still sit in the loop's callback queue. This keeps FIFO.
+                asyncio.get_running_loop().call_soon(job.queue.put_nowait, (_TERMINAL, payload))
             await consumer
         finally:
             self._jobs.pop(job.id, None)

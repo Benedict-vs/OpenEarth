@@ -151,6 +151,15 @@ class ForwardFiller:
         self._last_rgb: NDArray[np.uint8] | None = None
         self._age: NDArray[np.int64] | None = None
 
+    def skip(self) -> None:
+        """Age the donors by one window that produced no frame (empty or failed).
+
+        Without this the cap would count *rendered* frames, and a run of empty
+        windows would let a hole borrow an arbitrarily old pixel.
+        """
+        if self._age is not None:
+            self._age = self._age + 1
+
     def push(self, frame: NDArray[np.uint8]) -> tuple[NDArray[np.uint8], FrameFill]:
         """Fill *frame*'s in-cap holes; return the filled copy + its fill stats."""
         frame = _as_rgba(frame)

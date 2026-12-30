@@ -13,7 +13,7 @@ import { subscribeJob } from "../../api/sse";
 import type { ExportGeotiffRequest, ThumbnailRequest } from "../../api/types";
 import { formatWindowCaption } from "../../lib/timeWindow";
 import { buildTilesRequest } from "../../map/useMintLayer";
-import { useAnalysisStore } from "../../stores/analysisStore";
+import { isSeriesFor, useAnalysisStore } from "../../stores/analysisStore";
 import { useDateStore } from "../../stores/dateStore";
 import type { Layer } from "../../stores/layersStore";
 import { useRoiStore } from "../../stores/roiStore";
@@ -58,6 +58,12 @@ export function ExportDialog({ layer, onClose }: { layer: Layer; onClose: () => 
   // CSV lives in the analysis drawer; surface its state so we can link or guide.
   const seriesStatus = useAnalysisStore((s) => s.status);
   const fineJobId = useAnalysisStore((s) => s.fineJobId);
+  const seriesParams = useAnalysisStore((s) => s.params);
+  const seriesIsThisLayers = isSeriesFor(seriesParams, {
+    dataset: layer.dataset,
+    product: layer.product,
+    roi,
+  });
 
   const [format, setFormat] = useState<Format>("geotiff");
   const [scaleM, setScaleM] = useState("");
@@ -184,7 +190,11 @@ export function ExportDialog({ layer, onClose }: { layer: Layer; onClose: () => 
                 inputMode="numeric"
                 placeholder={nativeScaleM ? `native (${nativeScaleM})` : "native"}
                 value={scaleM}
-                onChange={(e) => setScaleM(e.target.value)}
+                disabled={geotiff.status === "running"}
+                onChange={(e) => {
+                  setScaleM(e.target.value);
+                  setGeotiff(GEOTIFF_IDLE); // the finished file was another resolution
+                }}
               />
             </label>
 
@@ -222,7 +232,7 @@ export function ExportDialog({ layer, onClose }: { layer: Layer; onClose: () => 
         {format === "csv" ? (
           <div className="export-pane">
             <p className="muted">CSV is the time-series result for this layer’s region.</p>
-            {seriesStatus === "done" && fineJobId ? (
+            {seriesStatus === "done" && fineJobId && seriesIsThisLayers ? (
               <a
                 className="primary export-download"
                 href={`/api/timeseries/${fineJobId}/result?format=csv`}

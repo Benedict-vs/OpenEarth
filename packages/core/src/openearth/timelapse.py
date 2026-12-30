@@ -81,12 +81,19 @@ class FrameWindow:
 
     ``start`` and ``end`` are both **inclusive** (the composite for the frame
     is built over ``[start, end]``); ``label`` is the text drawn onto the frame.
+    Earth Engine's ``filterDate`` excludes its end, so every collection query must
+    pass :attr:`end_exclusive`, never ``end``.
     """
 
     index: int
     start: date
     end: date
     label: str
+
+    @property
+    def end_exclusive(self) -> date:
+        """The day after ``end`` — the end argument for an EE date filter."""
+        return self.end + timedelta(days=1)
 
 
 def _interval_label(start: date, end: date) -> str:
@@ -413,6 +420,9 @@ FetchFn = Callable[[str], bytes]
 FrameStatus = Literal["rendered", "empty", "failed"]
 MovieFormat = Literal["mp4", "gif", "webm"]
 
+# A stalled connection must fail its one frame, not hang the whole render.
+_FETCH_TIMEOUT_S = 120
+
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
@@ -576,7 +586,7 @@ def _fetch_bytes(url: str) -> bytes:
     No retry (the URL mint already retried through ``ee_call``); a non-200
     raises ``urllib.error.HTTPError``, which the caller records as ``failed``.
     """
-    with urllib.request.urlopen(url) as response:  # EE-minted URL
+    with urllib.request.urlopen(url, timeout=_FETCH_TIMEOUT_S) as response:  # EE-minted URL
         data: bytes = response.read()
     return data
 
@@ -629,7 +639,12 @@ def _sample_rgb_exposure(
         window = windows[idx]
         try:
             image = build_composite(
-                product, roi, window.start, window.end, source=dataset, mode=composite_mode
+                product,
+                roi,
+                window.start,
+                window.end_exclusive,
+                source=dataset,
+                mode=composite_mode,
             )
             ranges.append(rgb_range_stats(image, spec, roi))
         except Exception:  # a failed probe window is "no stats", never fatal
@@ -671,7 +686,7 @@ def _resolve_vis_range(
 
     mid = windows[len(windows) // 2]
     mid_image = build_composite(
-        product, roi, mid.start, mid.end, source=dataset, mode=composite_mode
+        product, roi, mid.start, mid.end_exclusive, source=dataset, mode=composite_mode
     )
     try:
         computed = compute_vis_range(mid_image, spec, roi)
@@ -829,7 +844,12 @@ def render_frames(
         for src, src_spec in ladder:
             try:
                 image = build_composite(
-                    product, roi, window.start, window.end, source=src, mode=composite_mode
+                    product,
+                    roi,
+                    window.start,
+                    window.end_exclusive,
+                    source=src,
+                    mode=composite_mode,
                 )
                 url = thumb_url(
                     image, src_spec, roi, vis_min=vmin, vis_max=vmax, dimensions=dims_arg
@@ -937,6 +957,8 @@ def render_frames(
                         0.0 if out.status == "empty" else None,
                     )
                 )
+                if filler is not None:
+                    filler.skip()  # a window without a frame still ages the donor pixels
                 if out.status == "failed":
                     failed += 1
             if on_frame is not None:
@@ -1054,10 +1076,14 @@ def encode_movie(
     *tween* inserts that many cross-faded frames between each consecutive pair
     (see :func:`expand_frames`); the encoder fps is scaled by ``tween + 1`` so
     wall-clock pacing is unchanged. The caller enforces any post-expansion frame
-    cap (e.g. the GIF limit) — core encodes exactly the plan it is given.
+    cap (e.g. the GIF limit) — core encodes exactly the plan it is given, except
+    that a GIF drops cross-fades it could not play back at speed
+    (:data:`MAX_GIF_FPS`).
     """
     if not frame_paths:
         raise JobError("Cannot encode a movie with no frames.")
+    if fmt == "gif":
+        tween = min(tween, max(0, MAX_GIF_FPS // fps - 1))
 
     plan = expand_frames(frame_paths, tween)
     fps_out = fps * (tween + 1)
@@ -1073,6 +1099,11 @@ def encode_movie(
         tmp.unlink(missing_ok=True)
         raise
     os.replace(tmp, out_path)
+
+
+# GIF delays are whole centiseconds, and browsers treat a delay of 1 cs or less as
+# "unset" and play it at 10 cs. Above 50 fps a smoothed GIF would run ~10x too slow.
+MAX_GIF_FPS = 50
 
 
 def _encode_gif(plan: list[BlendStep], dest: Path, fps: int) -> None:

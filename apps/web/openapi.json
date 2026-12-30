@@ -1394,9 +1394,29 @@
             "title": "Half Window Days",
             "type": "integer"
           },
+          "methane_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRangeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "product": {
             "title": "Product",
             "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRangeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "roi": {
             "discriminator": {
@@ -1626,9 +1646,29 @@
             "title": "Lon",
             "type": "number"
           },
+          "methane_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRangeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "product": {
             "title": "Product",
             "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRangeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "roi": {
             "anyOf": [
@@ -4080,6 +4120,11 @@
       "WorkspaceLayer": {
         "description": "One layer's persisted shape \u2014 data identity plus display state, but no\nmint (tile URLs expire; they are re-minted on load, not restored).",
         "properties": {
+          "auto_range": {
+            "default": false,
+            "title": "Auto Range",
+            "type": "boolean"
+          },
           "dataset": {
             "title": "Dataset",
             "type": "string"
@@ -4095,6 +4140,16 @@
           "product": {
             "title": "Product",
             "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRangeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "visible": {
             "title": "Visible",

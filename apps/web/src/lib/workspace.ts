@@ -41,6 +41,8 @@ export function captureWorkspace(): WorkspaceState {
       opacity: l.opacity,
       visible: l.visible,
       viz_overrides: l.vizOverrides,
+      auto_range: l.autoRange,
+      ref: l.ref,
     })),
     roi: roi,
     date: {
@@ -94,7 +96,11 @@ export function applyWorkspace(state: WorkspaceState): void {
   useWindStore.getState().setEnabled(state.wind);
 
   for (const wl of state.layers) {
-    const id = useLayersStore.getState().addLayer(wl.dataset, wl.product, wl.label);
+    const id = useLayersStore.getState().addLayer(wl.dataset, wl.product, wl.label, {
+      // Only two-window compare products carry a reference window.
+      needsRef: wl.ref != null,
+      ref: wl.ref ?? null,
+    });
     useLayersStore.setState((s) => ({
       layers: s.layers.map((l) =>
         l.id === id
@@ -103,6 +109,7 @@ export function applyWorkspace(state: WorkspaceState): void {
               opacity: wl.opacity,
               visible: wl.visible,
               vizOverrides: wl.viz_overrides ?? null,
+              autoRange: wl.auto_range ?? false,
             }
           : l,
       ),

@@ -238,7 +238,7 @@ def load_catalog_dir(path: Path) -> dict[str, DatasetSpec]:
     for file in sorted(path.glob("*.toml")):
         try:
             spec = parse_dataset_toml(file.read_text(encoding="utf-8"))
-        except InvalidDatasetSpecError as exc:
+        except (InvalidDatasetSpecError, OSError, UnicodeDecodeError) as exc:
             logger.warning("Skipping invalid dataset file %s: %s", file, exc)
             continue
         if spec.id in datasets:

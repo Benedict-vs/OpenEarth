@@ -259,3 +259,24 @@ def test_ml_scan_scans_each_overpass_once(
     )
     result = _wait_succeeded(client, resp.json()["job_id"])["result"]
     assert len(result["detection_ids"]) == 1
+
+
+def test_ml_scan_wind_falls_back_over_open_water(
+    client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ERA5-Land is masked at sea: an offshore scan needs the global ERA5 fallback."""
+    fallbacks: list[Any] = []
+
+    def wind(*a: Any, fallback_collection_id: str | None = None, **k: Any) -> Any:
+        fallbacks.append(fallback_collection_id)
+        return _wind()
+
+    monkeypatch.setattr(svc_ml, "sample_wind_at", wind)
+    site_id = client.get("/api/methane/sites").json()[0]["id"]
+    body = {"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"}
+    job_id = client.post("/api/methane/ml/scan", json=body).json()["job_id"]
+    deadline = time.monotonic() + 5
+    while client.get(f"/api/jobs/{job_id}").json()["status"] in ("queued", "running"):
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
+    assert set(fallbacks) == {"ECMWF/ERA5/HOURLY"}

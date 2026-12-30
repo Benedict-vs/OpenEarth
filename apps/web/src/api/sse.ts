@@ -46,7 +46,15 @@ export function subscribeJob(jobId: string, handlers: JobHandlers): () => void {
   // is a job failure — distinguish by the presence of a data payload.
   source.addEventListener("error", (event) => {
     const message = event as MessageEvent<string>;
-    if (!message.data) return; // transport hiccup; EventSource will reconnect
+    if (!message.data) {
+      // A dropped connection reconnects by itself. A refused one (404 after a
+      // server restart, 502 from the proxy) does not: the browser closes the
+      // source for good, and without a verdict the job would look busy forever.
+      if (source.readyState === EventSource.CLOSED) {
+        handlers.onError?.({ status: "failed", detail: "Lost the connection to this job." });
+      }
+      return;
+    }
     handlers.onError?.(JSON.parse(message.data) as JobErrorData);
     close();
   });
