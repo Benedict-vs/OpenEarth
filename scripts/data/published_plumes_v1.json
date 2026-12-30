@@ -1,0 +1,1140 @@
+{
+  "version": 1,
+  "exported_utc": "2026-12-30",
+  "description": "Sentinel-2 scenes with emission truth from published studies, and what the physics pipeline returned on them. The source location was given to every run. See docs/methane_methods.md section 8.4.",
+  "truth_values": {
+    "rate_published": "a rate for this overpass is published (metered at Ehrenberg, satellite-derived elsewhere)",
+    "active_no_rate": "the study says the source was leaking, but gives no rate for this overpass",
+    "control": "no emission at the source: reported for hassi-blowout-2020-01-02 and ehrenberg-2021-11-01, inferred from the dates for the other two"
+  },
+  "pipeline": {
+    "algo_version": 7,
+    "lut_version": "5",
+    "code": "d6d9594 (methane code unchanged through 60df289)",
+    "k_sigma": 2.0,
+    "min_area_px": 5,
+    "mc_seed": 0,
+    "mc_samples": 500,
+    "reference_mode": "single",
+    "mask_domain": "frozen_lut_delta_omega",
+    "mask_at_source": "a plume mask exists and source_not_in_mask is not flagged",
+    "algo_version_note": "Not stored per run. Inferred from the run dates: ALGO 7 landed on 2026-07-21 and was current throughout."
+  },
+  "sources": {
+    "guanter2024": {
+      "citation": "Guanter et al. 2024, Multisatellite Data Depicts a Record-Breaking Methane Leak from a Well Blowout, Environ. Sci. Technol. Lett. 11(8), 825",
+      "doi": "10.1021/acs.estlett.4c00399",
+      "checked": "2026-12-30 against preprint v4 (EarthArXiv, doi:10.31223/X5DQ24, 2024-03-11). The journal version could not be opened from the checking environment."
+    },
+    "pandey2023": {
+      "citation": "Pandey et al. 2023, Daily detection and quantification of methane leaks using Sentinel-3: a tiered satellite observation approach with Sentinel-2 and Sentinel-5p, Remote Sens. Environ. 296, 113716",
+      "doi": "10.1016/j.rse.2023.113716",
+      "checked": "2026-12-30 against arXiv:2212.11318v1. The journal version was not compared."
+    },
+    "varon2021": {
+      "citation": "Varon et al. 2021, High-frequency monitoring of anomalous methane point sources with multispectral Sentinel-2 satellite observations, Atmos. Meas. Tech. 14, 2771-2785",
+      "doi": "10.5194/amt-14-2771-2021",
+      "checked": "2026-12-30 against the journal page"
+    },
+    "sherwin2023": {
+      "citation": "Sherwin et al. 2023, Single-blind validation of space-based point-source detection and quantification of onshore methane emissions, Sci. Rep. 13, 3836",
+      "doi": "10.1038/s41598-023-30761-2",
+      "checked": "2026-12-30 against the journal full text and preprint v5 (EarthArXiv, doi:10.31223/X5DH09). The supplement was not checked."
+    },
+    "zhang2022": {
+      "citation": "Zhang et al. 2022, Detecting and quantifying methane emissions from oil and gas production: algorithm development with ground-truth calibration based on Sentinel-2 satellite imagery, Atmos. Meas. Tech. 15, 7155-7169",
+      "doi": "10.5194/amt-15-7155-2022",
+      "checked": "2026-12-30 against the journal PDF"
+    }
+  },
+  "sites": {
+    "karaturun-east": {
+      "region": "Kazakhstan",
+      "name": "Karaturun East, well 303",
+      "lat": 45.3324,
+      "lon": 52.373,
+      "location_source": "guanter2024, Fig. 1 caption",
+      "shares_emitter_with_calibration": false
+    },
+    "hassi-messaoud-blowout": {
+      "region": "Algeria",
+      "name": "Hassi Messaoud, blowout well",
+      "lat": 31.8639,
+      "lon": 6.1731,
+      "location_source": "pandey2023, Fig. 4 caption",
+      "shares_emitter_with_calibration": false
+    },
+    "hassi-messaoud-varon": {
+      "region": "Algeria",
+      "name": "Hassi Messaoud, Varon et al. 2021 well pad",
+      "lat": 31.6585,
+      "lon": 5.9053,
+      "location_source": "varon2021, Sect. 2",
+      "shares_emitter_with_calibration": true
+    },
+    "korpezhe": {
+      "region": "Turkmenistan",
+      "name": "Korpezhe compressor station",
+      "lat": 38.4939,
+      "lon": 54.1977,
+      "location_source": "varon2021, Sect. 2; pandey2023, Fig. 2 caption",
+      "shares_emitter_with_calibration": true
+    },
+    "russia-pipeline": {
+      "region": "Russia",
+      "name": "Gryazovets-Ring gas pipeline, western leak",
+      "lat": 56.5446,
+      "lon": 38.4875,
+      "location_source": "pandey2023, Fig. 3 caption",
+      "shares_emitter_with_calibration": false
+    },
+    "ehrenberg": {
+      "region": "United States",
+      "name": "Ehrenberg, Arizona, controlled-release stack",
+      "lat": 33.630645,
+      "lon": -114.48915,
+      "location_source": "sherwin2023, Materials",
+      "shares_emitter_with_calibration": false
+    }
+  },
+  "scenes": [
+    {
+      "id": "korpezhe-2018-06-29",
+      "site": "korpezhe",
+      "target_scene_id": "20180629T070619_20180629T071300_T40SBH",
+      "time_utc": "2018-06-29T07:18:59Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        54.14031,
+        38.44898,
+        54.25509,
+        38.53882
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 56.0,
+        "sigma_t_h": 24.0,
+        "source": "pandey2023",
+        "locator": "Sect. 2; Fig. 2"
+      },
+      "note": "Rate from the Sentinel-2 plume.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20180624T070621_20180624T071359_T40SBH",
+          "reference_choice": "auto",
+          "rate_t_h": 38.16,
+          "sigma_t_h": 15.02,
+          "mask_px": 650,
+          "source_distance_m": 58,
+          "mask_at_source": true,
+          "u10_m_s": 2.98,
+          "flags": [
+            "possible_reference_contamination"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 62.5,
+          "sigma_t_h": 24.91,
+          "mask_px": 1109,
+          "source_distance_m": 14,
+          "mask_at_source": true,
+          "u10_m_s": 2.98,
+          "flags": [
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-15"
+        }
+      ]
+    },
+    {
+      "id": "hassi-varon-2019-11-20",
+      "site": "hassi-messaoud-varon",
+      "target_scene_id": "20191120T101321_20191120T101408_T32SKA",
+      "time_utc": "2019-11-20T10:22:06Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        5.85253,
+        31.61358,
+        5.95807,
+        31.70342
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 8.5,
+        "sigma_t_h": 5.7,
+        "source": "varon2021",
+        "locator": "Sect. 3.4"
+      },
+      "note": "MBMP rate. The paper uses 2019-10-06 as the plume-free day.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20191006T101029_20191006T101850_T32SKA",
+          "reference_choice": "pinned",
+          "rate_t_h": 4.57,
+          "sigma_t_h": 3.17,
+          "mask_px": 18,
+          "source_distance_m": 4543,
+          "mask_at_source": false,
+          "u10_m_s": 0.7,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20191130T101401_20191130T101406_T32SKA",
+          "reference_choice": "auto",
+          "rate_t_h": 2.81,
+          "sigma_t_h": 1.67,
+          "mask_px": 15,
+          "source_distance_m": 51,
+          "mask_at_source": true,
+          "u10_m_s": 0.7,
+          "flags": [
+            "possible_reference_contamination",
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 6.24,
+          "sigma_t_h": 4.9,
+          "mask_px": 9,
+          "source_distance_m": 32,
+          "mask_at_source": true,
+          "u10_m_s": 0.7,
+          "flags": [
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "hassi-blowout-2020-01-02",
+      "site": "hassi-messaoud-blowout",
+      "target_scene_id": "20200102T102421_20200102T102422_T32SKA",
+      "time_utc": "2020-01-02T10:31:55Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        6.12021,
+        31.81898,
+        6.22599,
+        31.90882
+      ],
+      "truth": "control",
+      "published": {
+        "rate_t_h": null,
+        "sigma_t_h": null,
+        "source": "pandey2023",
+        "locator": "Sect. 3.2; SI Fig. 2A"
+      },
+      "note": "The paper shows a Sentinel-2 retrieval with no plume at the well.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20191228T102339_20191228T102333_T32SKA",
+          "reference_choice": "auto",
+          "rate_t_h": null,
+          "sigma_t_h": null,
+          "mask_px": 0,
+          "source_distance_m": null,
+          "mask_at_source": false,
+          "u10_m_s": 1.12,
+          "flags": [
+            "possible_reference_contamination",
+            "no_plume"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 78.82,
+          "sigma_t_h": 40.32,
+          "mask_px": 2821,
+          "source_distance_m": 3939,
+          "mask_at_source": false,
+          "u10_m_s": 1.12,
+          "flags": [
+            "source_not_in_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "hassi-blowout-2020-01-04",
+      "site": "hassi-messaoud-blowout",
+      "target_scene_id": "20200104T101319_20200104T101320_T32SKA",
+      "time_utc": "2020-01-04T10:22:00Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        6.12021,
+        31.81898,
+        6.22599,
+        31.90882
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 21.0,
+        "sigma_t_h": 6.0,
+        "source": "pandey2023",
+        "locator": "Sect. 3.2"
+      },
+      "note": "Rate from the Sentinel-2 plume.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20200114T101259_20200114T101254_T32SKA",
+          "reference_choice": "auto",
+          "rate_t_h": 32.65,
+          "sigma_t_h": 11.18,
+          "mask_px": 520,
+          "source_distance_m": 58,
+          "mask_at_source": true,
+          "u10_m_s": 4.07,
+          "flags": [
+            "flare_lit_reference",
+            "possible_reference_contamination"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 238.74,
+          "sigma_t_h": 75.33,
+          "mask_px": 2784,
+          "source_distance_m": 3976,
+          "mask_at_source": false,
+          "u10_m_s": 4.07,
+          "flags": [
+            "source_not_in_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "hassi-blowout-2020-01-07",
+      "site": "hassi-messaoud-blowout",
+      "target_scene_id": "20200107T102319_20200107T102354_T32SKA",
+      "time_utc": "2020-01-07T10:31:55Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        6.12021,
+        31.81898,
+        6.22599,
+        31.90882
+      ],
+      "truth": "active_no_rate",
+      "published": {
+        "rate_t_h": null,
+        "sigma_t_h": null,
+        "source": "pandey2023",
+        "locator": "Sect. 3.2"
+      },
+      "note": "The paper confirms the leak with Sentinel-2 and Sentinel-3 but gives no rate for this date.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20200117T102249_20200117T102248_T32SKA",
+          "reference_choice": "auto",
+          "rate_t_h": 76.61,
+          "sigma_t_h": 38.53,
+          "mask_px": 7166,
+          "source_distance_m": 14,
+          "mask_at_source": true,
+          "u10_m_s": 1.15,
+          "flags": [
+            "flare_lit_reference",
+            "possible_reference_contamination"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 94.19,
+          "sigma_t_h": 47.94,
+          "mask_px": 1663,
+          "source_distance_m": 14,
+          "mask_at_source": true,
+          "u10_m_s": 1.15,
+          "flags": [],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "russia-2021-06-18",
+      "site": "russia-pipeline",
+      "target_scene_id": "20210618T084601_20210618T085323_T37VDC",
+      "time_utc": "2021-06-18T08:54:27Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        38.40603,
+        56.49968,
+        38.56897,
+        56.58952
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 269.0,
+        "sigma_t_h": 67.0,
+        "source": "pandey2023",
+        "locator": "Sect. 3.1; Fig. 3C"
+      },
+      "note": "Rate from the Sentinel-2 plume. A second leak 30 km away (195 +/- 54 t/h) is not in this set.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20210623T084559_20210623T085142_T37VDC",
+          "reference_choice": "auto",
+          "rate_t_h": 125.72,
+          "sigma_t_h": 69.41,
+          "mask_px": 1445,
+          "source_distance_m": 32,
+          "mask_at_source": true,
+          "u10_m_s": 1.78,
+          "flags": [
+            "possible_reference_contamination",
+            "lut_hi_clipped_mask",
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20210603T084559_20210603T085145_T37VDC",
+          "reference_choice": "pinned",
+          "rate_t_h": 171.17,
+          "sigma_t_h": 77.98,
+          "mask_px": 4936,
+          "source_distance_m": 32,
+          "mask_at_source": true,
+          "u10_m_s": 1.78,
+          "flags": [
+            "possible_reference_contamination"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 163.05,
+          "sigma_t_h": 111.3,
+          "mask_px": 1087,
+          "source_distance_m": 32,
+          "mask_at_source": true,
+          "u10_m_s": 1.78,
+          "flags": [
+            "lut_hi_clipped_mask",
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-14",
+      "site": "ehrenberg",
+      "target_scene_id": "20211014T181331_20211014T181716_T11SQT",
+      "time_utc": "2021-10-14T18:25:02Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "control",
+      "published": {
+        "rate_t_h": null,
+        "sigma_t_h": null,
+        "source": "sherwin2023",
+        "locator": "Single-blind testing"
+      },
+      "note": "Two days before the campaign (2021-10-16 to 2021-11-03). No paper reports this scene as a zero release; it is taken as emission-free because releases had not started.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211009T181249_20211009T182437_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 17.58,
+          "sigma_t_h": 7.4,
+          "mask_px": 9,
+          "source_distance_m": 5024,
+          "mask_at_source": false,
+          "u10_m_s": 2.47,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 202.91,
+          "sigma_t_h": 83.67,
+          "mask_px": 447,
+          "source_distance_m": 6266,
+          "mask_at_source": false,
+          "u10_m_s": 2.47,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-19",
+      "site": "ehrenberg",
+      "target_scene_id": "20211019T181359_20211019T181945_T11SQT",
+      "time_utc": "2021-10-19T18:24:58Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 7.2,
+        "sigma_t_h": null,
+        "source": "sherwin2023",
+        "locator": "Abstract; Results",
+        "ci95_t_h": [
+          6.8,
+          7.6
+        ],
+        "cross_check": {
+          "rate_t_h": 7.38,
+          "source": "zhang2022",
+          "locator": "Table 2"
+        }
+      },
+      "note": "Metered release. Date matched to the campaign maximum through zhang2022.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211014T181331_20211014T181716_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 10.75,
+          "sigma_t_h": 4.62,
+          "mask_px": 47,
+          "source_distance_m": 14,
+          "mask_at_source": true,
+          "u10_m_s": 2.36,
+          "flags": [
+            "possible_reference_contamination"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 197.97,
+          "sigma_t_h": 83.63,
+          "mask_px": 446,
+          "source_distance_m": 6266,
+          "mask_at_source": false,
+          "u10_m_s": 2.36,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-22",
+      "site": "ehrenberg",
+      "target_scene_id": "20211022T182419_20211022T182939_T11SQT",
+      "time_utc": "2021-10-22T18:34:54Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 1.69,
+        "sigma_t_h": null,
+        "source": "zhang2022",
+        "locator": "Table 2"
+      },
+      "note": "Metered release. sherwin2023 gives per-date rates only in its supplement, which was not checked.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211012T182309_20211012T182540_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 21.29,
+          "sigma_t_h": 11.54,
+          "mask_px": 41,
+          "source_distance_m": 3685,
+          "mask_at_source": false,
+          "u10_m_s": 0.88,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 110.08,
+          "sigma_t_h": 60.12,
+          "mask_px": 345,
+          "source_distance_m": 6550,
+          "mask_at_source": false,
+          "u10_m_s": 0.88,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-27",
+      "site": "ehrenberg",
+      "target_scene_id": "20211027T182451_20211027T182500_T11SQT",
+      "time_utc": "2021-10-27T18:34:57Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 3.5,
+        "sigma_t_h": null,
+        "source": "sherwin2023",
+        "locator": "Fig. 2",
+        "cross_check": {
+          "rate_t_h": 3.6,
+          "source": "zhang2022",
+          "locator": "Table 2"
+        }
+      },
+      "note": "Metered release.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211012T182309_20211012T182540_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 21.1,
+          "sigma_t_h": 7.44,
+          "mask_px": 23,
+          "source_distance_m": 5856,
+          "mask_at_source": false,
+          "u10_m_s": 3.91,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "surface_correlated"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 258.33,
+          "sigma_t_h": 90.43,
+          "mask_px": 343,
+          "source_distance_m": 6550,
+          "mask_at_source": false,
+          "u10_m_s": 3.91,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-29",
+      "site": "ehrenberg",
+      "target_scene_id": "20211029T181459_20211029T181945_T11SQT",
+      "time_utc": "2021-10-29T18:24:58Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 5.18,
+        "sigma_t_h": null,
+        "source": "zhang2022",
+        "locator": "Table 2"
+      },
+      "note": "Metered release. sherwin2023 gives per-date rates only in its supplement, which was not checked.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211014T181331_20211014T181716_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 22.98,
+          "sigma_t_h": 8.94,
+          "mask_px": 39,
+          "source_distance_m": 5905,
+          "mask_at_source": false,
+          "u10_m_s": 2.7,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 226.1,
+          "sigma_t_h": 87.55,
+          "mask_px": 443,
+          "source_distance_m": 6266,
+          "mask_at_source": false,
+          "u10_m_s": 2.7,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-11-01",
+      "site": "ehrenberg",
+      "target_scene_id": "20211101T182519_20211101T182735_T11SQT",
+      "time_utc": "2021-11-01T18:34:54Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "control",
+      "published": {
+        "rate_t_h": 0.0,
+        "sigma_t_h": null,
+        "source": "zhang2022",
+        "locator": "Table 2"
+      },
+      "note": "Metered zero release during the campaign.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211012T182309_20211012T182540_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 32.22,
+          "sigma_t_h": 11.99,
+          "mask_px": 29,
+          "source_distance_m": 3659,
+          "mask_at_source": false,
+          "u10_m_s": 2.93,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 236.04,
+          "sigma_t_h": 87.82,
+          "mask_px": 464,
+          "source_distance_m": 6280,
+          "mask_at_source": false,
+          "u10_m_s": 2.93,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-11-03",
+      "site": "ehrenberg",
+      "target_scene_id": "20211103T181531_20211103T182429_T11SQT",
+      "time_utc": "2021-11-03T18:25:01Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        -114.54309,
+        33.58573,
+        -114.43521,
+        33.67557
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 1.4,
+        "sigma_t_h": null,
+        "source": "sherwin2023",
+        "locator": "Results",
+        "ci95_t_h": [
+          1.3,
+          1.5
+        ],
+        "cross_check": {
+          "rate_t_h": 1.4,
+          "source": "zhang2022",
+          "locator": "Table 2"
+        }
+      },
+      "note": "Metered release. Date matched to the smallest Sentinel-2 release through zhang2022.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20211014T181331_20211014T181716_T11SQT",
+          "reference_choice": "pinned",
+          "rate_t_h": 89.1,
+          "sigma_t_h": 37.2,
+          "mask_px": 347,
+          "source_distance_m": 5353,
+          "mask_at_source": false,
+          "u10_m_s": 2.43,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 202.59,
+          "sigma_t_h": 84.3,
+          "mask_px": 444,
+          "source_distance_m": 6280,
+          "mask_at_source": false,
+          "u10_m_s": 2.43,
+          "flags": [
+            "source_not_in_mask",
+            "surface_correlated",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "karaturun-2023-06-04",
+      "site": "karaturun-east",
+      "target_scene_id": "20230604T072621_20230604T073150_T39TXL",
+      "time_utc": "2023-06-04T07:37:05Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        52.30911,
+        45.28748,
+        52.43689,
+        45.37732
+      ],
+      "truth": "control",
+      "published": {
+        "rate_t_h": null,
+        "sigma_t_h": null,
+        "source": "guanter2024",
+        "locator": "Introduction"
+      },
+      "note": "Five days before the accident on 2023-06-09. The paper does not analyse this scene; it is taken as emission-free because the leak had not started.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20230525T072621_20230525T073150_T39TXL",
+          "reference_choice": "pinned",
+          "rate_t_h": 172.57,
+          "sigma_t_h": 49.97,
+          "mask_px": 1060,
+          "source_distance_m": 2130,
+          "mask_at_source": false,
+          "u10_m_s": 4.77,
+          "flags": [
+            "cloudy_chip",
+            "possible_reference_contamination",
+            "source_not_in_mask"
+          ],
+          "run_date": "2026-11-14"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 47.51,
+          "sigma_t_h": 29.95,
+          "mask_px": 28,
+          "source_distance_m": 4965,
+          "mask_at_source": false,
+          "u10_m_s": 4.77,
+          "flags": [
+            "cloudy_chip",
+            "source_not_in_mask",
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "karaturun-2023-06-09",
+      "site": "karaturun-east",
+      "target_scene_id": "20230609T072619_20230609T073151_T39TXL",
+      "time_utc": "2023-06-09T07:37:06Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        52.30911,
+        45.28748,
+        52.43689,
+        45.37732
+      ],
+      "truth": "rate_published",
+      "published": {
+        "rate_t_h": 63.3,
+        "sigma_t_h": 42.0,
+        "source": "guanter2024",
+        "locator": "Table S1, row 1"
+      },
+      "note": "Sentinel-2 passed hours after the accident.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20230614T072621_20230614T073151_T39TXL",
+          "reference_choice": "auto",
+          "rate_t_h": 54.53,
+          "sigma_t_h": 20.21,
+          "mask_px": 293,
+          "source_distance_m": 71,
+          "mask_at_source": true,
+          "u10_m_s": 2.99,
+          "flags": [
+            "cloudy_chip",
+            "flare_lit_target",
+            "flare_lit_reference",
+            "possible_reference_contamination",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-14"
+        },
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20230525T072621_20230525T073150_T39TXL",
+          "reference_choice": "pinned",
+          "rate_t_h": 107.54,
+          "sigma_t_h": 39.89,
+          "mask_px": 204,
+          "source_distance_m": 51,
+          "mask_at_source": true,
+          "u10_m_s": 2.99,
+          "flags": [
+            "cloudy_chip",
+            "flare_lit_target",
+            "possible_reference_contamination",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-14"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 116.75,
+          "sigma_t_h": 43.56,
+          "mask_px": 153,
+          "source_distance_m": 51,
+          "mask_at_source": true,
+          "u10_m_s": 2.99,
+          "flags": [
+            "cloudy_chip",
+            "flare_lit_target",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "karaturun-2023-06-19",
+      "site": "karaturun-east",
+      "target_scene_id": "20230619T072619_20230619T073151_T39TXL",
+      "time_utc": "2023-06-19T07:37:05Z",
+      "spacecraft": "Sentinel-2B",
+      "bbox": [
+        52.30911,
+        45.28748,
+        52.43689,
+        45.37732
+      ],
+      "truth": "active_no_rate",
+      "published": {
+        "rate_t_h": null,
+        "sigma_t_h": null,
+        "source": "guanter2024",
+        "locator": "Table S1; Results"
+      },
+      "note": "Leak ongoing, but the paper lists no observation on this date. It gives 20-50 t/h as typical; the nearest later entry is TROPOMI on 2023-06-23 at 40.0 +/- 17.3 t/h.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20230624T072621_20230624T073150_T39TXL",
+          "reference_choice": "auto",
+          "rate_t_h": 1173.1,
+          "sigma_t_h": 732.84,
+          "mask_px": 12867,
+          "source_distance_m": 173,
+          "mask_at_source": false,
+          "u10_m_s": 8.74,
+          "flags": [
+            "possible_reference_contamination",
+            "source_not_in_mask",
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-14"
+        },
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20230525T072621_20230525T073150_T39TXL",
+          "reference_choice": "pinned",
+          "rate_t_h": 744.85,
+          "sigma_t_h": 498.26,
+          "mask_px": 1315,
+          "source_distance_m": 32,
+          "mask_at_source": true,
+          "u10_m_s": 8.74,
+          "flags": [
+            "possible_reference_contamination",
+            "lut_hi_clipped_mask",
+            "unstable_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": null,
+          "sigma_t_h": null,
+          "mask_px": 0,
+          "source_distance_m": null,
+          "mask_at_source": false,
+          "u10_m_s": 8.74,
+          "flags": [
+            "no_plume"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "karaturun-2023-07-14",
+      "site": "karaturun-east",
+      "target_scene_id": "20230714T072621_20230714T073152_T39TXL",
+      "time_utc": "2023-07-14T07:37:06Z",
+      "spacecraft": "Sentinel-2A",
+      "bbox": [
+        52.30911,
+        45.28748,
+        52.43689,
+        45.37732
+      ],
+      "truth": "active_no_rate",
+      "published": {
+        "rate_t_h": null,
+        "sigma_t_h": null,
+        "source": "guanter2024",
+        "locator": "Table S1"
+      },
+      "note": "Leak ongoing, but the paper lists no observation on this date. PRISMA gives 41.9 +/- 20.9 t/h on 2023-07-11 and 38.0 +/- 18.2 t/h on 2023-07-17.",
+      "runs": [
+        {
+          "method": "mbmp",
+          "reference_scene_id": "20230525T072621_20230525T073150_T39TXL",
+          "reference_choice": "pinned",
+          "rate_t_h": 362.54,
+          "sigma_t_h": 98.81,
+          "mask_px": 1106,
+          "source_distance_m": 42,
+          "mask_at_source": true,
+          "u10_m_s": 5.13,
+          "flags": [
+            "cloudy_chip",
+            "possible_reference_contamination",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-15"
+        },
+        {
+          "method": "mbsp",
+          "reference_scene_id": null,
+          "reference_choice": null,
+          "rate_t_h": 386.81,
+          "sigma_t_h": 105.59,
+          "mask_px": 993,
+          "source_distance_m": 42,
+          "mask_at_source": true,
+          "u10_m_s": 5.13,
+          "flags": [
+            "cloudy_chip",
+            "lut_hi_clipped_mask"
+          ],
+          "run_date": "2026-11-23"
+        }
+      ]
+    }
+  ]
+}

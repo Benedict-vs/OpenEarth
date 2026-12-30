@@ -254,8 +254,8 @@ is a human PATCH only).
   in-period plume-free acquisition, so the "reference" itself carries a plume and MBMP
   over-subtracts (libya-sirte 1.7 vs 14.7 t/h, §8.2). This is flagged
   (`possible_reference_contamination`) rather than silently biasing the rate. Phase 8 adds an
-  **opt-in composite reference** as one answer to this — see §7.1, which also records why it did
-  *not* rescue the textbook case.
+  **opt-in composite reference** as one answer to this. Whether it helps is untested: the A/B in
+  §7.1 is void (see the correction there).
 - **ERA5 vs local wind** — reanalysis 10 m wind is coarse (~11 km, hourly); U_eff error
   dominates the budget for slow, well-defined plumes.
 - **LUT physics, and the ~25 % Varon-anchor offset (still a hypothesis).** The forward model is
@@ -698,6 +698,54 @@ trend through clustered winds; the span gate is exactly why we do not adopt it).
 audit's F6 question honestly — *measured*, not deadlocked — and the answer is "not enough wind
 range in this dataset to recalibrate α,β."
 
+### 8.4 Published-plume test set
+
+`scripts/data/published_plumes_v1.json` holds 17 Sentinel-2 scenes at six sites whose emission truth
+comes from published studies, with every pipeline run made on them (38 runs, ALGO 7, LUT v5, run
+2026-11-14 to 2026-11-23). It asks a different question from §8.2: with the source location given,
+does the mask land on the source, and does it stay off the source when nothing is emitted? It was
+assembled after ALGO 7 was fixed and nothing was tuned on it. Two of the six sites (Korpezhe and the
+Varon et al. 2021 well pad at Hassi Messaoud) are also emitters in the calibration set, on other
+dates.
+
+Rates in t/h. *At source* means a mask exists and `source_not_in_mask` is not flagged. *Auto* and
+*pinned* say who chose the MBMP reference.
+
+| Scene | Published | MBMP | MBSP |
+|---|---|---|---|
+| Karaturun 2023-06-09 | 63.3 ± 42.0 | auto **54.5 ± 20.2**; pinned **107.5 ± 39.9** | **116.8 ± 43.6** |
+| Hassi Messaoud blowout 2020-01-04 | 21 ± 6 | auto **32.7 ± 11.2** | 4.0 km off |
+| Korpezhe 2018-06-29 | 56 ± 24 | auto **38.2 ± 15.0** | **62.5 ± 24.9** |
+| Russia pipeline 2021-06-18 | 269 ± 67 | auto **125.7 ± 69.4**; pinned **171.2 ± 78.0** | **163.1 ± 111.3** |
+| Hassi Messaoud blowout 2020-01-07 | leaking, no rate | auto **76.6 ± 38.5** | **94.2 ± 47.9** |
+| Karaturun 2023-06-19 | leaking, no rate | auto misses (173 m off); pinned **745 ± 498** | no plume |
+| Karaturun 2023-07-14 | leaking, no rate | pinned **363 ± 99** | **387 ± 106** |
+| Hassi Messaoud 2019-11-20 | 8.5 ± 5.7 | auto **2.8 ± 1.7** (15 px); pinned 4.5 km off | **6.2 ± 4.9** (9 px) |
+| Ehrenberg 2021-10-19 | 7.2 metered | pinned **10.8 ± 4.6** | 6.3 km off |
+| Ehrenberg 10-22, 10-27, 10-29, 11-03 | 1.69, 3.5, 5.18, 1.4 metered | pinned, all 3.7–5.9 km off | all 6.3–6.6 km off |
+| Controls (4 scenes) | no emission | none at source; 3 of 4 report a rate elsewhere | none at source; 4 of 4 report a rate elsewhere |
+
+**Bold** = at the source. What the set supports:
+
+- **Published rate of 20 t/h or more: 4 of 4 at the source** with MBMP and the automatic reference,
+  at 0.47 to 1.55 times the published rate. MBSP finds 3 of 4.
+- **Leaking, but no published rate for the date: 3 of 3 at the source with at least one MBMP run.**
+  2023-06-19 needs the hand-picked pre-accident reference, and 2023-07-14 was only run with it. The
+  studies give no rate for these overpasses, so they must not be counted as known large plumes.
+- **Below 10 t/h: 2 of 6 at the source** in at least one MBMP run. One of the two is a 15 px
+  `unstable_mask` that disappears with the study's own reference day.
+- **A rate is not a detection.** When no mask touches the source, the pipeline still reports the
+  strongest blob in the chip, up to 173 t/h with MBMP on a control. Read `source_not_in_mask` first.
+- **The two later Karaturun rates are not credible.** They are 7 to 37 times the 20–50 t/h the study
+  calls typical. On 2023-07-14 MBSP, which uses no reference, gives the same answer as MBMP, so the
+  signal is in the target scene. Burnt or soot-covered ground is the likely cause; it is not proven,
+  and no flag marks it.
+
+Limits: 17 scenes, chosen by hand; satellite-derived truth everywhere except Ehrenberg; and the source
+location was supplied, so this says nothing about blind search. The journal version of the Karaturun
+study and the Ehrenberg supplement could not be opened when the values were checked. The JSON records
+which version each value was checked against.
+
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 
 The ML tier is a **candidate ranker that feeds the human-review detection feed, never an
@@ -840,7 +888,7 @@ Per-fold results (primary = quality-filtered truth; frozen in `ml_eval_v2.json`)
 
 †deployed threshold = median of the folds' inner-val thresholds. Baseline eval-oracle best-`k`
 mean F1 = 0.437 (an upper bound favouring the baseline). The model clears the gate
-(**0.571 ≥ 0.416**) in the mean and in four of five folds; fold 3 (T4–T7, T9) is the weakest at
+(**0.571 ≥ 0.416**) in the mean and in all five folds; fold 3 (T4–T7, T9) is the weakest at
 0.397 vs 0.352. Four caveats bound what this means:
 
 - **Annotation agreement, not detection (the load-bearing caveat).** CH4Net masks were drawn with
