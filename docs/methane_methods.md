@@ -154,6 +154,31 @@ supplied source pixel — or, failing that, the component holding the peak enhan
 above threshold is a valid, empty result (not an error). The mask is vectorised to an EPSG:4326
 MultiPolygon outline (`rasterio.features.shapes`; pixel-cornered, unsmoothed).
 
+**Source link (ALGO 8).** The opening deletes anything thinner than 3 px, and the narrow start of a
+plume often is. On Varon et al.'s own 2019-11-20 scene a 129-px component touches the source before
+the opening; afterwards the nearest piece is 200 m away, and ALGO 7 reported a blob 4.5 km off
+instead. So when no opened component meets the source window, the selection now keeps the opened
+components that the *un-opened* threshold field (8-connected) joins to that window, and only then
+falls back to the peak blob. The footprint stays the opened one, so the thin trail itself adds no
+mass. Such a mask is flagged `source_linked_mask`. Runs without a source point are unaffected.
+
+A link is weaker evidence than a direct hit. With WRF-LES plumes (§8.3) injected into real plume-free
+pairs (1,305 placements per rate):
+
+| injected rate (t/h) | 0 | 3 | 5 | 8 | 12 | 20 |
+|---|---|---|---|---|---|---|
+| direct hit at the source (%) | 6.8 | 24.9 | 42.3 | 58.4 | 69.6 | 78.7 |
+| added by the link (points) | 5.3 | 4.3 | 3.3 | 2.3 | 1.6 | 1.0 |
+| of which overlap the injected plume | 0 | 0.89 | 1.26 | 0.96 | 0.96 | 0.74 |
+
+So a link is chance in about 80 % of cases at 3 t/h and 25 % at 20 t/h. Two simpler rules were
+rejected: accepting speckle with no solid piece puts false hits at the source of a zero-release
+control, and widening the window to ±200 m raises the chance hit rate at random points from 7.6 % to
+17.0 % (the link: 10.9 %).
+
+The source pixel is the one that *contains* the source point (`floor`); up to ALGO 7 it was rounded,
+which could pick the neighbour, half a pixel off.
+
 The **mass** (IME) and the retrieval-noise bootstrap use the *reporting* ΔΩ (mol/m²):
 `ime.quantify` sums the reporting ΔΩ over the mask, and the bootstrap samples the off-plume
 reporting-ΔΩ population. There are therefore two distinct σ's — the mask-threshold σ on the
@@ -179,7 +204,9 @@ Uncertainty is propagated by a **seeded Monte Carlo** (n = 500, `np.random.defau
 jointly perturbing four terms per draw:
 
 1. **Mask/threshold jitter** — `k` drawn uniformly from `{1.5, 1.75, 2.0, 2.25, 2.5}`; the
-   mask/IME/L for each k are precomputed once (5 labelings, not 500).
+   mask/IME/L for each k are precomputed once (5 labelings, not 500). When the reported mask is
+   anchored at the source, a k that finds nothing there contributes no draw (ALGO 8). Before, the
+   selection fell back to the chip's peak blob for that k, so the band mixed two different objects.
 2. **Wind** — `U10 ~ Normal(U10, σ_u10)`, truncated at ≥ 0.1 m/s.
 3. **Retrieval noise** — a bootstrap of the off-plume ΔΩ population (σ recomputed excluding the
    mask, so the plume can't inflate its own error), summed into the IME.
@@ -267,7 +294,23 @@ is a human PATCH only).
   certify a clean reference: what a single pass cannot detect, it cannot flag. At an *arbitrary*
   position in the plume-free scenes it fires by chance 4 % (Korpeje), 10 % (Hassi) and 28 %
   (Permian) of the time. Rates and masks are unaffected; flags stored in the frozen baselines,
-  the noise-floor files and existing detections predate the change.
+  the noise-floor files and existing detections predate the change. A reference whose enhancement is
+  only *linked* to the source (§3) does not set the flag.
+- **Changed ground reads as methane (`surface_change`, ALGO 8).** MBMP assumes the ground is the same
+  in both scenes. After the Karaturun blowout it was not: burnt ground gives rates of hundreds of t/h
+  (§8.4). `evidence.surface_change` measures it in B8A and B11, which methane barely affects: the
+  median ln(target/reference) inside the mask minus outside it, the larger magnitude of the two
+  bands. Above **0.10** the run is flagged and the number is stored. The cut was chosen on the
+  test-set and calibration scenes, where every Karaturun mask reads 0.11–0.53 and the 12 other runs
+  with a solid mask at a confirmed source read at most 0.07. On five Karaturun dates not used for that choice (2023-07-04,
+  07-09, 08-08, 08-13, 09-27; reference 2023-05-25) it fires on **4 of 5**; 07-09 reads 0.07. Limits:
+  - It is a warning, not a veto. On the blowout day the flag is set although the rate (54.5 t/h)
+    agrees with the published 63.3.
+  - MBSP has no reference, so nothing is checked there: Karaturun 2023-07-14 MBSP (387 t/h) stays
+    unflagged.
+  - It also fires on 15 of 26 plume-free "detections", which is useful but was not its purpose.
+- **Sentinel-2C is not supported.** The LUT holds the S2A and S2B band responses only. Reference
+  selection skips other spacecraft (ALGO 8); a Sentinel-2C *target* still fails with an error.
 - **ERA5 vs local wind** — reanalysis 10 m wind is coarse (~11 km, hourly); U_eff error
   dominates the budget for slow, well-defined plumes.
 - **LUT physics, and the ~25 % Varon-anchor offset (still a hypothesis).** The forward model is
@@ -479,6 +522,14 @@ original text is kept as the record of what was measured.
    excluded (out-of-validity fraction 0.23) to quantified (0.13, 16.5 t/h), and running the
    *v5.1 code* (`2a8bcea`) today reproduces the new value. So that change is upstream EE data
    drift since the July freeze, not code.
+
+6. **Baseline v5.3** (LUT v5, ALGO 8, append-only beside v5.2): n = 13, slope 0.765, median ratio
+   0.738, log-scatter 0.349, Theil–Sen 0.161, Spearman ρ 0.049 (p 0.87). **One rate moves:**
+   gulf-of-suez, 53.8 → 12.4 t/h (published 20.0). ALGO 7 measured a blob 1.5 km from the source;
+   the mask is now linked to it, 238 m away. That single wrong rate was holding the slope above 1:
+   without this event both v5.2 and v5.3 give 0.80. So the low bias was already there, and it
+   matches the sensitivity check in item 4 (0.81). marib keeps its rate and is now marked as linked. Still elsewhere: 5 of 13
+   (algeria, permian, turkmenistan-caspian, libya-sirte, hassi-messaoud).
 
 How the calibration should treat source misses (exclude, re-anchor, enlarge the window) is an
 open methodology decision. Nothing here changes the exclusion rules.
@@ -710,6 +761,10 @@ trend through clustered winds; the span gate is exactly why we do not adopt it).
 audit's F6 question honestly — *measured*, not deadlocked — and the answer is "not enough wind
 range in this dataset to recalibrate α,β."
 
+**v3 (ALGO 8) vs v2: no regression.** The benchmark always finds a solid component at the source under
+MBMP, so the link has nothing to add: every MBMP and blind number is identical. Under hinted MBSP the
+slope, rank and coverage move by ≤ 0.03 (`s2ch4_benchmark_v3.json`).
+
 ### 8.4 Published-plume test set
 
 `scripts/data/published_plumes_v1.json` holds 17 Sentinel-2 scenes at six sites whose emission truth
@@ -750,8 +805,22 @@ Rates in t/h. *At source* means a mask exists and `source_not_in_mask` is not fl
   strongest blob in the chip, up to 173 t/h with MBMP on a control. Read `source_not_in_mask` first.
 - **The two later Karaturun rates are not credible.** They are 7 to 37 times the 20–50 t/h the study
   calls typical. On 2023-07-14 MBSP, which uses no reference, gives the same answer as MBMP, so the
-  signal is in the target scene. Burnt or soot-covered ground is the likely cause; it is not proven,
-  and no flag marks it.
+  signal is in the target scene. Burnt or soot-covered ground is the likely cause; it is not proven.
+  ALGO 7 did not mark it; ALGO 8 flags every MBMP run of these scenes `surface_change` (§7).
+
+**Re-run under ALGO 8 (2026-12-30).** The table above stays as the ALGO 7 record. This set was used to
+develop the source link and to choose the `surface_change` cut, so for ALGO 8 it is no longer an
+independent test. What changed:
+
+| Scene | ALGO 7 | ALGO 8 |
+|---|---|---|
+| Hassi Messaoud 2019-11-20, pinned 2019-10-06 (published 8.5 ± 5.7) | 4.6, 4.5 km off | **4.1 ± 2.7**, linked |
+| Ehrenberg 2021-10-29, pinned (metered 5.18) | 23.0, 5.9 km off | **4.9 ± 2.7**, linked |
+| Hassi Messaoud 2019-11-20, auto / MBSP | **2.8 ± 1.7** / **6.2 ± 4.9** | **2.4 ± 1.3** / **5.2 ± 3.5** |
+| Hassi Messaoud blowout 2020-01-04, MBSP | 239, 4.0 km off | 178 ± 115, 4.0 km off |
+
+Below 10 t/h that is 3 of 6 scenes at the source instead of 2, and the 2019-11-20 plume no longer
+disappears with the study's own reference day. All controls still have nothing at the source.
 
 Limits: 17 scenes, chosen by hand; satellite-derived truth everywhere except Ehrenberg; and the source
 location was supplied, so this says nothing about blind search. The journal version of the Karaturun
