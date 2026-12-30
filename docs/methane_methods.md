@@ -256,6 +256,18 @@ is a human PATCH only).
   (`possible_reference_contamination`) rather than silently biasing the rate. Phase 8 adds an
   **opt-in composite reference** as one answer to this. Whether it helps is untested: the A/B in
   §7.1 is void (see the correction there).
+  *Correction (2026-12-30):* until this date the flag ignored **where** the enhancement was: any
+  blob above k·σ anywhere in the reference chip set it. Nearly every real chip has one, so it fired
+  on 11 of the 12 quantified MBMP events of baseline v5.2 and carried no information. It now needs
+  the enhancement at the source (±60 m), or at the reported plume's peak when no source is given;
+  with neither (no source, no plume) any enhancement still counts. Check on 15 S2CH4 base-scene ×
+  plume-shape pairs (§8.3; true source given): with the plume-free scene as reference the old rule
+  fires 15/15, the new one **0/15**. With the same plume left in the reference it fires 10/15 at
+  20 t/h (all Hassi and Korpeje, no Permian) and 3/15 at 5 t/h. So a missing flag does **not**
+  certify a clean reference: what a single pass cannot detect, it cannot flag. At an *arbitrary*
+  position in the plume-free scenes it fires by chance 4 % (Korpeje), 10 % (Hassi) and 28 %
+  (Permian) of the time. Rates and masks are unaffected; flags stored in the frozen baselines,
+  the noise-floor files and existing detections predate the change.
 - **ERA5 vs local wind** — reanalysis 10 m wind is coarse (~11 km, hourly); U_eff error
   dominates the budget for slow, well-defined plumes.
 - **LUT physics, and the ~25 % Varon-anchor offset (still a hypothesis).** The forward model is
