@@ -238,7 +238,10 @@ def analyze(
     by_id = {s.scene_id: s for s in scenes}
     target = by_id.get(target_scene_id)
     if target is None:
-        raise RetrievalError(f"Target scene {target_scene_id!r} not found over this ROI.")
+        raise RetrievalError(
+            f"Target scene {target_scene_id!r} not found over this ROI, "
+            "or its metadata is incomplete."
+        )
 
     reference: S2Scene | None = None
     # Members of a composite reference (empty ⇒ single-reference mode).
@@ -248,7 +251,10 @@ def analyze(
             # An explicit scene is single mode by construction (composite ignored).
             reference = by_id.get(reference_scene_id)
             if reference is None:
-                raise RetrievalError(f"Reference scene {reference_scene_id!r} not found.")
+                raise RetrievalError(
+                    f"Reference scene {reference_scene_id!r} not found, "
+                    "or its metadata is incomplete."
+                )
         elif reference_mode == "composite":
             candidates = pick_reference_set(target, scenes, COMPOSITE_SIZE)
             if len(candidates) < COMPOSITE_MIN:
@@ -404,17 +410,6 @@ def analyze(
     progress(6, "Detecting plume")
     source_rc = _resolve_source_rc(source_lonlat, grid)
 
-    # Reference-contamination diagnostic (fix 2-flag / Tier 1 F4): a recurrent emitter
-    # may have no plume-free reference. Run the same detector on the reference's OWN
-    # mask-LUT ΔΩ — a surviving component means the reference itself shows an
-    # enhancement near the source, which over-subtracts. Zero extra EE round-trips.
-    if mask_d_omega_r is not None:
-        ref_self = detect_plume(
-            mask_d_omega_r, grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=source_rc
-        )
-        if ref_self.n_pixels > 0:
-            flags.append("possible_reference_contamination")
-
     # ── Step 7: Monte-Carlo quantification ──
     check_cancel()
     progress(7, "Quantifying (Monte Carlo)")
@@ -438,6 +433,28 @@ def analyze(
     # peak blob — e.g. a surface residual 1.4 km away reported as "the" plume.
     if source_lonlat is not None and source_rc is None:
         flags.append("source_outside_chip")
+
+    # Reference-contamination diagnostic (fix 2-flag / Tier 1 F4): a recurrent emitter
+    # may have no plume-free reference. Run the same detector on the reference's OWN
+    # mask-LUT ΔΩ — an enhancement at the source (without one: at the reported plume's
+    # peak) means the reference itself over-subtracts there. Blobs elsewhere do not count:
+    # nearly every real chip has one, so counting them flagged practically every MBMP run.
+    # With neither a source nor a plume (it may have been subtracted away entirely) there
+    # is no location to test, so any enhancement counts. Zero extra EE round-trips.
+    if mask_d_omega_r is not None:
+        anchor_rc = source_rc
+        if anchor_rc is None and plume.n_pixels > 0:
+            in_plume = np.where(
+                plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf
+            )
+            row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
+            anchor_rc = (int(row), int(col))
+        ref_self = detect_plume(
+            mask_d_omega_r, grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=anchor_rc
+        )
+        if ref_self.n_pixels > 0 and ref_self.source_hit is not False:
+            flags.append("possible_reference_contamination")
+
     if plume.n_pixels == 0:
         flags.append("no_plume")
     else:

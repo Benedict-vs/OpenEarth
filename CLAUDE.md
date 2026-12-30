@@ -64,8 +64,9 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `quantify(mask_field=…)` thresholds the frozen-LUT ΔΩ, IME uses reporting ΔΩ),
     `detect.py` (7-step cancellable orchestrator; `analyze(reference_mode="single"|"composite")` —
     Phase 8 opt-in default-off median-composite MBMP reference, k=5, median-AMF + spread flag,
-    single fallback below 3 members; the median composite did NOT rescue the persistent-emitter
-    case, so it stays default-off — evidence in `docs/methane_methods.md` §7.1), `tropomi.py` (S5P screening),
+    single fallback below 3 members; stays default-off because its benefit is untested — the
+    Phase 8 A/B is VOID (duplicate overpasses in the member sets), never cite it as evidence;
+    see the correction in `docs/methane_methods.md` §7.1), `tropomi.py` (S5P screening),
     `validation.py` (IMEO/SRON parse + cross-match; Phase 7 unit-safe importer — explicit
     `rate_unit` + per-alias scaling, no unit guessing, `rates_dropped` for out-of-range), `channels.py` (Phase 5 ML input stack:
     5 physics channels — MBMP/MBSP ΔR + B12/B11 ratio + SWIR — via `build_channels`/`normalize`/
@@ -75,7 +76,8 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     H₂O/CO₂ interfering absorbers + TSIS-1 solar weighting, generated **offline** by
     `scripts/generate_ch4_lut.py` (`uv run --group lut …`, HITRAN+SRFs+committed data extracts);
     HAPI must never be imported under `packages/`. Reproduce events with
-    `scripts/validate_events.py` (2-event gate) or `scripts/calibration_harness.py` (regression).
+    `scripts/validate_events.py` (2-event gate) or `scripts/calibration_harness.py` (regression);
+    17 published-truth scenes with recorded ALGO 7 results: `scripts/data/published_plumes_v1.json` (§8.4).
     `emit.py` (Phase 6 EMIT plume tier, `wind.py` pure+EE split): `parse_v002_geojson` (tolerant
     LP DAAC/portal parser, `"NA"`→None), `list_plumes_gee` (frozen V001 CH4PLM; outline =
     `reduceToVectors` over the `gt(0)` mask — integral-band requirement), `cross_match` (≤5 km/≤3 d),
@@ -116,7 +118,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **6**, bumped Phase 7 for LUT v5 + median-centered masks); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **7**, bumped Phase 9 for the robust-σ refit + NHI flare exclusion); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).
