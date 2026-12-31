@@ -620,6 +620,51 @@ def test_median_composite_chip_nan_behaviour() -> None:
     assert np.isnan(all_nan.bands["B11"][1, 1])
 
 
+def test_median_composite_keeps_the_band_ratio() -> None:
+    """Brightness that changes from day to day must not leak into B12/B11: with a median per
+    band, B11 came from one day and B12 from another."""
+    from openearth.methane.detect import _median_composite_chip
+
+    rng = np.random.default_rng(3)
+    surface_ratio = 0.8 + 0.1 * rng.random(_SHAPE)  # the same ground on every day
+
+    def chip(day_factor: float) -> RetrievalChip:
+        b11 = rng.uniform(0.2, 0.6, _SHAPE)
+        bands = {b: b11.astype(np.float32) for b in CHIP_BANDS}
+        # Real days also differ in the ratio, by a factor and a little noise.
+        noise = rng.normal(1.0, 0.01, _SHAPE)
+        bands["B12"] = (b11 * surface_ratio * day_factor * noise).astype(np.float32)
+        return RetrievalChip(scene=_member("m", 9), grid=_grid(), bands=bands)
+
+    composite = _median_composite_chip([chip(f) for f in (0.95, 1.0, 1.02, 1.05, 0.98)])
+    found = composite.bands["B12"] / composite.bands["B11"] / surface_ratio
+    assert np.median(found) == pytest.approx(1.0, abs=0.01)
+    assert np.std(found) < 0.01  # below one day's own noise
+
+
+@pytest.mark.parametrize(("n_members", "n_partial"), [(3, 1), (5, 2), (4, 2), (5, 3)])
+def test_median_composite_has_no_step_where_members_end(n_members: int, n_partial: int) -> None:
+    """Members that cover only half the chip: their level must come from the ground all of them
+    see, and their empty half (0, not NaN) must not enter the median."""
+    from openearth.methane.detect import _median_composite_chip
+
+    half = _SHAPE[1] // 2
+    surface_ratio = np.full(_SHAPE, 0.8)
+    surface_ratio[:, half:] = 0.88  # different ground in the two halves
+
+    def chip(partial: bool) -> RetrievalChip:
+        bands = {b: np.full(_SHAPE, 0.4, dtype=np.float32) for b in CHIP_BANDS}
+        bands["B12"] = (0.4 * surface_ratio).astype(np.float32)
+        if partial:
+            for b in CHIP_BANDS:
+                bands[b][:, :half] = 0.0
+        return RetrievalChip(scene=_member("m", 9), grid=_grid(), bands=bands)
+
+    composite = _median_composite_chip([chip(i < n_partial) for i in range(n_members)])
+    assert composite.bands["B11"] == pytest.approx(0.4)
+    assert composite.bands["B12"] / composite.bands["B11"] == pytest.approx(surface_ratio)
+
+
 def test_source_pixel_is_the_one_containing_the_point() -> None:
     grid = _grid()
     for dx, dy in [(0.01, 0.01), (0.5, 0.5), (0.99, 0.99)]:

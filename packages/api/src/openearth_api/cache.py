@@ -43,7 +43,9 @@ if TYPE_CHECKING:
 # 10: flag blind_ground (no change to masks or rates).
 # 11: plume-shaped test at the source: flag possible_plume, visible rate (no change to masks
 #    or rates).
-ALGO_VERSION = 11
+# 12: the opt-in composite reference takes the median of the B12/B11 ratio instead of each
+#    band's own (single-reference results do not change).
+ALGO_VERSION = 12
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.
