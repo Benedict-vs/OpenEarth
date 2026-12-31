@@ -74,6 +74,7 @@ export function EmbeddingsView() {
   };
 
   const switchMode = (m: EmbedMode) => {
+    if (m === mode) return; // nothing would request the cleared layer again
     setMode(m);
     minted.reset();
     removeLayer();

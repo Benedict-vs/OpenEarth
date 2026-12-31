@@ -98,7 +98,7 @@ export function DetectionDetail() {
         </button>
       </div>
 
-      {/* Keyed by detection: a draft never follows you to the next detection. */}
+      {/* Keyed by detection: a draft or an error never follows you to the next one. */}
       <NotesEditor key={`notes-${detId}`} detId={detId} saved={detail.notes ?? null} />
 
       <div className="validate-row">
@@ -129,13 +129,15 @@ export function DetectionDetail() {
           {verdict === "contradicted" ? "Clear contradicted" : "Mark contradicted"}
         </button>
       </div>
-      {validate.isError ? <p className="error-text">{describeApiError(validate.error)}</p> : null}
+      {validate.isError && validate.variables === detId ? (
+        <p className="error-text">{describeApiError(validate.error)}</p>
+      ) : null}
 
       <ValidationPanel />
 
       <UnepSection detId={detId} detail={detail} />
 
-      <EmitSection detId={detId} detail={detail} />
+      <EmitSection key={`emit-${detId}`} detId={detId} detail={detail} />
     </div>
   );
 }

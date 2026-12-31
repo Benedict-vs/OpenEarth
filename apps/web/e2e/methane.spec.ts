@@ -174,3 +174,26 @@ for (const [overlay, card] of [
     await expect(app.locator(card)).toHaveCount(0);
   });
 }
+
+test.describe("when a check of one detection fails", () => {
+  test.use({ allowedApiError: /^502 POST .*\/(emit-match|validate)$/ });
+
+  test("its error does not follow to the next detection", async ({ app }) => {
+    await app.route(/\/api\/methane\/detections\/[^/]+\/(emit-match|validate)$/, (route) =>
+      route.fulfill({ status: 502, json: { detail: "check unavailable" } }),
+    );
+    await openSite(app);
+    await analyze(app, CONTAMINATED);
+    await expect(app.getByText(HINT)).toBeVisible();
+    await analyze(app, CLEAN);
+    await expect(app.getByText(HINT)).toHaveCount(0);
+    await app.getByRole("button", { name: "Match EMIT" }).click();
+    await app.getByRole("button", { name: "Validate", exact: true }).click();
+    await expect(app.getByText("check unavailable")).toHaveCount(2);
+
+    // The other detection is already loaded, so the panel stays mounted.
+    await app.locator(".detection-card:not(.active)").first().click();
+    await expect(app.getByText(HINT)).toBeVisible();
+    await expect(app.getByText("check unavailable")).toHaveCount(0);
+  });
+});

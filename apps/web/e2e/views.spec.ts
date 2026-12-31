@@ -73,6 +73,9 @@ test("Embeddings draws change and clusters", async ({ app }) => {
   await app.getByRole("button", { name: "Change", exact: true }).click();
   await tile;
   await expect(app.locator(".embed-legend")).toBeVisible();
+  // The active mode's own button keeps its layer.
+  await app.getByRole("button", { name: "Change", exact: true }).click();
+  await expect(app.locator(".embed-legend")).toBeVisible();
   await app.getByRole("button", { name: "Clusters", exact: true }).click();
   await app.getByRole("button", { name: "Cluster this view" }).click();
   await expect(app.getByText(/clusters \(arbitrary labels\)/)).toBeVisible();
