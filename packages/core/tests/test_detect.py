@@ -881,17 +881,17 @@ def _shape_run(
     return analyze(_BBOX, target.scene_id, source_lonlat=source, mc=McParams(n=20))
 
 
-def test_a_faint_plume_at_the_source_is_a_hint_without_a_mask_there(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_passed_shape_test_sets_no_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As a hint it was not reliable enough (methods §8.5): only the visible rate is used."""
     result = _shape_run(monkeypatch, (0, 0), peak=0.008)
     assert not result.plume.source_hit
-    assert "possible_plume" in result.flags
     assert result.shape is not None
+    assert result.shape.plume_like
     assert result.shape.q90_t_h is not None
+    assert "possible_plume" not in result.flags
 
 
-def test_blind_ground_elsewhere_changes_neither_the_hint_nor_the_visible_rate(
+def test_blind_ground_elsewhere_changes_neither_the_verdict_nor_the_visible_rate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clear = _shape_run(monkeypatch, (0, 0), peak=0.0).shape
@@ -900,7 +900,7 @@ def test_blind_ground_elsewhere_changes_neither_the_hint_nor_the_visible_rate(
     assert clear.q90_t_h is not None
     assert blind.shape is not None
     assert blind.shape.q90_t_h is not None
-    assert "possible_plume" not in blind.flags
+    assert not blind.shape.plume_like
     assert blind.shape.q90_t_h == pytest.approx(clear.q90_t_h, rel=0.25)
 
 

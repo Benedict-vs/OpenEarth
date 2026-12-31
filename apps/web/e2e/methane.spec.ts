@@ -45,14 +45,12 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await expect(app.getByText(HINT)).toHaveCount(0);
   await expect(app.getByText("source_not_in_mask")).toHaveCount(0);
   await expect(app.getByText("Visible from (simulated)")).toBeVisible();
-  await expect(app.getByText("possible_plume")).toHaveCount(0);
 });
 
-test("a plume too faint for the mask is an unconfirmed hint", async ({ app }) => {
+test("a plume too faint for the mask is no plume, without a hint of one", async ({ app }) => {
   await openSite(app);
   await analyze(app, CLEAN, true, true);
-  // Once on the card in the feed, once in the detail.
-  await expect(app.getByTitle(/unconfirmed.*not evidence/)).toHaveCount(2);
+  await expect(app.getByText("possible_plume")).toHaveCount(0);
   await expect(app.getByTitle(/not a detection limit/)).toHaveText("Visible from (simulated)");
 });
 

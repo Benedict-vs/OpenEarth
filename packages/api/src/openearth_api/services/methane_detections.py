@@ -168,10 +168,13 @@ def derive_physics_agreement(engine: Engine, site_id: int | None, scene_id: str)
 # ── Feed + detail ──
 
 
+# Flags an earlier version stored that the app no longer shows. The row keeps them.
+_RETIRED_FLAGS = frozenset({"possible_plume"})  # removed until it passes a test (methods §8.5)
+
+
 def _flags_of(result_json: str) -> list[str]:
-    parsed = json.loads(result_json)
-    flags = parsed.get("flags", [])
-    return list(flags) if isinstance(flags, list) else []
+    flags = json.loads(result_json).get("flags", [])
+    return [f for f in flags if f not in _RETIRED_FLAGS] if isinstance(flags, list) else []
 
 
 def _score_of(result_json: str) -> float | None:

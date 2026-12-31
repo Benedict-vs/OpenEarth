@@ -161,9 +161,9 @@ class DetectionResult:
     reference_quality: ReferenceQuality | None = None
     # Better-ranked references an automatic run rejected on their pixels.
     skipped_references: list[SkippedReference] = field(default_factory=list)
-    # Plume-shaped test at the given source and the rate it could have seen there (hint
-    # only, never a mask or a rate). None without a source, without a reference pass, or
-    # where the field cannot be judged.
+    # Plume-shaped test at the given source and the rate it could have seen there (never a
+    # mask, a rate or a flag, methods §8.5). None without a source, without a reference
+    # pass, or where the field cannot be judged.
     shape: ShapeEvidence | None = None
 
 
@@ -727,9 +727,6 @@ def analyze(
         shape, blind = _shape_at_source(t_pass, r_pass, mask_delta_omega, mask_lut, source_rc, wind)
         if blind:
             flags.append("blind_ground")
-        # Worth a second look only where the mask rule has nothing at the source.
-        if shape is not None and shape.plume_like and not plume.source_hit:
-            flags.append("possible_plume")
         if plume.n_pixels > 0:
             # Changed ground (soot, burn scar) under the mask: MBMP assumes the reference
             # shows the same surface, and reads the difference as methane.

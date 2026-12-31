@@ -949,7 +949,13 @@ location was supplied, so this says nothing about blind search. The journal vers
 study and the Ehrenberg supplement could not be opened when the values were checked. The JSON records
 which version each value was checked against.
 
-### 8.5 A plume-shape test at a known source (2026-12-31, a hint only)
+### 8.5 A plume-shape test at a known source (2026-12-31, tried as a hint and removed)
+
+**Status.** The Lab shows no verdict of this test. As the hint `possible_plume` it was in the app for a day (ALGO 11 and
+12) and was taken out again (ALGO 13): it missed most plumes and, at the default area, came up almost as often without
+one. The numbers are below. It may come back if it passes a test on new scenes, across all sources and not half of
+them. The score is still stored with each run (`shape_score`), and the rate from which simulated plumes would pass is
+still shown.
 
 **Why.** Of UNEP's plumes at ≥ 5 t/h the current rule (a solid piece of mask within ±60 m of the source)
 finds about a third. UNEP's own reference scenes barely change that (22 instead of 19 of 56). Yet for
@@ -977,7 +983,7 @@ false hits may be faint plumes; not checked.
 Inverting the pass ratio instead of each pass did not help either (footprint inside the outline
 42 % → 38 %, interval −12 to +3) and brought back rates several times too high on bright ground.
 
-**What ships instead (ALGO 11, `shape.py`): a hint with a stricter cut.** At equal false hits the shape test is the
+**What shipped instead (ALGO 11 and 12, `shape.py`): a hint with a stricter cut.** At equal false hits the shape test is the
 better one: on all scenes opened by then, about 46 % of the strong plumes at 6 % false hits, where the mask rule finds
 21 to 27 % at any threshold and window. So the cut went from 4.19 to 5.0. That choice had the scenes of the table
 above in view. The pass mark for the check, written down first: the test must find more strong plumes than the mask
@@ -1006,10 +1012,9 @@ them:** 13 % against 10 % (6 to 17 %), p = 0.69. On the same plume-free dates th
 removes none (p = 0.008). A likely reason is that the score itself rises on the larger area (by 0.3 in the median on 56
 earlier scenes) while the cut stays; not checked further. These p-values treat scenes as independent, though many share
 a source. The shape test alone is still no measurable gain over the mask rule: 15 plumes gained and 12 lost at 5 km
-(p = 0.70), 15 and 11 at 10 km (p = 0.56). So the hint is a reason to look, not evidence, best read on a 5 km area, and
-the Lab says so.
+(p = 0.70), 15 and 11 at 10 km (p = 0.56). That is too little for a hint in the app, so it was removed.
 
-`possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
+`possible_plume` was set only where the mask rule had nothing at the source. It carried no mask and no rate, and needed
 a source and a reference pass. An earlier comparison of the two area sizes on 28 strong plumes and 28 plume-free dates
 showed no more false hits at 10 km (4 on both). It was too small to see what the table shows.
 

@@ -125,7 +125,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **12**: composite reference medians the B12/B11 ratio, §7.1; 11 = hint `possible_plume` from `methane/shape.py`; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **13**: the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` now only gives the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).

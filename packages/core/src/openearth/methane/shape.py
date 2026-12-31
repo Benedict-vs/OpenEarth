@@ -2,7 +2,9 @@
 
 The mask rule (``plume.py``) looks at pixels one by one. This test asks instead whether the
 field downwind of a given source, taken together, looks more like a plume than the same
-template does elsewhere in the scene. It is a hint only: no mask and no rate (methods §8.5).
+template does elsewhere in the scene. It gives no mask and no rate, and the Lab does not show
+its verdict: as a hint it was not reliable enough (methods §8.5). What the Lab does show is the
+rate at which simulated plumes would pass it in this scene.
 
 Pure numpy/scipy; the numbers below were set on UNEP-IMEO scenes and synthetic plumes.
 """
@@ -18,6 +20,7 @@ from scipy.signal import fftconvolve
 
 from openearth.methane.plume import robust_sigma
 
+# The cut the visible rates below are defined with. Nothing in the app acts on it.
 SHAPE_SCORE_MIN = 5.0
 
 _DIRECTIONS = 16
