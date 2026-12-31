@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "provenance": {
-    "git_hash": "9b13bfc",
+    "git_hash": "68891ae",
     "algo_version": 8,
     "lut_version": "5",
     "mask_lut_version": "mask-1",
@@ -10,7 +10,7 @@
       "version": 2,
       "license": "CC0-1.0"
     },
-    "run_utc": "2026-12-30T23:41:35.411852+00:00",
+    "run_utc": "2026-12-31T00:02:26.640317+00:00",
     "n_products_scored": 1330
   },
   "conventions": {
@@ -101,7 +101,7 @@
           },
           "ci_coverage": {
             "n": 45,
-            "coverage": 0.1778
+            "coverage": 0.1556
           },
           "median_iou_detected": 0.0478,
           "median_xch4_bias_ppb": -166.7247,

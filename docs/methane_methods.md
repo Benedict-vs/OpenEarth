@@ -776,7 +776,7 @@ range in this dataset to recalibrate α,β."
 
 **v3 (ALGO 8) vs v2: no regression.** The benchmark always finds a solid component at the source under
 MBMP, so the link has nothing to add: every MBMP and blind number is identical. Under hinted MBSP the
-slope, rank and coverage move by ≤ 0.03 (`s2ch4_benchmark_v3.json`).
+slope, rank and coverage move by ≤ 0.05 (`s2ch4_benchmark_v3.json`).
 
 ### 8.4 Published-plume test set
 
@@ -830,10 +830,10 @@ independent test. What changed:
 | Hassi Messaoud 2019-11-20, pinned 2019-10-06 (published 8.5 ± 5.7) | 4.6, 4.5 km off | **4.1 ± 2.7**, linked |
 | Ehrenberg 2021-10-29, pinned (metered 5.18) | 23.0, 5.9 km off | **4.9 ± 2.7**, linked |
 | Hassi Messaoud 2019-11-20, auto / MBSP | **2.8 ± 1.7** / **6.2 ± 4.9** | **2.4 ± 1.3** / **5.2 ± 3.5** |
-| Hassi Messaoud blowout 2020-01-04, MBSP | 239, 4.0 km off | 178 ± 115, 4.0 km off |
 
 Below 10 t/h that is 3 of 6 scenes at the source instead of 2, and the 2019-11-20 plume no longer
-disappears with the study's own reference day. All controls still have nothing at the source.
+disappears with the study's own reference day. All controls still have nothing at the source. The
+off-source runs keep their ALGO 7 rates, except the two that are now linked.
 
 Limits: 17 scenes, chosen by hand; satellite-derived truth everywhere except Ehrenberg; and the source
 location was supplied, so this says nothing about blind search. The journal version of the Karaturun
