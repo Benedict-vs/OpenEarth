@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import weakref
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -217,6 +218,31 @@ def test_ml_scan_one_bad_scene_keeps_the_other_hits(
     assert result["failed_scenes"] == [
         {"scene_id": "B", "error": "EE computePixels quota on scene B"}
     ]
+
+
+def test_ml_scan_frees_a_scene_before_fetching_the_next(
+    client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stored hit must not keep its arrays (tens of MB) alive while the next one runs."""
+    targets: list[weakref.ref[RetrievalChip]] = []
+    alive_at_fetch: list[int] = []
+
+    def tracked_fetch(scene: S2Scene, bbox: Any, **_k: Any) -> RetrievalChip:
+        chip = _chip(scene)
+        if scene.scene_id != "REF":
+            alive_at_fetch.append(sum(ref() is not None for ref in targets))
+            targets.append(weakref.ref(chip))
+        return chip
+
+    monkeypatch.setattr(svc_ml, "fetch_chip", tracked_fetch)
+    site_id = client.get("/api/methane/sites").json()[0]["id"]
+    resp = client.post(
+        "/api/methane/ml/scan",
+        json={"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"},
+    )
+    result = _wait_succeeded(client, resp.json()["job_id"])["result"]
+    assert len(result["detection_ids"]) == 2
+    assert alive_at_fetch == [0, 0]
 
 
 def test_ml_scan_fails_when_every_scene_fails(

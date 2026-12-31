@@ -292,6 +292,7 @@ def _run_scan(
         except Exception as exc:
             failed.append({"scene_id": scene.scene_id, "error": str(exc)})
             last_error = exc
+        cand = None  # free this scene's arrays before the next one is fetched
         label = f"scanned {i + 1}/{len(targets)}, {len(det_ids)} hit(s)"
         if failed:
             label += f", {len(failed)} failed"
