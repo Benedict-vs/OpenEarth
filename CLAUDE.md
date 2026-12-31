@@ -144,7 +144,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     physics_not_run} + `below_noise_floor` context — no migration), overlay PNG
     (`services/methane_render.py`), `array.npz`, the `methane_screening` job, and the validation
     importer/cross-match. Noise floor: `services/noise_floor.py` loads frozen
-    `data/noise_floor_v3.json` (per-site + pooled floors from identical `analyze` on plume-free
+    `data/noise_floor_v4.json` (per-site + pooled floors from identical `analyze` on plume-free
     pairs), served as static Lab context (`get_site_floor`). `POST /tiles` `methane_ref`
     unlocks the `CH4_ANOMALY` quicklook (builder products still 422 without it);
     `TilesRequest.auto_range` derives the vis range from `compute_vis_range` into the mint + legend.

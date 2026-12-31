@@ -65,6 +65,8 @@ ProgressCallback = Callable[[int, int, str], None]
 _TOTAL_STEPS = 7
 # Days on each side of the target to gather MBMP reference candidates.
 _REFERENCE_WINDOW_DAYS = 130
+# Tile cloud above which a scene is not even considered as an automatic reference (%).
+_REFERENCE_POOL_MAX_CLOUD = 90.0
 
 # How many ranked candidates an automatic run may fetch in search of a usable reference.
 # Each costs one chip download; past the nearest few, the season has moved on anyway.
@@ -296,8 +298,9 @@ def analyze(
     start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     # No cloud limit: the figure is for the whole tile, and a target the user picked can be
-    # clear here under 95 %. References are limited to 30 % when they are ranked.
+    # clear here under 95 %. The automatic reference choice keeps its own limits.
     scenes = list_scenes(bbox, start, end, max_cloud=100.0)
+    reference_pool = [s for s in scenes if s.cloud_pct <= _REFERENCE_POOL_MAX_CLOUD]
     by_id = {s.scene_id: s for s in scenes}
     target = by_id.get(target_scene_id)
     if target is None:
@@ -345,7 +348,7 @@ def analyze(
         quality = reference_quality(target_chip.bands, ref_chip.bands, source_rc)
     else:
         if reference_mode == "composite":
-            candidates = pick_reference_set(target, scenes, COMPOSITE_SIZE)
+            candidates = pick_reference_set(target, reference_pool, COMPOSITE_SIZE)
             if len(candidates) < COMPOSITE_MIN:
                 flags.append("composite_reference_unavailable")  # graceful single fallback
             else:
@@ -370,7 +373,7 @@ def analyze(
                 ]
         if ref_chip is None:
             progress(3, "Choosing a reference")
-            ranked = rank_references(target, scenes)
+            ranked = rank_references(target, reference_pool)
             if ranked:
                 ref_chip, quality, skipped_references = choose_reference(
                     target_chip, ranked, bbox, source_rc, check_cancel

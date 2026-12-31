@@ -271,7 +271,7 @@ is a human PATCH only).
   and surfaced as the feed's floor context (`below_noise_floor`, §9.5). At recurrent emitters
   the floor also absorbs real residual emission, so it is an **upper bound** on trustworthiness
   (the conservative direction).
-  *Update (2026-12-30), v3, now served (`noise_floor_v3.json`, 26 of 35 pairs, pooled floor
+  *Update (2026-12-30), v3 (`noise_floor_v3.json`, 26 of 35 pairs, pooled floor
   25.4 t/h; v2 gave 22.0 from 28 pairs).* The same 35 targets, but the reference picker has since
   stopped returning tile copies of one overpass (§7.1), so 15 pairs use another reference. Per site,
   v2 → v3: Hassi Messaoud 6.2 → 23.8, Korpezhe 10.7 → 16.4, Four Corners 44.0 → 33.1, Upper Silesia
@@ -281,6 +281,11 @@ is a human PATCH only).
   by ≤ 2.5 % and Basra 2023-04-20 from 6.1 to 4.5 t/h (62 → 9 px). The retrieval code they run through
   did not change, so upstream Earth Engine data drift is the likely cause (as in §8, item 5); not
   proven. With five pairs per site, one pair can move a site's floor by this much.
+  *Update (2026-12-31), v4, now served (`noise_floor_v4.json`, ALGO 9, 26 of 35 pairs, pooled floor
+  23.1 t/h).* The pixel check of references (§7) moves 7 of the 35 pairs to another day; the other 28 are
+  identical. Four Corners 33.1 → 19.6 (one pair had read 88.9 t/h against its old reference),
+  Basra 16.6 → 15.7, Upper Silesia 32.2 → 41.1; the rest unchanged. In three of the seven no candidate
+  passed, and the pair carries `reference_mismatch`.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
