@@ -149,7 +149,7 @@ def get_site_floor(engine: Engine, site_id: int, reference_mode: ReferenceMode) 
     with Session(engine) as session:
         site = _require_site(session, site_id)  # 404, not a global floor for a ghost site
         name = site.floor_key
-    floor_kg_h, floor_source, _ = resolve_floor(floor, name, None)
+    floor_kg_h, floor_source = resolve_floor(floor, name)
     entry = floor["sites"][name] if floor_source == "site" else {}
     return NoiseFloorOut(
         floor_kg_h=floor_kg_h,

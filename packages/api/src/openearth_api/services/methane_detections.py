@@ -8,20 +8,20 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
-from openearth.methane.plume import mask_centroid
+from openearth.methane.plume import mask_centroid, outlines_overlap
 from openearth_api.cache import cache_key
 from openearth_api.models import Detection, Site, utcnow_iso
 from openearth_api.schemas import DetectionDetailOut, DetectionOut, DetectionPatch
 from openearth_api.services.methane_render import render_overlay_png
-from openearth_api.services.noise_floor import ReferenceMode, load_floor, resolve_floor
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     import diskcache
@@ -109,6 +109,14 @@ def detection_center(row: Detection) -> tuple[float, float]:
 # ── Physics agreement of ML rows ──
 
 
+class _MlMark(NamedTuple):
+    """What an ML row is compared on; also given before the row exists."""
+
+    site_id: int | None
+    scene_id: str
+    mask_geojson: str | None
+
+
 def _physics_has_nonempty_plume(result_json: str) -> bool:
     """A physics detection that actually found a plume (fix 8).
 
@@ -125,63 +133,95 @@ def _physics_has_nonempty_plume(result_json: str) -> bool:
     return isinstance(n_px, int | float) and n_px > 0
 
 
-def _physics_agreement_for_pairs(
-    session: Session, pairs: set[tuple[int | None, str]]
-) -> dict[tuple[int | None, str], str]:
-    """Read-time ML↔physics agreement per (site, scene) pair, one batched query.
+def _physics_agreements(session: Session, marks: Sequence[_MlMark]) -> list[str]:
+    """Read-time ML↔physics agreement of each ML mark, one batched query.
 
-    ``agree`` — a physics row for the same site+scene has a non-empty plume;
-    ``physics_no_plume`` — physics ran but found nothing; ``physics_not_run`` —
-    no physics row exists. Derived live so existing ML rows read correctly with
-    no data migration (fix 8 / Tier 2 F5). Agreement is row-level (same scene),
-    not geometric — comparing plume footprints for overlap is a later refinement.
+    ``agree``: a physics run of the same site and scene marks some of the same ground.
+    ``physics_elsewhere``: it marks another place. ``physics_no_plume``: it found nothing.
+    ``physics_not_run``: there is none. That physics marks *anything* that day says nothing
+    about the ML mark (methods §8.8), so the places are compared.
     """
-    if not pairs:
-        return {}
-    scene_ids = {scene for _, scene in pairs}
+    if not marks:
+        return []
     rows = session.exec(
         select(Detection).where(
             Detection.source == "physics",
-            Detection.scene_id.in_(scene_ids),  # type: ignore[attr-defined]
+            Detection.scene_id.in_({m.scene_id for m in marks}),  # type: ignore[attr-defined]
         )
     ).all()
-    has_plume: dict[tuple[int | None, str], bool] = {}
+    outlines: dict[tuple[int | None, str], list[dict[str, Any]]] = {}
     for r in rows:
-        key = (r.site_id, r.scene_id)
-        has_plume[key] = has_plume.get(key, False) or _physics_has_nonempty_plume(r.result_json)
-    result: dict[tuple[int | None, str], str] = {}
-    for pair in pairs:
-        if pair not in has_plume:
-            result[pair] = "physics_not_run"
-        else:
-            result[pair] = "agree" if has_plume[pair] else "physics_no_plume"
-    return result
+        found = outlines.setdefault((r.site_id, r.scene_id), [])
+        if r.mask_geojson and _physics_has_nonempty_plume(r.result_json):
+            found.append(json.loads(r.mask_geojson))
+    return [_agreement_of(m, outlines.get((m.site_id, m.scene_id))) for m in marks]
 
 
-def derive_physics_agreement(engine: Engine, site_id: int | None, scene_id: str) -> str:
-    """Single-pair physics-agreement state (the scan-time historical snapshot)."""
+def _agreement_of(mark: _MlMark, outlines: Sequence[dict[str, Any]] | None) -> str:
+    """*outlines*: what the physics runs of that scene marked, None without a run."""
+    if outlines is None:
+        return "physics_not_run"
+    if not outlines:
+        return "physics_no_plume"
+    own = json.loads(mark.mask_geojson) if mark.mask_geojson else None
+    return "agree" if any(outlines_overlap(own, o) for o in outlines) else "physics_elsewhere"
+
+
+def derive_physics_agreement(
+    engine: Engine, site_id: int | None, scene_id: str, mask_geojson: str | None
+) -> str:
+    """Physics agreement of one ML mark (the scan-time historical snapshot)."""
     with Session(engine) as session:
-        pair = (site_id, scene_id)
-        return _physics_agreement_for_pairs(session, {pair})[pair]
+        return _physics_agreements(session, [_MlMark(site_id, scene_id, mask_geojson)])[0]
 
 
 # ── Feed + detail ──
 
 
-# Flags an earlier version stored that the app no longer shows. The row keeps them.
-_RETIRED_FLAGS = frozenset({"possible_plume"})  # removed until it passes a test (methods §8.5)
+# Flags an earlier version stored that the app no longer shows, because they failed the test
+# on UNEP's images (methods §8.5 and §8.8). The row keeps them.
+_RETIRED_FLAGS = frozenset(
+    {
+        "possible_plume",
+        "clipped_inversion",
+        "cloudy_chip",
+        "cross_tile_reference",
+        "different_orbit_reference",
+        "flare_lit_reference",  # the counts and the distance are in the result
+        "flare_lit_target",
+        "nan_in_mask",
+        "not_b12_dimming",
+        "source_linked_mask",
+        "unstable_mask",
+    }
+)
+_CONTAMINATION_FLAG = "possible_reference_contamination"
 
 
-def _flags_of(result_json: str) -> list[str]:
-    flags = json.loads(result_json).get("flags", [])
-    return [f for f in flags if f not in _RETIRED_FLAGS] if isinstance(flags, list) else []
+def _stored_flags(result: dict[str, Any]) -> list[str]:
+    flags = result.get("flags", [])
+    return flags if isinstance(flags, list) else []
 
 
-def _reference_mode_of(result_json: str) -> ReferenceMode:
-    """The reference the row was made with. Rows without the field predate the composite
-    or come from the ML scan, which always uses one scene."""
-    mode = json.loads(result_json).get("reference_mode")
-    return "composite" if mode == "composite" else "single"
+def _contamination_is_about_the_mark(row: Detection, result: dict[str, Any]) -> bool:
+    """Whether the stored contamination flag says that the marked spot stands out on both days.
+
+    Since ALGO 16 it is raised only then. Before, it was also raised at a given source, where
+    it says nothing, and without any mark. Before ALGO 8, whose results are the first with
+    ``surface_change``, a blob anywhere in the reference was enough.
+    """
+    flags = _stored_flags(result)
+    given_source = json.loads(row.params_json).get("source_lonlat") is not None
+    source_used = given_source and "source_outside_chip" not in flags
+    return not source_used and "no_plume" not in flags and "surface_change" in result
+
+
+def _flags_of(row: Detection) -> list[str]:
+    result = json.loads(row.result_json)
+    hidden = _RETIRED_FLAGS
+    if not _contamination_is_about_the_mark(row, result):
+        hidden = hidden | {_CONTAMINATION_FLAG}
+    return [f for f in _stored_flags(result) if f not in hidden]
 
 
 def _score_of(result_json: str) -> float | None:
@@ -197,28 +237,7 @@ def _emit_matches_of(emit_json: str | None) -> int | None:
     return len(matches) if isinstance(matches, list) else 0
 
 
-def _site_names(session: Session, site_ids: set[int]) -> dict[int, str]:
-    """Batched site_id → noise-floor key for read-time resolution (fix 1).
-
-    The rename-proof ``floor_key`` (migration 7), never the editable name.
-    """
-    if not site_ids:
-        return {}
-    rows = session.exec(select(Site).where(Site.id.in_(site_ids))).all()  # type: ignore[union-attr]
-    return {s.id: s.floor_key for s in rows if s.id is not None and s.floor_key is not None}
-
-
-def _floor_name(names: dict[int, str], site_id: int | None) -> str | None:
-    """Site name for a (possibly None/custom) site_id — None → global floor."""
-    return names.get(site_id) if site_id is not None else None
-
-
-def _detection_out(
-    row: Detection,
-    physics_agreement: str | None = None,
-    floor_ctx: tuple[float | None, str | None, bool] = (None, None, False),
-) -> DetectionOut:
-    floor_kg_h, floor_source, below = floor_ctx
+def _detection_out(row: Detection, physics_agreement: str | None = None) -> DetectionOut:
     return DetectionOut(
         id=row.id,
         site_id=row.site_id,
@@ -234,11 +253,8 @@ def _detection_out(
         wind_from_deg=row.wind_from_deg,
         score=_score_of(row.result_json),
         emit_matches=_emit_matches_of(row.emit_json),
-        flags=_flags_of(row.result_json),
+        flags=_flags_of(row),
         physics_agreement=physics_agreement,  # type: ignore[arg-type]
-        noise_floor_kg_h=floor_kg_h,
-        floor_source=floor_source,  # type: ignore[arg-type]
-        below_noise_floor=below,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
@@ -262,24 +278,16 @@ def list_detections(
             query = query.where(Detection.source == source)
         query = query.order_by(Detection.created_at.desc()).limit(limit).offset(offset)  # type: ignore[attr-defined]
         rows = session.exec(query).all()
-        # One grouped query derives physics agreement for the page's ML rows.
-        agreement = _physics_agreement_for_pairs(
-            session, {(r.site_id, r.scene_id) for r in rows if r.source == "ml"}
-        )
-        # Read-time noise-floor context for every row (physics + ML): one Site lookup.
-        names = _site_names(session, {r.site_id for r in rows if r.site_id is not None})
-        return [
-            _detection_out(
-                r,
-                agreement.get((r.site_id, r.scene_id)) if r.source == "ml" else None,
-                resolve_floor(
-                    load_floor(_reference_mode_of(r.result_json)),
-                    _floor_name(names, r.site_id),
-                    r.q_kg_h,
-                ),
-            )
-            for r in rows
-        ]
+        agreement = _agreements_by_id(session, rows)
+        return [_detection_out(r, agreement.get(r.id)) for r in rows]
+
+
+def _agreements_by_id(session: Session, rows: Sequence[Detection]) -> dict[str, str]:
+    """Physics agreement of the ML rows among *rows*, by row id."""
+    ml = [r for r in rows if r.source == "ml"]
+    marks = [_MlMark(r.site_id, r.scene_id, r.mask_geojson) for r in ml]
+    states = _physics_agreements(session, marks)
+    return {r.id: state for r, state in zip(ml, states, strict=True)}
 
 
 def get_detection_detail(engine: Engine, det_id: str) -> DetectionDetailOut:
@@ -287,19 +295,14 @@ def get_detection_detail(engine: Engine, det_id: str) -> DetectionDetailOut:
         row = require_detection(session, det_id)
         result = json.loads(row.result_json)
         if "flags" in result:
-            result["flags"] = _flags_of(row.result_json)  # same list as the row's own `flags`
-        agreement = (
-            _physics_agreement_for_pairs(session, {(row.site_id, row.scene_id)}).get(
-                (row.site_id, row.scene_id)
-            )
-            if row.source == "ml"
-            else None
-        )
-        names = _site_names(session, {row.site_id} if row.site_id is not None else set())
-        floor = load_floor(_reference_mode_of(row.result_json))
-        floor_ctx = resolve_floor(floor, _floor_name(names, row.site_id), row.q_kg_h)
+            # Rows from before ALGO 16 hold these two facts only as flags.
+            stored = _stored_flags(result)
+            result["flags"] = _flags_of(row)  # same list as the row's own `flags`
+            result.setdefault("reference_other_orbit", "different_orbit_reference" in stored)
+            result.setdefault("reference_other_tile", "cross_tile_reference" in stored)
+        agreement = _agreements_by_id(session, [row]).get(row.id)
         return DetectionDetailOut(
-            **_detection_out(row, agreement, floor_ctx).model_dump(),
+            **_detection_out(row, agreement).model_dump(),
             reference_scene_id=row.ref_scene_id,
             ime_kg=row.ime_kg,
             notes=row.notes,

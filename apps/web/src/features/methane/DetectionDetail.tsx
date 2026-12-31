@@ -5,23 +5,18 @@ import {
 } from "../../api/methaneQueries";
 import type { MethaneHistogram } from "../../api/types";
 import { describeApiError } from "../../lib/apiError";
-import {
-  NOISE_FLOOR_TOOLTIP,
-  detectionNumbers,
-  formatFloorTh,
-  verdictBadge,
-  visibleFromRows,
-} from "../../lib/methane";
+import { detectionNumbers, verdictBadge, visibleFromRows } from "../../lib/methane";
 import { useMethaneStore } from "../../stores/methaneStore";
 import { EmitSection } from "./EmitSection";
 import { McHistogram } from "./McHistogram";
 import { MlCandidatePanel } from "./MlCandidatePanel";
 import { NotesEditor } from "./NotesEditor";
 import { NumbersTable } from "./NumbersTable";
-import { FlagHints, FlareState, PhysicsDiagnostics } from "./PhysicsDiagnostics";
+import { PhysicsDiagnostics } from "./PhysicsDiagnostics";
 import { ReferenceBlock } from "./ReferenceBlock";
 import { UnepSection } from "./UnepSection";
 import { ValidationPanel } from "./ValidationPanel";
+import { Warnings } from "./Warnings";
 
 export function DetectionDetail() {
   const detId = useMethaneStore((s) => s.selectedDetectionId);
@@ -55,15 +50,7 @@ export function DetectionDetail() {
         <span className={`status-chip ${detail.status}`}>{detail.status}</span>
       </div>
 
-      {detail.noise_floor_kg_h != null && detail.q_kg_h != null ? (
-        <p
-          className={`floor-note${detail.below_noise_floor ? " below" : ""}`}
-          title={NOISE_FLOOR_TOOLTIP}
-        >
-          Noise floor ({detail.floor_source}): {formatFloorTh(detail.noise_floor_kg_h)} —{" "}
-          {detail.below_noise_floor ? "Q is at or below it" : "Q is above it"}
-        </p>
-      ) : null}
+      <Warnings detail={detail} />
 
       {isMl ? (
         <MlCandidatePanel detail={detail} />
@@ -71,7 +58,6 @@ export function DetectionDetail() {
         <>
           <p className="muted no-plume">No plume detected above the kσ threshold at this scene.</p>
           <NumbersTable rows={visibleFromRows(detail)} />
-          <FlagHints flags={detail.flags} />
         </>
       ) : (
         <>
@@ -80,7 +66,6 @@ export function DetectionDetail() {
             <h4>Monte-Carlo Q</h4>
             <McHistogram histogram={histogram} />
           </div>
-          <FlareState detail={detail} />
           <PhysicsDiagnostics detail={detail} />
         </>
       )}

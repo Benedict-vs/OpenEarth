@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import dataclasses
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -12,6 +15,7 @@ from openearth.methane.plume import (
     distance_to_mask_m,
     mask_centroid,
     mask_outline_geojson,
+    outlines_overlap,
     pixel_area_m2,
     robust_sigma,
 )
@@ -178,6 +182,41 @@ def test_mask_outline_geojson_within_bbox_and_closed() -> None:
     for lon, lat in ring:
         assert west - 1e-9 <= lon <= east + 1e-9
         assert south - 1e-9 <= lat <= north + 1e-9
+
+
+def test_outlines_overlap_compares_ground_not_pixels() -> None:
+    grid = _grid((40, 40))
+    ring = np.zeros((40, 40), dtype=bool)
+    ring[5:25, 5:25] = True
+    ring[10:20, 10:20] = False  # a hole
+
+    def outline_of(rows: slice, cols: slice, on: GridSpec = grid) -> dict[str, Any]:
+        mask = np.zeros((40, 40), dtype=bool)
+        mask[rows, cols] = True
+        return mask_outline_geojson(mask, on)
+
+    a = mask_outline_geojson(ring, grid)
+    assert outlines_overlap(a, outline_of(slice(24, 30), slice(24, 30)))  # one shared pixel
+    assert not outlines_overlap(a, outline_of(slice(25, 30), slice(25, 30)))  # corners touch
+    assert not outlines_overlap(a, outline_of(slice(13, 16), slice(13, 16)))  # inside the hole
+    # Another run's grid can start elsewhere: the same rows and columns are other ground.
+    shifted = dataclasses.replace(grid, x0=grid.x0 + 30.4 * grid.xscale)
+    assert not outlines_overlap(a, outline_of(slice(5, 25), slice(5, 25), shifted))
+    assert outlines_overlap(
+        outline_of(slice(5, 25), slice(30, 36)), outline_of(slice(5, 25), slice(2, 4), shifted)
+    )
+    # Two parallel diagonals fill the same bounding box and share nothing.
+    diagonal, beside = np.eye(40, dtype=bool), np.eye(40, k=3, dtype=bool)
+    assert not outlines_overlap(
+        mask_outline_geojson(diagonal, grid), mask_outline_geojson(beside, grid)
+    )
+    # Every polygon counts, not only the first.
+    pieces = np.zeros((40, 40), dtype=bool)
+    pieces[1:3, 1:3] = pieces[12:14, 5:8] = pieces[30:33, 30:33] = True  # the second is on the ring
+    assert outlines_overlap(a, mask_outline_geojson(pieces, grid))
+    assert outlines_overlap(mask_outline_geojson(pieces, grid), a)
+    assert not outlines_overlap(a, None)
+    assert not outlines_overlap(outline_of(slice(0), slice(0)), a)
 
 
 def test_mask_outline_geojson_empty_mask() -> None:

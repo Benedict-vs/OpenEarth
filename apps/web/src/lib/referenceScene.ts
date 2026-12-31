@@ -25,7 +25,7 @@ export interface ReferenceCheck {
   /** False ⇒ the server would refuse it, or it would cancel the plume. */
   ok: boolean;
   reason: string | null;
-  /** Usable, but the run will carry a QC flag or deserves a look. */
+  /** Usable, but the run may carry a warning or deserves a look. */
   warnings: string[];
 }
 
@@ -67,7 +67,7 @@ export function referenceCheck(
   const warnings: string[] = [];
   if (candidate.relative_orbit !== target.relative_orbit) {
     warnings.push(
-      `different relative orbit (${candidate.relative_orbit} vs ${target.relative_orbit}) — viewing geometry differs; flagged different_orbit_reference`,
+      `different relative orbit (${candidate.relative_orbit} vs ${target.relative_orbit}): the viewing angle differs, which adds a little noise`,
     );
   }
   if (candidate.spacecraft !== target.spacecraft) {
@@ -77,7 +77,7 @@ export function referenceCheck(
   }
   const [tTile, cTile] = [mgrsTile(target.scene_id), mgrsTile(candidate.scene_id)];
   if (tTile && cTile && tTile !== cTile) {
-    warnings.push(`different MGRS tile (${cTile} vs ${tTile}); flagged cross_tile_reference`);
+    warnings.push(`different MGRS tile (${cTile} vs ${tTile}), which adds a little noise`);
   }
   if (candidate.cloud_pct > REFERENCE_CLEAR_PCT) {
     warnings.push(

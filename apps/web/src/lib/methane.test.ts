@@ -10,8 +10,8 @@ import {
 } from "./analysisArea";
 import { describeApiError } from "./apiError";
 import {
-  BELOW_FLOOR_TAG,
   EMPTY_FEED_FILTER,
+  type FeedFilter,
   detectionTags,
   isFeedFilterActive,
   matchesFeedFilter,
@@ -31,7 +31,6 @@ import {
   verdictBadge,
 } from "./methane";
 import { isIntInRange, parseNumberInput } from "./numberInput";
-import { FLAG_HINTS } from "./qcFlags";
 import { mgrsTile, referenceCheck, referenceDeltaDays } from "./referenceScene";
 
 function siteWith(bbox: { west: number; south: number; east: number; north: number }): Site {
@@ -197,10 +196,14 @@ describe("pctFraction", () => {
 });
 
 describe("disagreementBadge", () => {
-  it("maps the three read-derived agreement states, null otherwise (fix 8)", () => {
+  it("maps the read-derived agreement states, null otherwise", () => {
     expect(disagreementBadge("agree")).toEqual({
-      label: "Physics agrees (plume found)",
+      label: "Physics marks the same spot",
       className: "disagreement agree",
+    });
+    expect(disagreementBadge("physics_elsewhere")).toEqual({
+      label: "Physics marks another spot",
+      className: "disagreement no-plume",
     });
     expect(disagreementBadge("physics_no_plume")).toEqual({
       label: "Physics found no plume",
@@ -275,8 +278,8 @@ describe("referenceCheck", () => {
     );
     expect(check.ok).toBe(true);
     expect(check.warnings).toHaveLength(4);
-    expect(check.warnings.join(" ")).toMatch(/different_orbit_reference/);
-    expect(check.warnings.join(" ")).toMatch(/cross_tile_reference/);
+    expect(check.warnings.join(" ")).toMatch(/different relative orbit/);
+    expect(check.warnings.join(" ")).toMatch(/different MGRS tile/);
   });
 });
 
@@ -328,10 +331,6 @@ describe("describeApiError", () => {
   });
 });
 
-it("explains the MBMP→MBSP fallback flag", () => {
-  expect(FLAG_HINTS.no_reference_mbsp_fallback).toMatch(/single-scene MBSP/);
-});
-
 it("shows the source → mask distance only when a source was given", () => {
   const base = { result: {}, q_kg_h: 1000, q_sigma_kg_h: 100 } as unknown as DetectionDetail;
   expect(detectionNumbers(base).some((r) => r.label === "Source → mask")).toBe(false);
@@ -342,11 +341,6 @@ it("shows the source → mask distance only when a source was given", () => {
   expect(detectionNumbers(withSource).find((r) => r.label === "Source → mask")?.value).toBe(
     "1412 m",
   );
-});
-
-it("explains the linked-mask and ground-change flags", () => {
-  expect(FLAG_HINTS.source_linked_mask).toMatch(/chance/);
-  expect(FLAG_HINTS.surface_change).toMatch(/MBMP reads that as methane/);
 });
 
 it("shows the ground change only when it was measured", () => {
@@ -363,14 +357,11 @@ it("says what a plume needs to show up", () => {
     );
   const visible = row({ visible_q50_t_h: 5.4, visible_q90_t_h: 10.6 });
   expect(visible?.value).toBe("~5–11 t/h");
-  expect(visible?.hint).toMatch(/not a detection limit.*23 of 28.*3 of 27/);
+  expect(visible?.hint).toMatch(/not a detection limit.*72 of 120.*22 of 104/);
   expect(row({ visible_q50_t_h: null, visible_q90_t_h: null })).toBeUndefined();
 });
 
-it("explains a bad reference and says how many the automatic choice rejected", () => {
-  expect(FLAG_HINTS.incomplete_reference).toMatch(/95%/);
-  expect(FLAG_HINTS.reference_mismatch).toMatch(/12%/);
-  expect(FLAG_HINTS.blind_ground).toMatch(/20%.*not an answer/);
+it("says how many references the automatic choice rejected", () => {
   const row = (skipped: unknown[]) =>
     detectionNumbers({
       flags: [],
@@ -381,68 +372,52 @@ it("explains a bad reference and says how many the automatic choice rejected", (
 });
 
 describe("feed filter", () => {
-  const hit = {
-    flags: ["possible_reference_contamination"],
-    below_noise_floor: true,
-    method: "mbmp",
-  };
-  const miss = {
-    flags: ["possible_reference_contamination", "source_not_in_mask", "surface_correlated"],
-    below_noise_floor: false,
-    method: "mbmp",
-  };
-  const mbsp = { flags: ["source_not_in_mask"], below_noise_floor: false, method: "mbsp" };
+  const hit = { flags: ["surface_change", "surface_correlated"], method: "mbmp" };
+  const miss = { flags: ["lut_hi_clipped_mask", "source_not_in_mask"], method: "mbmp" };
+  const mbsp = { flags: ["source_not_in_mask", "no_plume"], method: "mbsp" };
+  const matching = (filter: FeedFilter) =>
+    [hit, miss, mbsp].map((d) => matchesFeedFilter(d, filter));
 
-  it("treats below_noise_floor as a tag alongside the QC flags", () => {
-    expect(detectionTags(hit)).toEqual(["possible_reference_contamination", BELOW_FLOOR_TAG]);
-    expect(detectionTags(miss)).toEqual(miss.flags);
+  it("filters by warning, not by the detector's flags", () => {
+    expect(detectionTags(hit)).toEqual(["looks_like_ground"]);
+    expect(detectionTags(miss)).toEqual(["not_at_source", "looks_like_ground"]);
+    expect(detectionTags(mbsp)).toEqual(["not_at_source"]);
   });
 
-  it("counts tags per detection, most common first", () => {
-    expect(tagCounts([hit, miss, mbsp])).toEqual([
-      ["possible_reference_contamination", 2],
-      ["source_not_in_mask", 2],
-      [BELOW_FLOOR_TAG, 1],
-      ["surface_correlated", 1],
+  it("counts each warning once per detection, most common first", () => {
+    expect(tagCounts([hit, miss, mbsp, mbsp])).toEqual([
+      ["not_at_source", 3],
+      ["looks_like_ground", 2],
     ]);
-    // A duplicated flag on one detection still counts that detection once.
-    expect(tagCounts([{ flags: ["a", "a"], below_noise_floor: false }])).toEqual([["a", 1]]);
   });
 
   it("the empty filter matches everything and is inactive", () => {
     expect(isFeedFilterActive(EMPTY_FEED_FILTER)).toBe(false);
-    for (const d of [hit, miss, mbsp]) expect(matchesFeedFilter(d, EMPTY_FEED_FILTER)).toBe(true);
+    expect(matching(EMPTY_FEED_FILTER)).toEqual([true, true, true]);
   });
 
   it("require keeps only carriers; exclude drops them; both combine with AND", () => {
-    const req = { tags: { source_not_in_mask: "require" as const }, method: "all" as const };
-    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, req))).toEqual([false, true, true]);
-
-    const exc = { tags: { source_not_in_mask: "exclude" as const }, method: "all" as const };
-    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, exc))).toEqual([true, false, false]);
-
-    const both = {
-      tags: { source_not_in_mask: "require" as const, surface_correlated: "exclude" as const },
-      method: "all" as const,
+    expect(matching({ tags: { not_at_source: "require" }, method: "all" })).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(matching({ tags: { not_at_source: "exclude" }, method: "all" })).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    const both: FeedFilter = {
+      tags: { not_at_source: "require", looks_like_ground: "exclude" },
+      method: "all",
     };
-    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, both))).toEqual([false, false, true]);
+    expect(matching(both)).toEqual([false, false, true]);
   });
 
-  it("filters by method and by the below-noise-floor pseudo-tag", () => {
-    const onlyMbsp = { tags: {}, method: "mbsp" as const };
-    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, onlyMbsp))).toEqual([
-      false,
-      false,
-      true,
-    ]);
+  it("filters by method", () => {
+    const onlyMbsp: FeedFilter = { tags: {}, method: "mbsp" };
+    expect(matching(onlyMbsp)).toEqual([false, false, true]);
     expect(isFeedFilterActive(onlyMbsp)).toBe(true);
-
-    const aboveFloor = { tags: { [BELOW_FLOOR_TAG]: "exclude" as const }, method: "all" as const };
-    expect([hit, miss, mbsp].map((d) => matchesFeedFilter(d, aboveFloor))).toEqual([
-      false,
-      true,
-      true,
-    ]);
   });
 
   it("a chip click cycles off → require → exclude → off", () => {

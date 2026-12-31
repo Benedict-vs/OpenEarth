@@ -5,17 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from statistics import median
-from typing import TYPE_CHECKING
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
 
-from openearth_api.models import Detection, utcnow_iso
 from openearth_api.services.noise_floor import ReferenceMode, load_floor, resolve_floor
-
-if TYPE_CHECKING:
-    from fastapi import FastAPI
 
 _FLOOR = {
     "version": 1,
@@ -27,47 +22,19 @@ _FLOOR = {
 }
 
 
-def test_resolve_floor_prefers_site() -> None:
-    floor, source, below = resolve_floor(_FLOOR, "Korpezhe, Turkmenistan", 4000.0)
-    assert floor == 6300.0
-    assert source == "site"
-    assert below is True  # 4000 ≤ 6300
-
-
-def test_resolve_floor_above_site_floor_not_below() -> None:
-    _, _, below = resolve_floor(_FLOOR, "Korpezhe, Turkmenistan", 9000.0)
-    assert below is False  # 9000 > 6300
-
-
-def test_resolve_floor_unknown_site_uses_global() -> None:
-    floor, source, below = resolve_floor(_FLOOR, "Some Custom Site", 4000.0)
-    assert floor == 5000.0
-    assert source == "global"
-    assert below is True
-
-
-def test_resolve_floor_none_site_uses_global() -> None:
-    _, source, _ = resolve_floor(_FLOOR, None, 6000.0)
-    assert source == "global"
-
-
-def test_resolve_floor_site_with_null_floor_falls_back_to_global() -> None:
-    # Basra detected nothing (floor_kg_h None) → the pooled global floor.
-    floor, source, _ = resolve_floor(_FLOOR, "Basra oil fields, Iraq", 100.0)
-    assert floor == 5000.0
-    assert source == "global"
-
-
-def test_resolve_floor_no_data_is_empty_context() -> None:
-    floor, source, below = resolve_floor({}, "Korpezhe, Turkmenistan", 4000.0)
-    assert floor is None
-    assert source is None
-    assert below is False
-
-
-def test_resolve_floor_needs_q_to_flag_below() -> None:
-    _, _, below = resolve_floor(_FLOOR, "Korpezhe, Turkmenistan", None)
-    assert below is False
+@pytest.mark.parametrize(
+    ("floor", "site", "expected"),
+    [
+        (_FLOOR, "Korpezhe, Turkmenistan", (6300.0, "site")),
+        (_FLOOR, "Some Custom Site", (5000.0, "global")),
+        (_FLOOR, None, (5000.0, "global")),
+        # Nothing was detected there, so the site has no floor of its own.
+        (_FLOOR, "Basra oil fields, Iraq", (5000.0, "global")),
+        ({}, "Korpezhe, Turkmenistan", (None, None)),
+    ],
+)
+def test_resolve_floor(floor: Any, site: str | None, expected: tuple[float | None, str]) -> None:
+    assert resolve_floor(floor, site) == expected
 
 
 def test_load_floor_reads_file_and_handles_absence(tmp_path: Path) -> None:
@@ -141,46 +108,15 @@ def test_site_noise_floor_route_global_fallback(
     assert body["n_pairs"] is None
 
 
-def test_a_detection_is_read_against_the_floor_of_its_own_reference(
-    client: TestClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+def test_the_site_floor_is_the_one_of_the_reference_a_run_will_use(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from openearth_api.services import methane_detections, methane_sites
+    from openearth_api.services import methane_sites as svc
 
     floors = {"single": 5000.0, "composite": 2000.0}
-    for svc in (methane_detections, methane_sites):
-        monkeypatch.setattr(
-            svc, "load_floor", lambda mode: {"sites": {}, "global": {"floor_kg_h": floors[mode]}}
-        )
-    # The last row is from before reports said which reference they used.
-    results = {"a": {"reference_mode": "composite"}, "b": {"reference_mode": "single"}, "c": {}}
-    now = utcnow_iso()
-    for det_id, result in results.items():
-        row = Detection(
-            id=det_id,
-            site_id=None,
-            source="physics",
-            status="candidate",
-            method="mbmp",
-            scene_id="S",
-            scene_time_utc="2023-06-16T07:00:00+00:00",
-            q_kg_h=3000.0,
-            params_json="{}",
-            result_json=json.dumps(result),
-            array_path="x.npz",
-            created_at=now,
-            updated_at=now,
-        )
-        with Session(app.state.db_engine) as session:
-            session.add(row)
-            session.commit()
-
-    feed = {d["id"]: d for d in client.get("/api/methane/detections").json()}
-    for det_id, floor in {"a": 2000.0, "b": 5000.0, "c": 5000.0}.items():
-        detail = client.get(f"/api/methane/detections/{det_id}").json()
-        for out in (feed[det_id], detail):
-            assert out["noise_floor_kg_h"] == floor
-            assert out["below_noise_floor"] is (floor > 3000.0)
-
+    monkeypatch.setattr(
+        svc, "load_floor", lambda mode: {"sites": {}, "global": {"floor_kg_h": floors[mode]}}
+    )
     sid = client.get("/api/methane/sites").json()[0]["id"]
     url = f"/api/methane/sites/{sid}/noise-floor"
     assert client.get(url).json()["floor_kg_h"] == 2000.0  # what an automatic run uses

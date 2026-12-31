@@ -1,5 +1,6 @@
-/** The detection feed's filter by QC flag and method (pure). */
+/** The detection feed's filter by warning and method (pure). */
 import type { Detection } from "../api/types";
+import { labWarnings } from "./warnings";
 
 /** A tag filter's per-tag mode: "require" shows only cards carrying the tag, "exclude" hides them. */
 export type TagFilterMode = "require" | "exclude";
@@ -11,28 +12,23 @@ export interface FeedFilter {
 
 export const EMPTY_FEED_FILTER: FeedFilter = { tags: {}, method: "all" };
 
-/** Pseudo-tag for the read-derived `below_noise_floor` field (it is not a detector flag). */
-export const BELOW_FLOOR_TAG = "below_noise_floor";
-
-/** The filterable tags of one detection: its QC flags plus the below-noise-floor context. */
-export function detectionTags(d: Pick<Detection, "flags" | "below_noise_floor">): string[] {
-  return d.below_noise_floor ? [...d.flags, BELOW_FLOOR_TAG] : d.flags;
+/** The filterable tags of one detection: the ids of its warnings. */
+export function detectionTags(d: Pick<Detection, "flags">): string[] {
+  return labWarnings(d.flags).map((w) => w.id);
 }
 
 /** Tag → number of detections carrying it, most common first (ties alphabetical). */
-export function tagCounts(
-  detections: readonly Pick<Detection, "flags" | "below_noise_floor">[],
-): [string, number][] {
+export function tagCounts(detections: readonly Pick<Detection, "flags">[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const d of detections) {
-    for (const tag of new Set(detectionTags(d))) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const tag of detectionTags(d)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 /** Every required tag present, no excluded tag present, and the method matches. */
 export function matchesFeedFilter(
-  d: Pick<Detection, "flags" | "below_noise_floor" | "method">,
+  d: Pick<Detection, "flags" | "method">,
   filter: FeedFilter,
 ): boolean {
   if (filter.method !== "all" && d.method !== filter.method) return false;

@@ -4,9 +4,6 @@ These are Kayrros-style physical sanity checks that a masked component behaves l
 a real methane plume rather than a surface or reference artefact. Each returns a
 statistic or a flag; none gates the pipeline this phase (flag-only).
 
-  * ``b12_dimming_ok`` — a real plume *absorbs* in B12, so the target's single-pass
-    ΔR = (c·R12 − R11)/R11 is negative inside the plume; an in-mask mean ΔR ≥ 0
-    means the "plume" is driven by something else (Ehret et al. 2022 dimming sign).
   * ``surface_correlation`` — S2 methane plumes are essentially invisible in the
     visible bands; a mask that correlates with B4/B3/B2 tracks a surface feature.
   * ``surface_change`` — methane leaves B8A untouched and B11 nearly so; a mask over
@@ -14,8 +11,7 @@ statistic or a flag; none gates the pipeline this phase (flag-only).
     (soot, a burn scar, water, new construction), which MBMP then reads as methane.
   * ``reference_quality`` — whether a reference pass shows the same scene as the target:
     does it cover it, and is neither clouded, shadowed or snowed over where the other is not.
-  * ``chip_flags`` — per-chip validity: too few finite pixels, or a bright-blue
-    cloud/haze proxy.
+  * ``chip_flags`` — per-chip validity: too few finite pixels.
 """
 
 from __future__ import annotations
@@ -56,8 +52,6 @@ _CHANGED_B2_ABS = 0.10
 _REFERENCE_SOURCE_PX = 50
 # Above this share of blind ground "no plume" is not an answer (methods §7).
 BLIND_FRACTION_MAX = 0.20
-# Mean B2 (blue) TOA reflectance above this is a cloud/haze proxy.
-CLOUDY_B2_MEAN = 0.25
 
 _RING_PX = 3
 # Pixels this close to the mask are left out of the surface-change background.
@@ -65,18 +59,6 @@ _CHANGE_GUARD_PX = 5
 _CHANGE_BANDS = ("B8A", "B11")
 _CONNECTIVITY_8 = np.ones((3, 3), dtype=bool)
 _BLIND_BANDS = ("B4", "B3", "B2")
-
-
-def b12_dimming_ok(delta_r_target: NDArray[np.float64], mask: NDArray[np.bool_]) -> bool:
-    """True when the plume shows B12 dimming (in-mask mean target ΔR < 0).
-
-    Returns True when there is nothing to assess (empty/all-NaN mask), so the
-    ``not_b12_dimming`` flag never fires spuriously on an absent plume.
-    """
-    in_mask = delta_r_target[mask & np.isfinite(delta_r_target)]
-    if in_mask.size == 0:
-        return True
-    return bool(np.mean(in_mask) < 0.0)
 
 
 def _point_biserial(indicator: NDArray[np.float64], values: NDArray[np.float64]) -> float:
@@ -262,14 +244,10 @@ def reference_quality(
 
 
 def chip_flags(bands: Mapping[str, NDArray[Any]]) -> list[str]:
-    """Per-chip validity flags: ``sparse_chip`` and/or ``cloudy_chip`` (or none)."""
+    """Per-chip validity flags: ``sparse_chip`` (or none)."""
     flags: list[str] = []
     b12 = np.asarray(bands["B12"], dtype=np.float64)
     # Outside its swath or tile a scene reads 0, not NaN.
     if b12.size and float((np.isfinite(b12) & (b12 > 0)).mean()) < SPARSE_FINITE_FRACTION:
         flags.append("sparse_chip")
-    b2 = np.asarray(bands["B2"], dtype=np.float64)
-    finite_b2 = b2[np.isfinite(b2)]
-    if finite_b2.size and float(finite_b2.mean()) > CLOUDY_B2_MEAN:
-        flags.append("cloudy_chip")
     return flags

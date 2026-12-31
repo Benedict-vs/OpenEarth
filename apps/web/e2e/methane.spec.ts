@@ -8,7 +8,11 @@ const CLEAN = "2024-07-10";
 const CONTAMINATED = "2024-07-15";
 const CLOUDED = "2024-07-18";
 const NO_METADATA = "2024-07-05";
-const HINT = /reference itself shows an enhancement/;
+const FLARE = "2024-07-12";
+const GROUND = "Looks like ground, not gas";
+const SOURCE = { lat: "38.5", lon: "54.2" };
+/** 3 km west of the plume: upwind, so nothing can be there. */
+const FAR_SOURCE = { lat: "38.5", lon: "54.166" };
 
 const scene = (app: Page, date: string) => app.getByRole("row").filter({ hasText: date });
 
@@ -18,15 +22,27 @@ async function openSite(app: Page): Promise<void> {
   await expect(scene(app, TARGET)).toBeVisible();
 }
 
-async function analyze(app: Page, used: string, pin = true, faint = false): Promise<void> {
-  await scene(app, faint ? FAINT : TARGET).click();
+const warnings = (app: Page) => app.getByRole("list", { name: "Warnings" });
+
+interface RunOptions {
+  target?: string;
+  pin?: boolean;
+  source?: typeof SOURCE | null;
+}
+
+async function analyze(app: Page, used: string, options: RunOptions = {}): Promise<void> {
+  const { target = TARGET, pin = true, source = SOURCE } = options;
+  await scene(app, target).click();
   if (pin) await scene(app, used).getByRole("button", { name: "Pin as reference" }).click();
-  await app.getByLabel("Source latitude").fill("38.5");
-  await app.getByLabel("Source longitude").fill("54.2");
-  await app.getByLabel("Source longitude").press("Enter");
+  if (source) {
+    await app.getByLabel("Source latitude").fill(source.lat);
+    await app.getByLabel("Source longitude").fill(source.lon);
+    await app.getByLabel("Source longitude").press("Enter");
+  }
   await app.getByRole("button", { name: "Run analysis" }).click();
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
-  await expect(app.locator(".detection-card.active")).toContainText(faint ? "no plume" : "t/h");
+  const outcome = target === FAINT ? "no plume" : "t/h";
+  await expect(app.locator(".detection-card.active")).toContainText(outcome);
   await expect(app.getByText(new RegExp(`${used.replaceAll("-", "")}T`))).toBeVisible();
 }
 
@@ -42,22 +58,75 @@ test("a plume is quantified at its source, without a warning on a clean referenc
 }) => {
   await openSite(app);
   await analyze(app, CLEAN);
-  await expect(app.getByText(HINT)).toHaveCount(0);
-  await expect(app.getByText("source_not_in_mask")).toHaveCount(0);
   await expect(app.getByText("Visible from (simulated)")).toBeVisible();
+  await expect(warnings(app)).toHaveCount(0);
+  await expect(app.locator(".flag-tag")).toHaveCount(0);
 });
 
 test("a plume too faint for the mask is no plume, without a hint of one", async ({ app }) => {
   await openSite(app);
-  await analyze(app, CLEAN, true, true);
-  await expect(app.getByText("possible_plume")).toHaveCount(0);
+  await analyze(app, CLEAN, { target: FAINT });
+  await expect(warnings(app)).toHaveCount(0);
   await expect(app.getByTitle(/not a detection limit/)).toHaveText("Visible from (simulated)");
 });
 
-test("a reference with its own plume at the source raises the warning", async ({ app }) => {
+test("a run that marks nothing has no warning about the ground", async ({ app }) => {
   await openSite(app);
-  await analyze(app, CONTAMINATED);
-  await expect(app.getByText(HINT)).toBeVisible();
+  // Without a source, and with a plume in the comparison image only.
+  await analyze(app, CONTAMINATED, { target: FAINT, source: null });
+  await expect(app.getByText(/No plume detected/)).toBeVisible();
+  await expect(warnings(app)).toHaveCount(0);
+  await expect(app.locator(".flag-tag")).toHaveCount(0);
+});
+
+for (const [what, used, source, label, reason] of [
+  ["a mark far from the source", CLEAN, FAR_SOURCE, "Not at your source", "does not touch"],
+  ["a clouded reference", CLOUDED, SOURCE, "Comparison image unusable", "looks different"],
+  [
+    "a mark that also stands out on the reference",
+    CONTAMINATED,
+    null,
+    GROUND,
+    "also stands out in the comparison image",
+  ],
+] as const) {
+  test(`${what} raises the plain warning “${label}”`, async ({ app }) => {
+    await openSite(app);
+    await analyze(app, used, { source });
+    const warning = warnings(app).getByRole("listitem").filter({ hasText: label });
+    await expect(warning).toContainText(reason);
+    const tags = app.locator(".detection-card.active .flag-tag");
+    await expect(tags.filter({ hasText: label })).toHaveCount(1);
+    // The clouded half also changed its brightness; the other scenes have one fault each.
+    if (used !== CLOUDED) await expect(tags).toHaveCount(1);
+  });
+}
+
+test("a flare next to the source is a note, not a warning", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, FLARE);
+  await expect(app.getByRole("list", { name: "Notes" })).toContainText(
+    /Burning gas flares.*in the comparison image, the nearest \d+ m from the source/,
+  );
+  await expect(warnings(app)).toHaveCount(0);
+  await expect(app.locator(".detection-card.active .flag-tag")).toHaveCount(0);
+});
+
+test("the feed is filtered by warning", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, CONTAMINATED, { source: null });
+  await analyze(app, CLEAN);
+  const doubtful = app.locator(".detection-card").filter({ hasText: GROUND });
+  const clean = app.locator(".detection-card.active");
+  await expect(clean).toBeVisible();
+  await app.getByRole("button", { name: /Filter/ }).click();
+  const chip = app.getByRole("button", { name: new RegExp(GROUND) });
+  await chip.click(); // only these
+  await expect(doubtful.first()).toBeVisible();
+  await expect(clean).toHaveCount(0);
+  await chip.click(); // hide these
+  await expect(doubtful).toHaveCount(0);
+  await expect(clean).toBeVisible();
 });
 
 test("the automatic reference is a composite, and unpinning a scene goes back to it", async ({
@@ -92,16 +161,13 @@ test("the automatic single choice passes over a clouded reference", async ({ app
   await openSite(app);
   await app.getByRole("radio", { name: "Single scene" }).check();
   // The clouded day is nearer, so its metadata ranks it first.
-  await analyze(app, CONTAMINATED, false);
+  await analyze(app, CONTAMINATED, { pin: false });
   await expect(app.getByText("References rejected")).toBeVisible();
 });
 
-test("a pinned clouded reference is used but raises the warning", async ({ app }) => {
+test("a pinned clouded reference is used all the same", async ({ app }) => {
   await openSite(app);
   await analyze(app, CLOUDED);
-  await expect(
-    app.getByTitle(/looks different in the reference and the target/).first(),
-  ).toBeVisible();
   await expect(app.getByText("References rejected")).toHaveCount(0);
 });
 
@@ -223,12 +289,9 @@ for (const [overlay, card] of [
   });
 }
 
-/** By its flag: the feed has no fixed order for runs that finish within one second. */
+/** By its warning: the feed has no fixed order for runs that finish within one second. */
 const otherDetection = (app: Page) =>
-  app
-    .locator(".detection-card:not(.active)")
-    .filter({ hasText: "possible_reference_contamination" })
-    .first();
+  app.locator(".detection-card:not(.active)").filter({ hasText: GROUND }).first();
 
 test.describe("when a check of one detection fails", () => {
   test.use({ allowedApiError: /^502 POST .*\/(emit-match|validate)$/ });
@@ -238,17 +301,17 @@ test.describe("when a check of one detection fails", () => {
       route.fulfill({ status: 502, json: { detail: "check unavailable" } }),
     );
     await openSite(app);
-    await analyze(app, CONTAMINATED);
-    await expect(app.getByText(HINT)).toBeVisible();
+    await analyze(app, CONTAMINATED, { source: null });
+    await expect(warnings(app)).toContainText(GROUND);
     await analyze(app, CLEAN);
-    await expect(app.getByText(HINT)).toHaveCount(0);
+    await expect(warnings(app)).toHaveCount(0);
     await app.getByRole("button", { name: "Match EMIT" }).click();
     await app.getByRole("button", { name: "Validate", exact: true }).click();
     await expect(app.getByText("check unavailable")).toHaveCount(2);
 
     // The other detection is already loaded, so the panel stays mounted.
     await otherDetection(app).click();
-    await expect(app.getByText(HINT)).toBeVisible();
+    await expect(warnings(app)).toContainText(GROUND);
     await expect(app.getByText("check unavailable")).toHaveCount(0);
   });
 
@@ -260,14 +323,14 @@ test.describe("when a check of one detection fails", () => {
       await route.fulfill({ status: 502, json: { detail: "check unavailable" } });
     });
     await openSite(app);
-    await analyze(app, CONTAMINATED);
-    await expect(app.getByText(HINT)).toBeVisible();
+    await analyze(app, CONTAMINATED, { source: null });
+    await expect(warnings(app)).toContainText(GROUND);
     await analyze(app, CLEAN);
-    await expect(app.getByText(HINT)).toHaveCount(0);
+    await expect(warnings(app)).toHaveCount(0);
     await app.getByRole("button", { name: "Validate", exact: true }).click();
     await expect(app.getByRole("button", { name: "Matching…" })).toBeDisabled();
     await otherDetection(app).click();
-    await expect(app.getByText(HINT)).toBeVisible();
+    await expect(warnings(app)).toContainText(GROUND);
     await expect(app.getByRole("button", { name: "Validate", exact: true })).toBeEnabled();
     release();
   });

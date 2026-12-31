@@ -20,6 +20,7 @@ from openearth.methane.conversion import load_lut
 from openearth.methane.detect import analyze
 from openearth.methane.ime import McParams
 from openearth.methane.plume import mask_outline_geojson
+from openearth.methane.scenes import mgrs_tile
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.schemas import AnalyzeRequest, JobCreated
 from openearth_api.services.methane_detections import (
@@ -31,9 +32,12 @@ from openearth_api.services.methane_detections import (
 from openearth_api.services.methane_sites import resolve_chip_bbox
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sqlalchemy import Engine
 
     from openearth.methane.detect import DetectionResult
+    from openearth.methane.scenes import S2Scene
     from openearth.settings import Settings
     from openearth_api.jobs import JobContext, JobManager
 
@@ -117,6 +121,10 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             # NHI flare-hot pixel counts (Phase 9); ride result_json, no migration.
             "n_hot_target": result.n_hot_target,
             "n_hot_reference": result.n_hot_reference,
+            "flare_distance_m": result.flare_distance_m,
+            # Facts about the reference, for its line in the details (no reason to doubt a result).
+            "reference_other_orbit": _differs(result, lambda s: s.relative_orbit),
+            "reference_other_tile": _differs(result, lambda s: mgrs_tile(s.scene_id)),
             # Pixel check of the reference (ALGO 9) and the better-ranked ones it rejected.
             "reference_coverage": quality.coverage if quality else None,
             "reference_changed_fraction": quality.changed_fraction if quality else None,
@@ -146,6 +154,14 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             "lut_version": load_lut().version,
         }
     )
+
+
+def _differs(result: DetectionResult, of: Callable[[S2Scene], object]) -> bool:
+    """Whether target and reference differ in a property that both have."""
+    if result.reference is None:
+        return False
+    pair = (of(result.target), of(result.reference))
+    return None not in pair and pair[0] != pair[1]
 
 
 def persist_detection(

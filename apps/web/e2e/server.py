@@ -59,11 +59,13 @@ SCENES = {
     "20240705": (False, 0.0),  # no view angle: must be skipped, not break the search
     "20240706": (True, 0.11),  # a plume too faint for the mask rule
     "20240710": (True, 0.0),  # plume-free reference
+    "20240712": (True, 0.0),  # FLARE: plume-free, but a gas flare burns next to the source
     "20240715": (True, 1.2),  # reference with its own plume at the source
     "20240718": (True, 0.0),  # nearest day, but CLOUDED: the automatic choice must pass over it
     "20240720": (True, 2.4),  # target
 }
 CLOUDED = "20240718"  # its tile metadata still says 2 % cloud, as real scenes do
+FLARE = "20240712"
 SOURCE_LON, SOURCE_LAT = 54.2, 38.5  # centre of the site, so of the default area
 
 
@@ -107,6 +109,10 @@ def _fetch_chip(scene: scenes.S2Scene, bbox: Any, **_kwargs: object) -> Retrieva
     if day == CLOUDED:
         cloud = cols < grid.width // 2
         bands = {band: np.where(cloud, 0.75, values) for band, values in bands.items()}
+    if day == FLARE:
+        flare = (np.abs(across + 10) <= 1) & (np.abs(along) <= 1)  # 200 m north of the source
+        for band, hot in (("B8A", 0.15), ("B11", 0.8), ("B12", 1.4)):
+            bands[band] = np.where(flare, hot, bands[band])
     return RetrievalChip(
         scene=scene, grid=grid, bands={b: bands[b].astype(np.float32) for b in CHIP_BANDS}
     )

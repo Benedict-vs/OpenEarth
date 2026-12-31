@@ -13,7 +13,6 @@ from openearth.methane.conversion import (
 from openearth.methane.evidence import (
     SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
-    b12_dimming_ok,
     blind_fraction,
     chip_flags,
     reference_quality,
@@ -26,24 +25,6 @@ def _mask(shape: tuple[int, int]) -> np.ndarray:
     m = np.zeros(shape, dtype=bool)
     m[4:8, 4:8] = True
     return m
-
-
-def test_b12_dimming_ok_sign() -> None:
-    shape = (12, 12)
-    mask = _mask(shape)
-    dimming = np.full(shape, 0.01)
-    dimming[mask] = -0.05  # a real plume absorbs → negative in-mask ΔR
-    assert b12_dimming_ok(dimming, mask)
-
-    brightening = np.full(shape, 0.01)
-    brightening[mask] = 0.05  # non-negative in-mask → not a plume
-    assert not b12_dimming_ok(brightening, mask)
-
-
-def test_b12_dimming_ok_empty_mask_is_ok() -> None:
-    shape = (6, 6)
-    empty = np.zeros(shape, dtype=bool)
-    assert b12_dimming_ok(np.full(shape, 0.05), empty)  # nothing to assess → ok
 
 
 def test_surface_correlation_flags_visible_feature() -> None:
@@ -85,8 +66,9 @@ def test_chip_flags() -> None:
     }
     assert "sparse_chip" in chip_flags(sparse)
 
-    cloudy = {"B12": np.full(shape, 0.3), "B2": np.full(shape, 0.4)}
-    assert "cloudy_chip" in chip_flags(cloudy)
+    # Bright desert is as blue as thin cloud, so brightness alone says nothing (methods §8.8).
+    bright = {"B12": np.full(shape, 0.3), "B2": np.full(shape, 0.4)}
+    assert chip_flags(bright) == []
 
 
 # ── surface_change ──

@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import threading
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
@@ -34,7 +34,6 @@ from openearth.methane.evidence import (
     SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
     ReferenceQuality,
-    b12_dimming_ok,
     blind_fraction,
     blind_pixels,
     chip_flags,
@@ -53,7 +52,6 @@ from openearth.methane.scenes import (
     rank_references,
     require_supported,
 )
-from openearth.methane.scenes import mgrs_tile as _mgrs_tile
 from openearth.methane.shape import ShapeEvidence, shape_evidence
 from openearth.methane.wind import (
     GLOBAL_ERA5_HOURLY_ID,
@@ -94,13 +92,9 @@ AMF_SPREAD_MAX = 0.25
 
 _DEFAULT_MC = McParams()
 
-# Flag when >5% of masked pixels hit the reporting-LUT high edge (fix 3): the
-# retrieved column is range-capped there, biasing a strong plume low.
+# Flag when >5% of masked pixels hit the reporting-LUT high edge (fix 3): on UNEP's images
+# a signal that strong is mostly ground, not a strong plume (methods §8.8).
 _LUT_HI_CLIP_FLAG_FRACTION = 0.05
-# Flag an unstable mask (fix 4c / Tier 1 F2) when the MC k-sweep's pixel count
-# swings by ≥ this ratio, or any k empties a mask the display k did not — the
-# order-of-magnitude mask noise made visible, not fixed.
-_MASK_STABILITY_RATIO_MAX = 4.0
 
 
 @dataclass(frozen=True)
@@ -147,9 +141,12 @@ class DetectionResult:
     reference_members: list[ReferenceMember] = field(default_factory=list)
     composite_amf_spread: float = 0.0
     # NHI flare-hot pixel counts (Phase 9; post-floor, pre-dilation). Ride result_json
-    # (no migration); ``flare_lit_*`` flags fire when either is ≥ 1.
+    # (no migration).
     n_hot_target: int = 0
     n_hot_reference: int = 0
+    # Ground distance (m) from a given source to the nearest flare pixel of either day; None
+    # without a source or a flare. A fact, not a flag: it did not tell where plumes are missed.
+    flare_distance_m: float | None = None
     # Ground distance (m) from a given source to the nearest masked pixel; None when
     # no source was given or no plume was found. The flag says *whether* the mask
     # touches the source; this says how far off it is.
@@ -419,14 +416,9 @@ def _automatic_reference(
     return _Reference(chip.scene, chip, chip.scene.amf, quality, skipped), flags
 
 
-def _reference_flags(target: S2Scene, reference: _Reference) -> list[str]:
-    """What makes the reference differ from the target other than the gas."""
+def _reference_flags(reference: _Reference) -> list[str]:
+    """What makes the reference unusable: missing data, or cloud and snow on either day."""
     flags: list[str] = []
-    if reference.scene.relative_orbit != target.relative_orbit:
-        flags.append("different_orbit_reference")
-    t_tile, r_tile = _mgrs_tile(target.scene_id), _mgrs_tile(reference.scene.scene_id)
-    if t_tile and r_tile and t_tile != r_tile:
-        flags.append("cross_tile_reference")
     if not reference.quality.complete:
         flags.append("incomplete_reference")
     if not reference.quality.matches:
@@ -443,7 +435,7 @@ class _Pass:
 
     c: float
     n_excluded: int
-    n_hot: int
+    hot: NDArray[np.bool_]  # lit-flare pixels, not dilated
     delta_r: NDArray[np.float64]
     d_omega: NDArray[np.float64]  # reporting LUT
     mask_d_omega: NDArray[np.float64]  # frozen mask LUT
@@ -456,7 +448,8 @@ def _retrieve_pass(chip: RetrievalChip, amf: float, lut: CH4Lut, mask_lut: CH4Lu
     corrupts the B11/B12 retrieval, and a lit→unlit transition between target and
     reference can mimic a plume at the stack. Drop the hot pixels (dilated) from
     the calibration (exclude + robust_cut) and NaN them in ΔR before inversion, so
-    a hotspot neither biases c nor invents a plume. Post-floor count → flare_lit_*.
+    a hotspot neither biases c nor invents a plume. The post-floor pixels are kept in
+    ``hot``, for their number and their distance to the source.
     """
     spacecraft = chip.scene.spacecraft
     hot = nhi_hot_mask(chip.bands, spacecraft)
@@ -471,7 +464,7 @@ def _retrieve_pass(chip: RetrievalChip, amf: float, lut: CH4Lut, mask_lut: CH4Lu
     return _Pass(
         c=result.c,
         n_excluded=result.n_excluded,
-        n_hot=int(nhi_hot_mask(chip.bands, spacecraft, dilate=False).sum()),
+        hot=nhi_hot_mask(chip.bands, spacecraft, dilate=False),
         delta_r=delta_r,
         d_omega=invert_fractional_signal(delta_r, lut, spacecraft, amf),
         mask_d_omega=invert_fractional_signal(delta_r, mask_lut, spacecraft, amf),
@@ -481,38 +474,42 @@ def _retrieve_pass(chip: RetrievalChip, amf: float, lut: CH4Lut, mask_lut: CH4Lu
 # ── After quantification: what speaks for and against the result ──
 
 
+def _flare_distance_m(
+    passes: Sequence[_Pass], grid: GridSpec, source_lonlat: tuple[float, float]
+) -> float | None:
+    """How far the nearest lit flare of either day is from the source; None without a flare."""
+    distances = [distance_to_mask_m(p.hot, grid, *source_lonlat) for p in passes]
+    return min((d for d in distances if d is not None), default=None)
+
+
 def _reference_contaminated(
     reference: _Pass,
     mask_delta_omega: NDArray[np.float64],
     plume: PlumeMask,
     grid: GridSpec,
-    source_rc: tuple[int, int] | None,
     k_sigma: float,
     min_area_px: int,
 ) -> bool:
-    """Reference-contamination diagnostic (fix 2-flag / Tier 1 F4).
+    """Whether the reference's own signal marks the plume too, for a run without a source point.
 
-    A recurrent emitter may have no plume-free reference. Run the same detector on the
-    reference's OWN mask-LUT ΔΩ — an enhancement at the source (without one: at the reported
-    plume's peak) means the reference itself over-subtracts there. Blobs elsewhere do not
-    count: nearly every real chip has one, so counting them flagged practically every MBMP
-    run. With neither a source nor a plume (it may have been subtracted away entirely) there
-    is no location to test, so any enhancement counts. Zero extra EE round-trips.
+    Run the same detector on the reference's OWN mask-LUT ΔΩ. If it marks the reported plume's
+    peak too, both days show something there. On UNEP's images that is a sign of ground, not of
+    a second plume (methods §8.8), and at a given source it says nothing, so it is not asked
+    there. Blobs elsewhere do not count: nearly every real chip has one. So without a plume
+    there is no spot to ask about. Zero extra EE round-trips.
     """
-    anchor_rc = source_rc
-    if anchor_rc is None and plume.n_pixels > 0:
-        in_plume = np.where(plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf)
-        row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
-        anchor_rc = (int(row), int(col))
+    if plume.n_pixels == 0:
+        return False
+    in_plume = np.where(plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf)
+    row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
     ref_self = detect_plume(
         reference.mask_d_omega,
         grid,
         k_sigma=k_sigma,
         min_area_px=min_area_px,
-        source_rc=anchor_rc,
+        source_rc=(int(row), int(col)),
     )
-    # Direct hits only: a linked one is right about half the time (methods §3), and
-    # the firing rates documented for this flag were measured without it.
+    # Direct hits only: the firing rates documented for this flag were measured without links.
     return ref_self.n_pixels > 0 and ref_self.source_hit is not False and not ref_self.source_linked
 
 
@@ -542,26 +539,12 @@ def _shape_at_source(
     return shape, blind
 
 
-def _plume_flags(
-    plume: PlumeMask,
-    delta_omega: NDArray[np.float64],
-    delta_r_target: NDArray[np.float64],
-    target: RetrievalChip,
-    ground_change: float | None,
-) -> list[str]:
+def _plume_flags(plume: PlumeMask, target: RetrievalChip, ground_change: float | None) -> list[str]:
     """What makes a mask that is not empty doubtful (flag-only): where it sits, and
-    whether it behaves like gas (B12 dimming, visible bands, changed ground)."""
+    whether it follows the ground (visible bands, changed ground)."""
     flags: list[str] = []
     if plume.source_hit is False:
         flags.append("source_not_in_mask")
-    if plume.source_linked:
-        flags.append("source_linked_mask")
-    if bool(np.isnan(delta_omega[plume.mask]).any()):
-        flags.append("nan_in_mask")
-    # Ehret dimming sign: a real plume absorbs in B12, so the in-mask mean target-pass
-    # ΔR is < 0.
-    if not b12_dimming_ok(delta_r_target, plume.mask):
-        flags.append("not_b12_dimming")
     # S2 methane plumes are RGB-invisible; a mask correlated with B4/B3/B2 is
     # tracking a visible surface feature, not gas.
     methane_blind = {b: target.bands[b] for b in ("B4", "B3", "B2")}
@@ -584,19 +567,6 @@ def _clip_fractions(
         else (0.0, 0.0)
     )
     return {"target_lo": t_lo, "target_hi": t_hi, "ref_lo": r_lo, "ref_hi": r_hi}
-
-
-def _mask_unstable(plume: PlumeMask, emission: EmissionEstimate) -> bool:
-    """Mask-stability diagnostic (fix 4c).
-
-    The MC already labeled the mask at every k in its grid: an order-of-magnitude
-    swing, or a k that empties the mask, is unstable.
-    """
-    npx = list(emission.mask_npx_by_k.values())
-    if plume.n_pixels == 0 or not npx:
-        return False
-    lo_n, hi_n = min(npx), max(npx)
-    return lo_n == 0 or hi_n / lo_n >= _MASK_STABILITY_RATIO_MAX
 
 
 # ── The run ──
@@ -680,7 +650,7 @@ def analyze(
             flags.append("no_reference_mbsp_fallback")
             method = "mbsp"
     if reference is not None:
-        flags.extend(_reference_flags(target, reference))
+        flags.extend(_reference_flags(reference))
 
     steps.start(4, "Sampling wind")
     wind, sigma_u10, fallback_used = _overpass_wind(bbox, target.time)
@@ -691,8 +661,6 @@ def analyze(
     t_pass = _retrieve_pass(target_chip, target.amf, lut, mask_lut)
     r_pass: _Pass | None = None
     delta_r, delta_omega, mask_delta_omega = t_pass.delta_r, t_pass.d_omega, t_pass.mask_d_omega
-    if t_pass.n_hot > 0:
-        flags.append("flare_lit_target")
     if reference is not None:
         # Composite members are same-spacecraft (hard constraint), so the anchor's
         # spacecraft is the whole set's; the AMF is the member median.
@@ -700,8 +668,6 @@ def analyze(
         delta_r = delta_r - r_pass.delta_r
         delta_omega = delta_omega - r_pass.d_omega
         mask_delta_omega = mask_delta_omega - r_pass.mask_d_omega
-        if r_pass.n_hot > 0:
-            flags.append("flare_lit_reference")
 
     steps.start(6, "Detecting plume")
     steps.start(7, "Quantifying (Monte Carlo)")
@@ -729,8 +695,8 @@ def analyze(
     shape: ShapeEvidence | None = None
     ground_change: float | None = None
     if reference is not None and r_pass is not None:
-        if _reference_contaminated(
-            r_pass, mask_delta_omega, plume, grid, source_rc, k_sigma, min_area_px
+        if source_rc is None and _reference_contaminated(
+            r_pass, mask_delta_omega, plume, grid, k_sigma, min_area_px
         ):
             flags.append("possible_reference_contamination")
         shape, blind = _shape_at_source(t_pass, r_pass, mask_delta_omega, mask_lut, source_rc, wind)
@@ -743,13 +709,15 @@ def analyze(
     if plume.n_pixels == 0:
         flags.append("no_plume")
     else:
-        flags.extend(_plume_flags(plume, delta_omega, t_pass.delta_r, target_chip, ground_change))
+        flags.extend(_plume_flags(plume, target_chip, ground_change))
     clip_fractions = _clip_fractions(plume, t_pass, r_pass, lut)
-    # A strong high-clip biases the reported column low.
+    # The conversion ends there. On real scenes this is mostly ground, not gas (methods §8.8).
     if clip_fractions["target_hi"] > _LUT_HI_CLIP_FLAG_FRACTION:
         flags.append("lut_hi_clipped_mask")
-    if _mask_unstable(plume, emission):
-        flags.append("unstable_mask")
+    flare_distance_m: float | None = None
+    if source_lonlat is not None and source_rc is not None:
+        passes = [t_pass] if r_pass is None else [t_pass, r_pass]
+        flare_distance_m = _flare_distance_m(passes, grid, source_lonlat)
 
     return DetectionResult(
         target=target,
@@ -776,8 +744,9 @@ def analyze(
         reference_mode="composite" if reference is not None and reference.members else "single",
         reference_members=reference.members if reference is not None else [],
         composite_amf_spread=reference.amf_spread if reference is not None else 0.0,
-        n_hot_target=t_pass.n_hot,
-        n_hot_reference=r_pass.n_hot if r_pass is not None else 0,
+        n_hot_target=int(t_pass.hot.sum()),
+        n_hot_reference=int(r_pass.hot.sum()) if r_pass is not None else 0,
+        flare_distance_m=flare_distance_m,
         source_distance_m=(
             distance_to_mask_m(plume.mask, grid, *source_lonlat)
             if source_lonlat is not None

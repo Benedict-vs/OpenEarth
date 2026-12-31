@@ -1126,11 +1126,6 @@ export interface components {
      * @description Full detail: numbers, params, mask + overlay geometry, validation, EMIT.
      */
     DetectionDetailOut: {
-      /**
-       * Below Noise Floor
-       * @default false
-       */
-      below_noise_floor: boolean;
       /** Created At */
       created_at: string;
       emit_json?: components["schemas"]["EmitMatchResult"] | null;
@@ -1138,8 +1133,6 @@ export interface components {
       emit_matches?: number | null;
       /** Flags */
       flags: string[];
-      /** Floor Source */
-      floor_source?: ("site" | "global") | null;
       /** Id */
       id: string;
       /** Ime Kg */
@@ -1150,8 +1143,6 @@ export interface components {
       } | null;
       /** Method */
       method: string;
-      /** Noise Floor Kg H */
-      noise_floor_kg_h?: number | null;
       /** Notes */
       notes: string | null;
       /** Overlay Bounds */
@@ -1161,7 +1152,8 @@ export interface components {
         [key: string]: unknown;
       };
       /** Physics Agreement */
-      physics_agreement?: ("agree" | "physics_no_plume" | "physics_not_run") | null;
+      physics_agreement?:
+        ("agree" | "physics_elsewhere" | "physics_no_plume" | "physics_not_run") | null;
       /** Q Kg H */
       q_kg_h: number | null;
       /** Q Sigma Kg H */
@@ -1205,27 +1197,19 @@ export interface components {
      * @description Summary row for the detection feed (headline numbers only).
      */
     DetectionOut: {
-      /**
-       * Below Noise Floor
-       * @default false
-       */
-      below_noise_floor: boolean;
       /** Created At */
       created_at: string;
       /** Emit Matches */
       emit_matches?: number | null;
       /** Flags */
       flags: string[];
-      /** Floor Source */
-      floor_source?: ("site" | "global") | null;
       /** Id */
       id: string;
       /** Method */
       method: string;
-      /** Noise Floor Kg H */
-      noise_floor_kg_h?: number | null;
       /** Physics Agreement */
-      physics_agreement?: ("agree" | "physics_no_plume" | "physics_not_run") | null;
+      physics_agreement?:
+        ("agree" | "physics_elsewhere" | "physics_no_plume" | "physics_not_run") | null;
       /** Q Kg H */
       q_kg_h: number | null;
       /** Q Sigma Kg H */

@@ -15,6 +15,7 @@ from openearth.methane.scenes import (
     S2Scene,
     dedupe_overpasses,
     list_scenes,
+    mgrs_tile,
     pick_reference,
     pick_reference_set,
     rank_references,
@@ -305,3 +306,8 @@ def test_rank_references_orders_all_eligible_scenes_best_first() -> None:
     ranked = rank_references(target, [near_other_orbit, same_orbit, too_cloudy, target])
     assert [s.scene_id for s in ranked] == ["B", "A"]
     assert pick_reference(target, [near_other_orbit, same_orbit]) == ranked[0]
+
+
+def test_mgrs_tile_parse() -> None:
+    assert mgrs_tile("20180619T074619_20180619T075534_T39RUN") == "39RUN"
+    assert mgrs_tile("20180619T074619_x") is None

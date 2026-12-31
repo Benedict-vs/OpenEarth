@@ -75,6 +75,12 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
+}
+/* A scene id has no spaces: without this it pushes the status out of the panel. */
+.detail-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .detail-date {
   font-size: 15px;
@@ -334,20 +340,6 @@
 .diagnostics {
   margin-top: 8px;
 }
-.flag-hints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 6px;
-}
-.flag-hint {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: #3a2a12;
-  color: #f0a336;
-  cursor: help;
-}
 .diag-table td,
 .diag-table th {
   font-size: 11px;
@@ -385,47 +377,40 @@
   margin: 0 0 4px;
   font-size: 12px;
 }
-.contamination-hint {
-  margin-top: 6px;
-  padding: 6px 8px;
-  border-left: 3px solid #f0a336;
-  background: color-mix(in srgb, #3a2a12 55%, transparent);
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-.contamination-hint p {
-  margin: 0 0 6px;
-}
 
-/* Noise-floor context (fix 1 + fix 9b) */
-.floor-chip {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: #3a2a12;
-  color: #f0a336;
-  cursor: help;
-}
-.floor-note {
-  font-size: 12px;
-  margin: 6px 0;
-  cursor: help;
-}
-.floor-note.below {
-  color: #f0a336;
-}
+/* Noise-floor context of a site (RunPanel) */
 .floor-context {
   font-size: 11px;
   margin-top: 4px;
   cursor: help;
 }
-.flare-state {
-  font-size: 12px;
-  margin: 6px 0;
+
+/* What the Lab says about a result: warnings with their meaning, then plain notes */
+.warning-list,
+.note-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.warning-list li {
   padding: 6px 8px;
-  border-left: 2px solid #f0a336;
-  background: rgba(240, 163, 54, 0.08);
+  border-left: 3px solid #f0a336;
+  background: color-mix(in srgb, #3a2a12 55%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.warning-list strong {
+  font-size: 13px;
   color: #f0a336;
-  cursor: help;
+}
+.warning-list p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.note-list {
+  font-size: 12px;
 }
 
 /* Validation panel */

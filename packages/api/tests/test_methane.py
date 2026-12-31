@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import time
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -253,6 +254,31 @@ def test_analyze_flow_end_to_end(client: TestClient, analyze_ready: None) -> Non
     # DELETE removes row + npz
     assert client.delete(f"/api/methane/detections/{det_id}").status_code == 204
     assert client.get(f"/api/methane/detections/{det_id}").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("changes", "orbit", "tile"),
+    [
+        ({}, False, False),
+        ({"relative_orbit": 7}, True, False),
+        ({"scene_id": "20180609T074619_20180609T075534_T40RUN"}, False, True),
+        ({"scene_id": "20180609T074619_x"}, False, False),  # its tile is not known
+        (None, False, False),  # MBSP has no reference
+    ],
+)
+def test_a_result_says_where_its_reference_comes_from(
+    changes: dict[str, Any] | None, orbit: bool, tile: bool
+) -> None:
+    result = _canned_result()
+    target = dataclasses.replace(result.target, scene_id="20180619T074619_20180619T075534_T39RUN")
+    reference = None
+    if changes is not None:
+        same_place = {"scene_id": "20180609T074619_20180609T075534_T39RUN"}
+        reference = dataclasses.replace(target, **{**same_place, **changes})
+    result = dataclasses.replace(result, target=target, reference=reference, flare_distance_m=212.5)
+    payload = svc_analyze._result_payload(result, 120.0)
+    assert (payload["reference_other_orbit"], payload["reference_other_tile"]) == (orbit, tile)
+    assert payload["flare_distance_m"] == 212.5
 
 
 def test_analyze_requires_site_or_roi(client: TestClient, analyze_ready: None) -> None:
@@ -517,46 +543,68 @@ def test_validation_import_dedupes_and_survives_bad_files(client: TestClient) ->
 # ── fix 8: read-time ML↔physics agreement derivation ──
 
 
-def _seed_physics(engine: Any, scene_id: str, *, n_pixels: int, no_plume: bool) -> None:
+def _square(west: float, south: float = 38.0, size: float = 0.01) -> str:
+    import json
+
+    east, north = west + size, south + size
+    ring = [[west, north], [east, north], [east, south], [west, south], [west, north]]
+    geometry = {"type": "MultiPolygon", "coordinates": [[ring]]}
+    feature = {"type": "Feature", "geometry": geometry, "properties": {}}
+    return json.dumps({"type": "FeatureCollection", "features": [feature]})
+
+
+def _seed_physics(engine: Any, scene_id: str, *, outline: str | None, run: int = 0) -> None:
     import json
 
     from sqlmodel import Session
 
-    from openearth_api.models import Detection, utcnow_iso
-
-    now = utcnow_iso()
-    result = {"flags": ["no_plume"] if no_plume else [], "plume": {"n_pixels": n_pixels}}
-    row = Detection(
-        id=f"phys_{scene_id}",
-        site_id=1,
-        source="physics",
-        status="candidate",
-        method="mbsp",
-        scene_id=scene_id,
-        scene_time_utc="2020-01-01T00:00:00+00:00",
-        params_json="{}",
-        result_json=json.dumps(result),
-        array_path="x.npz",
-        created_at=now,
-        updated_at=now,
-    )
+    row = _detection_row(f"phys_{scene_id}_{run}", 1)
+    row.scene_id = scene_id
+    row.mask_geojson = outline
+    result = {"flags": [], "plume": {"n_pixels": 42}}
+    if outline is None:
+        result = {"flags": ["no_plume"], "plume": {"n_pixels": 0}}
+    row.result_json = json.dumps(result)
     with Session(engine) as session:
         session.add(row)
         session.commit()
 
 
-def test_physics_agreement_three_states(tmp_path: Path) -> None:
-    """agree / physics_no_plume / physics_not_run — the fix 8 tri-state (Tier 2 F5)."""
+def test_physics_agrees_only_where_it_marks_the_same_ground(tmp_path: Path) -> None:
     engine = create_db_engine(tmp_path / "agree.db")
     migrate(engine)
-    _seed_physics(engine, "SCENE_PLUME", n_pixels=42, no_plume=False)  # real plume
-    _seed_physics(engine, "SCENE_EMPTY", n_pixels=0, no_plume=True)  # ran, nothing
+    _seed_physics(engine, "PLUME", outline=_square(54.0))
+    _seed_physics(engine, "EMPTY", outline=None)
+    # Several runs of one scene: one that marks the spot is enough, wherever it stands.
+    for run, outline in enumerate([None, _square(54.02), _square(54.0), None]):
+        _seed_physics(engine, "RUNS", outline=outline, run=run)
 
-    assert svc_detections.derive_physics_agreement(engine, 1, "SCENE_PLUME") == "agree"
-    assert svc_detections.derive_physics_agreement(engine, 1, "SCENE_EMPTY") == "physics_no_plume"
-    assert svc_detections.derive_physics_agreement(engine, 1, "SCENE_ABSENT") == "physics_not_run"
-    # A physics row for a different site+scene must not count as agreement.
-    assert svc_detections.derive_physics_agreement(engine, 2, "SCENE_PLUME") == "physics_not_run"
+    def state(scene_id: str, ml_west: float, site_id: int = 1) -> str:
+        outline = _square(ml_west)
+        return svc_detections.derive_physics_agreement(engine, site_id, scene_id, outline)
+
+    assert state("PLUME", 54.005) == "agree"
+    # A mark somewhere else that day used to count as agreement.
+    assert state("PLUME", 54.02) == "physics_elsewhere"
+    assert state("EMPTY", 54.0) == "physics_no_plume"
+    assert state("RUNS", 54.0) == state("RUNS", 54.02) == "agree"
+    assert state("RUNS", 54.04) == "physics_elsewhere"
+    assert state("ABSENT", 54.0) == "physics_not_run"
+    assert state("PLUME", 54.0, site_id=2) == "physics_not_run"  # another site's run
+
+    # The feed compares every ML row with its own outline.
+    from sqlmodel import Session
+
+    with Session(engine) as session:
+        for name, west in (("same", 54.0), ("other", 54.02)):
+            row = _detection_row(name, 1)
+            row.source, row.scene_id, row.mask_geojson = "ml", "PLUME", _square(west)
+            session.add(row)
+        session.commit()
+    feed = svc_detections.list_detections(engine, None, None, "ml", limit=10, offset=0)
+    states = {d.id: d.physics_agreement for d in feed}
+    assert states == {"same": "agree", "other": "physics_elsewhere"}
+    assert svc_detections.get_detection_detail(engine, "same").physics_agreement == "agree"
 
 
 def test_a_flag_the_app_no_longer_shows_is_dropped_from_stored_runs(tmp_path: Path) -> None:
@@ -567,17 +615,87 @@ def test_a_flag_the_app_no_longer_shows_is_dropped_from_stored_runs(tmp_path: Pa
     engine = create_db_engine(tmp_path / "retired.db")
     migrate(engine)
     row = _detection_row("old", None)
-    kept = ["source_not_in_mask", "net_negative_ime", "no_plume", "blind_ground"]
-    row.result_json = json.dumps({"flags": [*kept[:3], "possible_plume", kept[3]], "l_m": 1.0})
+    # Every flag that is still raised.
+    kept = [
+        "source_not_in_mask",
+        "incomplete_reference",
+        "reference_mismatch",
+        "surface_change",
+        "surface_correlated",
+        "lut_hi_clipped_mask",
+        "net_negative_ime",
+        "no_plume",
+        "blind_ground",
+        "sparse_chip",
+        "source_outside_chip",
+        "no_reference_mbsp_fallback",
+        "wind_fallback_used",
+        "composite_reference_unavailable",
+        "composite_amf_spread",
+    ]
+    retired = [
+        "possible_plume",
+        "clipped_inversion",
+        "cloudy_chip",
+        "cross_tile_reference",
+        "different_orbit_reference",
+        "flare_lit_reference",
+        "flare_lit_target",
+        "nan_in_mask",
+        "not_b12_dimming",
+        "source_linked_mask",
+        "unstable_mask",
+        "possible_reference_contamination",
+    ]
+    row.result_json = json.dumps({"flags": [*kept[:3], *retired, *kept[3:]], "l_m": 1.0})
     with Session(engine) as session:
         session.add(row)
         session.commit()
 
     detail = svc_detections.get_detection_detail(engine, "old")
     assert detail.flags == kept
-    assert detail.result == {"flags": kept, "l_m": 1.0}  # nor in the raw result beside it
+    # Nor in the raw result beside it, but what they said about the reference is still a fact.
+    facts = {"reference_other_orbit": True, "reference_other_tile": True}
+    assert detail.result == {"flags": kept, "l_m": 1.0, **facts}
     feed = svc_detections.list_detections(engine, None, None, None, limit=10, offset=0)
     assert [d.flags for d in feed] == [kept]
+
+
+@pytest.mark.parametrize(
+    ("params", "result", "other_flags", "shown"),
+    [
+        ({}, {"surface_change": 0.02}, [], True),
+        ({"source_lonlat": None}, {"surface_change": None}, [], True),
+        ({"source_lonlat": [54.0, 38.0]}, {"surface_change": 0.02}, [], False),
+        # The source was not used, so the mark was asked about.
+        ({"source_lonlat": [54.0, 38.0]}, {"surface_change": 0.02}, ["source_outside_chip"], True),
+        ({}, {"surface_change": None}, ["no_plume"], False),  # no mark to say it about
+        ({}, {}, [], False),  # before ALGO 8 a blob anywhere raised it
+    ],
+)
+def test_stored_contamination_flag_shows_only_where_it_is_about_the_mark(
+    tmp_path: Path,
+    params: dict[str, Any],
+    result: dict[str, Any],
+    other_flags: list[str],
+    shown: bool,
+) -> None:
+    import json
+
+    from sqlmodel import Session
+
+    engine = create_db_engine(tmp_path / "contamination.db")
+    migrate(engine)
+    row = _detection_row("old", None)
+    row.params_json = json.dumps(params)
+    flags = [*other_flags, "possible_reference_contamination"]
+    row.result_json = json.dumps({"flags": flags, **result})
+    with Session(engine) as session:
+        session.add(row)
+        session.commit()
+    assert svc_detections.get_detection_detail(engine, "old").flags == (
+        flags if shown else other_flags
+    )
 
 
 # ── deleted sites never leave dangling detection site_ids (ids are reused) ──

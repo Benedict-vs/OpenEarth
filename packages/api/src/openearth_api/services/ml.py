@@ -221,13 +221,14 @@ def _persist_candidate(
     """Write the npz artifact then the detection row (own Session, worker thread)."""
     det_id = uuid4().hex
     scene, target, mask, emission = cand.scene, cand.target, cand.mask, cand.emission
+    mask_geojson = json.dumps(mask_outline_geojson(mask, target.grid))
     result_json = {
         "score": round(float(cand.score), 4),
         "model_version": model_version,
         "n_candidates": cand.n_candidates,
         # Scan-time snapshot of physics agreement (historical). Display uses the
         # read-time-derived DetectionOut.physics_agreement, so old rows stay correct.
-        "disagreement": derive_physics_agreement(engine, site_id, scene.scene_id),
+        "disagreement": derive_physics_agreement(engine, site_id, scene.scene_id, mask_geojson),
         # A footprint whose IME is net negative is a ΔΩ deficit, not an enhancement:
         # keep the honest number but say so (the training label gate rejects these).
         "flags": ["net_negative_ime"] if (emission.q_kg_h or 0.0) < 0.0 else [],
@@ -254,7 +255,7 @@ def _persist_candidate(
         wind_from_deg=_num(emission.wind_from_deg),
         params_json=json.dumps({"model_version": model_version}),
         result_json=json.dumps(result_json),
-        mask_geojson=json.dumps(mask_outline_geojson(mask, target.grid)),
+        mask_geojson=mask_geojson,
         array_path="",  # set below
         notes=None,
         validation_json=None,

@@ -47,8 +47,10 @@ if TYPE_CHECKING:
 #    band's own (single-reference results do not change).
 # 13: flag possible_plume removed (no change to masks or rates).
 # 15: the automatic reference is the composite (an explicit reference_mode gives the same
-#    result as before). 14 is another change made at the same time.
-ALGO_VERSION = 15
+#    result as before).
+# 16: only the flags that held up on UNEP's images are left (methods §8.8; no change
+#    to masks or rates).
+ALGO_VERSION = 16
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

@@ -162,11 +162,11 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =
-  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: of UNEP's strong plumes on fresh scenes the test found 23 of 28 above the upper rate, and still 3 of 27 below the lower one. So finding nothing does not prove that the source emits less";
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes are harder: of UNEP's plumes of 2 t/h or more on fresh images, the automatic composite reference found 72 of 120 above the upper rate, 49 of 98 between the two and 22 of 104 below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
-  "at or below the median Q this pipeline retrieves from plume-free scene pairs at this site — indistinguishable from retrieval noise";
+  "the median rate this method reports on plume-free scenes from this site (or from all sites). Context only, not a test of a result: many real plumes that we find lie below it too";
 
 /** Format a floor Q (kg/h) as "6.3 t/h", or "—". */
 export function formatFloorTh(kgh: number | null | undefined): string {
@@ -179,13 +179,14 @@ export function pctFraction(value: number | null | undefined): string {
   return typeof value === "number" && Number.isFinite(value) ? `${Math.round(value * 100)}%` : "—";
 }
 
-/** Map the read-derived ML↔physics agreement state (fix 8) to a badge.
- * ``agree`` means a physics run found an actual plume on the same scene — not
- * merely that a physics row exists (a no-plume run writes a row too). */
+/** Map the read-derived ML↔physics agreement state to a badge. ``agree`` means that a
+ * physics run marks some of the same ground, not only that it found something that day. */
 export function disagreementBadge(state: string | null | undefined): VerdictBadge | null {
   switch (state) {
     case "agree":
-      return { label: "Physics agrees (plume found)", className: "disagreement agree" };
+      return { label: "Physics marks the same spot", className: "disagreement agree" };
+    case "physics_elsewhere":
+      return { label: "Physics marks another spot", className: "disagreement no-plume" };
     case "physics_no_plume":
       return { label: "Physics found no plume", className: "disagreement no-plume" };
     case "physics_not_run":
