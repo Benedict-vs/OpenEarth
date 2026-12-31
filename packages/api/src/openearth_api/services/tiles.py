@@ -57,7 +57,7 @@ def resolve_catalog(dataset_id: str, product_key: str) -> tuple[DatasetSpec, Pro
             status_code=422,
             detail=(
                 f"Product {spec.key!r} requires the dedicated compute path "
-                f"{spec.builder!r}, which arrives with the Methane Lab (Phase 3)."
+                f"{spec.builder!r}, which this route does not offer."
             ),
         )
     return dataset, spec

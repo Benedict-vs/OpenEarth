@@ -41,7 +41,7 @@ export function AdvancedPanel({
           </p>
         ) : null}
 
-        <label className="cut-fld">
+        <div className="cut-fld">
           <span>Composite</span>
           <Seg
             ariaLabel="Composite mode"
@@ -61,9 +61,9 @@ export function AdvancedPanel({
               },
             ]}
           />
-        </label>
+        </div>
 
-        <label className="cut-fld">
+        <div className="cut-fld">
           <span>Cloud gaps</span>
           <Seg
             ariaLabel="Cloud gap handling"
@@ -88,7 +88,7 @@ export function AdvancedPanel({
               },
             ]}
           />
-        </label>
+        </div>
         {form.cloudMode === "tint" && productIsRgb ? (
           <label className="cut-fld inline">
             <span>Gap tint</span>
@@ -101,7 +101,7 @@ export function AdvancedPanel({
           </label>
         ) : null}
 
-        <label className="cut-fld">
+        <div className="cut-fld">
           <span>Deflicker</span>
           <Seg
             ariaLabel="Deflicker"
@@ -113,9 +113,9 @@ export function AdvancedPanel({
               { value: "off", label: "Off" },
             ]}
           />
-        </label>
+        </div>
 
-        <label className="cut-fld">
+        <div className="cut-fld">
           <span>Fallback source</span>
           <Seg
             ariaLabel="Fallback source"
@@ -130,7 +130,7 @@ export function AdvancedPanel({
               { value: "off", label: "Off" },
             ]}
           />
-        </label>
+        </div>
 
         <Slider
           label="Resolution"

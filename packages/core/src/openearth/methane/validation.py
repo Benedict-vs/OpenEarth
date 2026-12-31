@@ -248,7 +248,9 @@ def _parse_csv(data: bytes, source: str, unit: RateUnit) -> list[ReferenceEvent]
 
 def _parse_geojson(data: bytes, source: str, unit: RateUnit) -> list[ReferenceEvent]:
     doc = json.loads(data.decode("utf-8"))
-    features = doc.get("features", []) if isinstance(doc, dict) else []
+    features = doc.get("features") if isinstance(doc, dict) else None
+    if not isinstance(features, list):
+        return []  # e.g. {"features": null}
     events: list[ReferenceEvent] = []
     for feature in features:
         if not isinstance(feature, dict):

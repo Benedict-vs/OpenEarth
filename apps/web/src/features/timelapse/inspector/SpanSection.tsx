@@ -39,7 +39,7 @@ export function SpanSection({
         label=""
         bounds={spanBounds(datasets, form.datasetId, productKey, form.fallback)}
       />
-      <label className="cut-field">
+      <div className="cut-field">
         <span>Cadence</span>
         <Seg
           ariaLabel="Cadence"
@@ -51,7 +51,7 @@ export function SpanSection({
             { value: "interval", label: "Interval" },
           ]}
         />
-      </label>
+      </div>
       {form.stepMode === "interval" ? (
         <div className="cut-field-row">
           <label className="cut-num" title="How far apart consecutive frames start">

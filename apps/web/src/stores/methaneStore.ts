@@ -191,3 +191,9 @@ export const useMethaneStore = create<MethaneState>()((set) => ({
 export function isStillOnSite(siteId: number | null): boolean {
   return useMethaneStore.getState().selectedSite?.id === siteId;
 }
+
+/** Whether the next map click places the area or the source point, not what lies under it. */
+export function isPlacing(): boolean {
+  const { placingArea, placingSource } = useMethaneStore.getState();
+  return placingArea || placingSource;
+}

@@ -91,11 +91,11 @@
 }
 .emit-popup {
   font-size: 12px;
-  color: #0b0d12;
+  color: var(--text);
   line-height: 1.35;
 }
 .emit-popup .pp-time {
-  color: #555;
+  color: var(--muted);
   font-size: 11px;
 }
 

@@ -63,6 +63,12 @@ def test_parse_geojson_points() -> None:
     assert events[0].rate_unit == "t_h"
 
 
+@pytest.mark.parametrize("features", [None, 3, {"type": "Feature"}])
+def test_parse_geojson_without_a_feature_list_has_no_events(features: object) -> None:
+    data = json.dumps({"type": "FeatureCollection", "features": features}).encode()
+    assert parse_events(data, fmt="geojson", source="sron") == []
+
+
 # ── fix 13: unit-safe rate import (per-column unit provenance) ──
 
 

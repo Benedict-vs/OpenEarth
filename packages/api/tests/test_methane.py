@@ -416,6 +416,16 @@ def test_validation_import_counts_skipped(client: TestClient) -> None:
     assert imp.json() == {"imported": 1, "skipped": 1, "duplicates": 0, "rates_dropped": 1}
 
 
+def test_validation_import_of_null_features_is_empty_not_an_error(client: TestClient) -> None:
+    imp = client.post(
+        "/api/methane/validation/import",
+        files={"file": ("e.geojson", b'{"features": null}', "application/geo+json")},
+        data={"source": "manual", "fmt": "geojson"},
+    )
+    assert imp.status_code == 200
+    assert imp.json() == {"imported": 0, "skipped": 0, "duplicates": 0, "rates_dropped": 0}
+
+
 def test_validation_import_unit_field_and_imeo_kg_h(client: TestClient) -> None:
     """The `unit` form field scales agnostic columns; IMEO kg/h passes through."""
     # Unit-declared IMEO kg/h column → stored verbatim, nothing dropped.

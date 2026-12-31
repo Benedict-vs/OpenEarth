@@ -46,6 +46,27 @@ test("Timelapse renders, encodes and plays a movie, then deletes it", async ({ a
   await expect(app.getByText("No renders yet")).toBeVisible();
 });
 
+test("a click on a Timelapse setting's name leaves the setting alone", async ({ app }) => {
+  await openView(app, "Timelapse");
+  await app.getByText("Advanced — every knob").click();
+  for (const [name, choice] of [
+    ["Cadence", "Interval"],
+    ["Smoothing", "4×"],
+    ["Format", "GIF"],
+    ["Composite", "Clearest"],
+    ["Cloud gaps", "Show"],
+    ["Deflicker", "Off"],
+    ["Fallback source", "Off"],
+  ] as const) {
+    const field = app.locator(".cut-field, .cut-fld").filter({ hasText: name });
+    const button = field.getByRole("button", { name: choice, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await field.getByText(name, { exact: true }).click();
+    await expect(button, name).toHaveAttribute("aria-pressed", "true");
+  }
+});
+
 test("Embeddings draws change and clusters", async ({ app }) => {
   await openView(app, "Embeddings");
   const tile = nextTile(app);

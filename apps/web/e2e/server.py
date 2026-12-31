@@ -36,12 +36,22 @@ from openearth.ee.pixels import grid_for
 from openearth.ee.render import TileRef
 from openearth.methane import detect, scenes
 from openearth.methane.conversion import forward_signal, load_lut
+from openearth.methane.emit import EmitPlume
 from openearth.methane.retrieval import CHIP_BANDS, RetrievalChip
 from openearth.methane.wind import ERA5_LAND_HOURLY_ID, WindSample
 from openearth.settings import Settings
 from openearth_api.app import create_app
 from openearth_api.deps import ensure_ee
-from openearth_api.services import embeddings, export, inspect, thumbnails, tiles, timeseries, unep
+from openearth_api.services import (
+    embeddings,
+    emit,
+    export,
+    inspect,
+    thumbnails,
+    tiles,
+    timeseries,
+    unep,
+)
 
 # ── Methane scenes over the seeded Korpezhe site (default Lab search period) ──
 # date → (metadata complete, plume strength as peak ΔΩ in mol/m²)
@@ -104,6 +114,31 @@ def _fetch_chip(scene: scenes.S2Scene, bbox: Any, **_kwargs: object) -> Retrieva
 
 def _wind(_roi: object, when: datetime, **_kwargs: object) -> WindSample:
     return WindSample.from_uv(when, 3.5, 0.0, ERA5_LAND_HOURLY_ID)
+
+
+def _emit_plumes(_bbox: object, start: str, *_args: object) -> list[EmitPlume]:
+    """One large plume over the source, so that a click on the map's centre hits it."""
+    west, east, south, north = (
+        SOURCE_LON - 0.1,
+        SOURCE_LON + 0.1,
+        SOURCE_LAT - 0.1,
+        SOURCE_LAT + 0.1,
+    )
+    ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
+    return [
+        EmitPlume(
+            plume_id="emit-1",
+            outline={"type": "Polygon", "coordinates": [ring]},
+            time_utc=datetime.fromisoformat(start).replace(tzinfo=UTC),
+            max_enh_ppm_m=1234.0,
+            max_enh_lat=SOURCE_LAT,
+            max_enh_lon=SOURCE_LON,
+            q_kg_h=None,
+            q_sigma_kg_h=None,
+            provenance="gee_v001",
+            source_scenes=[],
+        )
+    ]
 
 
 def _unep_table(dest: Path) -> None:
@@ -202,6 +237,8 @@ def install_fakes(origin: str) -> None:
     _replace([detect], ["fetch_chip"], _fetch_chip)
     _replace([unep], ["_download"], _unep_table)  # not Earth Engine, but the internet as well
     _replace([detect], ["sample_wind_at"], _wind)
+    _replace([emit], ["list_plumes_gee"], _emit_plumes)
+    _replace([emit], ["_fetch_v002_plumes"], lambda *_a: [])
 
 
 def main() -> None:

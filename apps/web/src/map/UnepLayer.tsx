@@ -5,7 +5,7 @@ import type { UnepComparison, UnepSource } from "../api/types";
 import { describeApiError } from "../lib/apiError";
 import { formatEmission } from "../lib/methane";
 import { UNEP_OUTLINE_LAYERS } from "../lib/unep";
-import { useMethaneStore } from "../stores/methaneStore";
+import { isPlacing, useMethaneStore } from "../stores/methaneStore";
 
 const SOURCES = "unep-sources";
 const OUTLINE = "unep-outline";
@@ -83,12 +83,14 @@ export function UnepLayer({ mapRef, ready }: { mapRef: RefObject<Map | null>; re
         "circle-stroke-width": 1.5,
       },
     });
-    const enter = () => void (map.getCanvas().style.cursor = "pointer");
-    const leave = () => void (map.getCanvas().style.cursor = "");
+    // "Click map…" modes own the next click and the crosshair.
+    const setCursor = (cursor: string) => {
+      if (!isPlacing()) map.getCanvas().style.cursor = cursor;
+    };
+    const enter = () => setCursor("pointer");
+    const leave = () => setCursor("");
     const click = (e: MapLayerMouseEvent) => {
-      // "Click map…" modes own the next click.
-      const { placingArea, placingSource } = useMethaneStore.getState();
-      if (placingArea || placingSource) return;
+      if (isPlacing()) return;
       setPickedId(String(e.features?.[0]?.properties.source_id ?? ""));
     };
     map.on("mouseenter", SOURCES, enter);

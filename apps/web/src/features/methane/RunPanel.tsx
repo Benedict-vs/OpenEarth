@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSiteNoiseFloor } from "../../api/methaneQueries";
 import type { AnalyzeRequest } from "../../api/types";
 import { analysisAreaToBBox } from "../../lib/analysisArea";
@@ -32,7 +33,9 @@ export function RunPanel() {
   const sourcePoint = useMethaneStore((s) => s.sourcePoint);
   const floor = useSiteNoiseFloor(site?.id ?? null);
 
-  const running = job?.status === "running";
+  // Closes the gap until the POST returns, in which a second click started a second job.
+  const [submitting, setSubmitting] = useState(false);
+  const running = submitting || job?.status === "running";
   // Blank/invalid number boxes block the run here instead of reaching the API as
   // 0 (→ 422, previously swallowed) or a negative seed (→ fails after the EE work).
   const paramsError = !isIntInRange(params.minAreaPx, 1)
@@ -42,7 +45,7 @@ export function RunPanel() {
       : null;
 
   const run = async () => {
-    if (!site || !target || !area || paramsError) return;
+    if (!site || !target || !area || running || paramsError) return;
     const body: AnalyzeRequest = {
       site_id: site.id,
       roi: analysisAreaToBBox(area),
@@ -61,11 +64,14 @@ export function RunPanel() {
       // Anchors plume selection to a known emitter; unset → the strongest blob in the chip.
       source_lonlat: sourcePoint ? [sourcePoint.lon, sourcePoint.lat] : null,
     };
+    setSubmitting(true);
     try {
       await startAnalysis(body, "Queued");
     } catch (err) {
       const detail = describeApiError(err);
       setJob({ jobId: "", step: 0, total: 7, message: detail, status: "error", detail });
+    } finally {
+      setSubmitting(false);
     }
   };
 
