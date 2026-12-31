@@ -199,6 +199,21 @@ def test_sweep_never_quantifies_a_blob_away_from_an_anchored_plume() -> None:
     assert est.percentiles["p95"] < 0.1 * far.q_kg_h
 
 
+def test_sweep_of_an_off_source_blob_never_switches_to_the_source() -> None:
+    shape = (60, 60)
+    grid = _grid(shape)
+    field = np.random.default_rng(8).normal(0.0, 0.1, shape)
+    field[10:16, 10:16] = 0.19  # clears k = 1.5 at the source, not the displayed k = 2.0
+    field[40:52, 40:52] = 5.0
+    mc = McParams(n=500, seed=0)
+    est, plume = quantify(field, grid, _wind(4.0), sigma_u10=0.5, source_rc=(12, 12), mc=mc)
+    assert plume.source_hit is False  # the far blob is the reported mask
+    # So its rate is the far blob's, the same as without a source point.
+    far, _ = quantify(field, grid, _wind(4.0), sigma_u10=0.5, mc=mc)
+    assert est.mask_npx_by_k == far.mask_npx_by_k
+    assert est.q_kg_h == far.q_kg_h
+
+
 def test_sweep_that_loses_the_plume_everywhere_reports_mass_but_no_rate() -> None:
     shape = (60, 60)
     grid = _grid(shape)

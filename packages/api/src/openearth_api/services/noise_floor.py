@@ -16,9 +16,9 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-# Phase 9 (ALGO 7): the robust-σ refit + NHI exclusion shift the retrieved noise
-# Qs, so the served floor is re-frozen as v2 (v1 kept for lineage). Bump in lockstep
-# with a scripts/noise_floor.py --freeze rerun.
+# v3 (ALGO 8): re-frozen because the reference picker no longer returns tile copies of
+# one overpass (v1, v2 kept for lineage). Bump in lockstep with a
+# scripts/noise_floor.py --freeze rerun.
 _FLOOR_FILENAME = "noise_floor_v3.json"
 
 

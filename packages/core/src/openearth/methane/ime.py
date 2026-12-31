@@ -149,8 +149,12 @@ def quantify(
     ime_k = np.empty(len(mc.k_grid))
     length_k = np.empty(len(mc.k_grid))
     npix_k = np.empty(len(mc.k_grid), dtype=np.intp)
+    # A mask the peak fallback chose (source_hit False) is not at the source, so the sweep
+    # follows the same peak rule: anchoring it would let a lower k switch to whatever
+    # clears the threshold at the source, again a different object.
+    sweep_rc = None if display.source_hit is False else source_rc
     for i, k in enumerate(mc.k_grid):
-        pm = detect_plume(field, grid, k_sigma=k, min_area_px=min_area_px, source_rc=source_rc)
+        pm = detect_plume(field, grid, k_sigma=k, min_area_px=min_area_px, source_rc=sweep_rc)
         if display.source_hit and pm.source_hit is False:
             # At this k nothing is anchored at the source and the peak fallback picked a
             # blob elsewhere. That is a different object, not this plume's mask noise:

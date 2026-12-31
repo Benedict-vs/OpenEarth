@@ -207,6 +207,9 @@ jointly perturbing four terms per draw:
    mask/IME/L for each k are precomputed once (5 labelings, not 500). When the reported mask is
    anchored at the source, a k that finds nothing there contributes no draw (ALGO 8). Before, the
    selection fell back to the chip's peak blob for that k, so the band mixed two different objects.
+   The reverse holds too: when the reported mask is the peak fallback (`source_not_in_mask`), every k
+   follows the peak rule, so a lower k cannot switch to a fainter blob at the source. The rate of such
+   a run is the one it would have without a source point.
 2. **Wind** — `U10 ~ Normal(U10, σ_u10)`, truncated at ≥ 0.1 m/s.
 3. **Retrieval noise** — a bootstrap of the off-plume ΔΩ population (σ recomputed excluding the
    mask, so the plume can't inflate its own error), summed into the IME.
@@ -274,7 +277,10 @@ is a human PATCH only).
   v2 → v3: Hassi Messaoud 6.2 → 23.8, Korpezhe 10.7 → 16.4, Four Corners 44.0 → 33.1, Upper Silesia
   35.4 → 32.2, Permian 29.0 → 29.7; Galkynysh (11.8) and Basra (16.6) unchanged. So Hassi Messaoud is no
   longer a low-floor site. The ALGO 8 changes themselves move none of the 35 runs, which give no
-  source point. With five pairs per site, one pair can move a site's floor by this much.
+  source point. Four more pairs moved although both scenes are the same as in v2: three Permian ones
+  by ≤ 2.5 % and Basra 2023-04-20 from 6.1 to 4.5 t/h (62 → 9 px). The retrieval code they run through
+  did not change, so upstream Earth Engine data drift is the likely cause (as in §8, item 5); not
+  proven. With five pairs per site, one pair can move a site's floor by this much.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
