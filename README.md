@@ -121,7 +121,7 @@ credentials; mount Earth Engine credentials (personal or service-account) and se
 
 ## License
 
-The code is MIT — see [LICENSE](LICENSE).
+Except for the UNEP data below, this repository is MIT — see [LICENSE](LICENSE).
 
 ### Data from UNEP
 
@@ -131,9 +131,11 @@ Observatory (Mateo-Garcia et al. 2025, [arXiv:2511.21777](https://arxiv.org/abs/
 licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): name the source, no commercial use,
 share changed versions under the same licence.
 
-- **What:** the plumes' IDs, positions, times and rates, in the entries marked `mars_s2l` in
-  [`calibration_events.json`](scripts/data/calibration_events.json). Their rates also appear in the
-  `calibration_baseline_*.json` files next to it and in results under [`docs/`](docs).
+- **What:** the plumes' IDs, source positions, satellite images, rates and rate uncertainties, and UNEP's choice of
+  reference image for three of them, in the entries marked `mars_s2l` in
+  [`calibration_events.json`](scripts/data/calibration_events.json). The rates and uncertainties also appear in the
+  `calibration_baseline_*.json` files next to it and in results under [`docs/`](docs). Baseline v5.4 also says
+  how much of our masks lies inside UNEP's outlines.
 - **Changed:** 16 plumes were selected, and their rates converted from kg/h to t/h and rounded.
 - **Not included:** UNEP's plume outlines and its full table. The Methane Lab downloads the table when you first switch
-  on UNEP's sources, and it is under the same licence.
+  on UNEP's sources, and so does the calibration script. It is under the same licence.

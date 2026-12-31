@@ -3,7 +3,7 @@
   "curated_utc": "2026-07-06",
   "description": "Same-scene Sentinel-2 published methane rates for the multi-event calibration regression (Phase 3.5). Method is our per-event analysis choice: MBMP with a pinned plume-free reference by default (Varon et al. 2021 \u2014 MBSP saturates the LUT inversion over heterogeneous surfaces), MBSP only where no clean reference exists and the retrieval is valid. LUT-saturated or no-plume retrievals are kept as documented exclusions (see docs/methane_methods.md \u00a78). MARS-S2L rates are IMEO's per-scene quantifications; Korpezhe is Varon et al. 2021 same-scene. SRON TROPOMI weekly rates are deliberately excluded (cross-scale).",
   "third_party_license": {
-    "applies_to": "id_plume, id_source, position, time, rate and rate uncertainty of every event with source mars_s2l",
+    "applies_to": "every event with source mars_s2l: id_plume, id_source, source position, satellite image, rate and rate uncertainty; for hassi-messaoud-2020-01-19, libya-sirte-2020-01-21 and turkmenistan-south-2018-10-02 also the reference image",
     "license": "CC-BY-NC-SA-4.0",
     "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
     "creator": "UNEP International Methane Emissions Observatory (IMEO)",
