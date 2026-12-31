@@ -19,7 +19,7 @@ from openearth_api.cache import cache_key
 from openearth_api.models import Detection, Site, utcnow_iso
 from openearth_api.schemas import DetectionDetailOut, DetectionOut, DetectionPatch
 from openearth_api.services.methane_render import render_overlay_png
-from openearth_api.services.noise_floor import load_floor, resolve_floor
+from openearth_api.services.noise_floor import ReferenceMode, load_floor, resolve_floor
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -177,6 +177,13 @@ def _flags_of(result_json: str) -> list[str]:
     return [f for f in flags if f not in _RETIRED_FLAGS] if isinstance(flags, list) else []
 
 
+def _reference_mode_of(result_json: str) -> ReferenceMode:
+    """The reference the row was made with. Rows without the field predate the composite
+    or come from the ML scan, which always uses one scene."""
+    mode = json.loads(result_json).get("reference_mode")
+    return "composite" if mode == "composite" else "single"
+
+
 def _score_of(result_json: str) -> float | None:
     score = json.loads(result_json).get("score")
     return float(score) if isinstance(score, int | float) else None
@@ -260,13 +267,16 @@ def list_detections(
             session, {(r.site_id, r.scene_id) for r in rows if r.source == "ml"}
         )
         # Read-time noise-floor context for every row (physics + ML): one Site lookup.
-        floor = load_floor()
         names = _site_names(session, {r.site_id for r in rows if r.site_id is not None})
         return [
             _detection_out(
                 r,
                 agreement.get((r.site_id, r.scene_id)) if r.source == "ml" else None,
-                resolve_floor(floor, _floor_name(names, r.site_id), r.q_kg_h),
+                resolve_floor(
+                    load_floor(_reference_mode_of(r.result_json)),
+                    _floor_name(names, r.site_id),
+                    r.q_kg_h,
+                ),
             )
             for r in rows
         ]
@@ -286,7 +296,8 @@ def get_detection_detail(engine: Engine, det_id: str) -> DetectionDetailOut:
             else None
         )
         names = _site_names(session, {row.site_id} if row.site_id is not None else set())
-        floor_ctx = resolve_floor(load_floor(), _floor_name(names, row.site_id), row.q_kg_h)
+        floor = load_floor(_reference_mode_of(row.result_json))
+        floor_ctx = resolve_floor(floor, _floor_name(names, row.site_id), row.q_kg_h)
         return DetectionDetailOut(
             **_detection_out(row, agreement, floor_ctx).model_dump(),
             reference_scene_id=row.ref_scene_id,

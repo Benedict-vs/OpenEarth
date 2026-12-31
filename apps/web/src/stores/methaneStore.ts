@@ -57,7 +57,10 @@ interface MethaneState {
   selectSite(site: Site | null): void;
   setDates(start: string, end: string): void;
   setTarget(sceneId: string | null, time?: string | null): void;
-  /** Pinning a scene forces single-reference mode (the API refuses composite + a pin). */
+  /**
+   * Pinning a scene forces single-reference mode (the API refuses composite + a pin);
+   * "auto" removes the pin and goes back to the automatic reference.
+   */
   setReference(sceneId: string | "auto", time?: string | null): void;
   setParams(params: Partial<RunParams>): void;
   selectDetection(id: string | null): void;
@@ -79,11 +82,26 @@ interface MethaneState {
 
 const DEFAULT_PARAMS: RunParams = {
   method: "mbmp",
-  referenceMode: "single",
+  referenceMode: "composite",
   kSigma: 2,
   minAreaPx: 5,
   seed: 0,
 };
+
+/**
+ * Without the pinned reference. Pinning switched the mode to single, so unpinning switches
+ * it back: a scene pinned once must not leave every later run on one reference.
+ */
+function unpinned(
+  s: Pick<MethaneState, "referenceSceneId" | "params">,
+): Pick<MethaneState, "referenceSceneId" | "referenceSceneTime" | "params"> {
+  const wasPinned = s.referenceSceneId !== "auto";
+  return {
+    referenceSceneId: "auto",
+    referenceSceneTime: null,
+    params: wasPinned ? { ...s.params, referenceMode: DEFAULT_PARAMS.referenceMode } : s.params,
+  };
+}
 
 /** Seed the date range from a site's date hint (or a neutral fallback). */
 function datesFromSite(site: Site | null): { start: string; end: string } {
@@ -115,33 +133,30 @@ export const useMethaneStore = create<MethaneState>()((set) => ({
   feedFilter: EMPTY_FEED_FILTER,
 
   selectSite: (site) =>
-    set({
+    set((s) => ({
       selectedSite: site,
       dates: datesFromSite(site),
       targetSceneId: null,
       targetSceneTime: null,
-      referenceSceneId: "auto",
-      referenceSceneTime: null,
+      ...unpinned(s),
       selectedDetectionId: null,
       analysisArea: site ? defaultAnalysisArea(site) : null,
       placingArea: false,
       sourcePoint: null,
       placingSource: false,
-    }),
+    })),
   setDates: (start, end) => set({ dates: { start, end } }),
   setTarget: (sceneId, time = null) =>
     set((s) => ({
       targetSceneId: sceneId,
       targetSceneTime: sceneId ? time : null,
       // A scene cannot be its own reference — promoting the pin to target unpins it.
-      ...(sceneId != null && sceneId === s.referenceSceneId
-        ? { referenceSceneId: "auto", referenceSceneTime: null }
-        : {}),
+      ...(sceneId != null && sceneId === s.referenceSceneId ? unpinned(s) : {}),
     })),
   setReference: (sceneId, time = null) =>
     set((s) =>
       sceneId === "auto"
-        ? { referenceSceneId: "auto", referenceSceneTime: null }
+        ? unpinned(s)
         : {
             referenceSceneId: sceneId,
             referenceSceneTime: time,

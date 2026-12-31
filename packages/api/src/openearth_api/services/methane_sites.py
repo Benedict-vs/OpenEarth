@@ -18,7 +18,7 @@ from openearth.methane.retrieval import check_chip_bbox
 from openearth.methane.scenes import list_scenes
 from openearth_api.models import Detection, Site, utcnow_iso
 from openearth_api.schemas import BBoxIn, NoiseFloorOut, SceneInfoOut, SiteIn, SiteOut, SitePatch
-from openearth_api.services.noise_floor import load_floor, resolve_floor
+from openearth_api.services.noise_floor import ReferenceMode, load_floor, resolve_floor
 
 if TYPE_CHECKING:
     from datetime import date
@@ -143,9 +143,9 @@ def delete_site(site_id: int, engine: Engine) -> None:
         session.commit()
 
 
-def get_site_floor(engine: Engine, site_id: int) -> NoiseFloorOut:
+def get_site_floor(engine: Engine, site_id: int, reference_mode: ReferenceMode) -> NoiseFloorOut:
     """The noise-floor context for one site — static Lab context before a run (fix 1)."""
-    floor = load_floor()
+    floor = load_floor(reference_mode)
     with Session(engine) as session:
         site = _require_site(session, site_id)  # 404, not a global floor for a ghost site
         name = site.floor_key

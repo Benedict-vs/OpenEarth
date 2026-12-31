@@ -28,6 +28,8 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
   const refMode = result.reference_mode === "composite" ? "composite" : "single";
   const members = (result.reference_members ?? []) as ReferenceMemberView[];
   const contaminated = detail.flags.includes("possible_reference_contamination");
+  // The run already asked for the composite and had too few scenes: a retry would end the same.
+  const compositeUnavailable = detail.flags.includes("composite_reference_unavailable");
   // The stored request params say whether the user pinned the reference.
   const pinned = typeof (detail.params ?? {}).reference_scene_id === "string";
 
@@ -93,9 +95,11 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
                 at the reported plume) — a recurrent emitter may have no plume-free single
                 reference.
               </p>
-              <button className="mini" disabled={retrying || running} onClick={retryComposite}>
-                {retrying ? "Retrying…" : "Retry with composite reference"}
-              </button>
+              {compositeUnavailable ? null : (
+                <button className="mini" disabled={retrying || running} onClick={retryComposite}>
+                  {retrying ? "Retrying…" : "Retry with composite reference"}
+                </button>
+              )}
               {retryError ? <p className="error-text">{retryError}</p> : null}
             </>
           )}

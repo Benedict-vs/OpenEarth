@@ -10,11 +10,13 @@ the floor is an *upper bound on trustworthiness*, the conservative direction).
 Live EE, run manually with real auth (never in CI):
 
     OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py            # print only
-    OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py --freeze   # write v4 JSON
+    OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py --freeze   # write v5 JSON
 
-``--freeze`` writes ``packages/api/src/openearth_api/data/noise_floor_v4.json``
+``--freeze`` writes ``packages/api/src/openearth_api/data/noise_floor_v5.json``
 (packaged, served by the API without scripts/ at runtime). The floor is versioned
-and append-only: v1 is ALGO 6, v2 is ALGO 7, v3 is ALGO 8, and **v4** is ALGO 9. ALGO 8 itself does
+and append-only: v1 is ALGO 6, v2 is ALGO 7, v3 is ALGO 8, v4 is ALGO 9, and **v5** is
+ALGO 15. v1 to v4 use one reference scene, v5 the composite, on the same targets as v4; the API
+reads a detection against v4 or v5, by the reference it was made with. ALGO 8 itself does
 not move these runs (they give no source point, and it only changes source anchoring);
 v3 exists because the automatic reference picker has collapsed tile copies of one
 overpass since v2 was frozen, so many pairs now difference against another product.
@@ -22,9 +24,9 @@ ALGO 9 moves a pair only where the automatic reference was cloudy or incomplete 
 Schema:
 
     {
-      "version": 4,
+      "version": 5,
       "provenance": {git_hash, lut_version, run_utc, window, n_targets_per_site},
-      "detect_params": {k_sigma, min_area_px, mc_seed, mc_n},
+      "detect_params": {reference_mode, k_sigma, min_area_px, mc_seed, mc_n},
       "method_note": "...", "honesty_note": "...",
       "sites": {"<site name>": {n_pairs, detect_rate, q_noise_kg_h:[...], floor_kg_h}},
       "global": {floor_kg_h, n_detected}
@@ -57,8 +59,9 @@ from openearth.methane.ime import McParams
 from openearth.methane.scenes import S2Scene, list_scenes
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-# ALGO-9 re-freeze: v4 beside the untouched v1-v3 (append-only lineage).
-_FLOOR_VERSION = 4
+# The composite reference (ALGO 15): v5 beside the untouched v1-v4 (append-only lineage).
+_FLOOR_VERSION = 5
+_REFERENCE_MODE = "composite"  # explicit, so a changed default can never move a floor
 _OUT_PATH = (
     _REPO_ROOT
     / "packages"
@@ -106,6 +109,7 @@ def _run_pair(bbox: BBox, target: S2Scene) -> dict[str, object]:
     row: dict[str, object] = {
         "target_scene_id": target.scene_id,
         "reference_scene_id": None,
+        "reference_scene_ids": [],
         "no_plume": True,
         "q_kg_h": None,
         "q_sigma_kg_h": None,
@@ -117,6 +121,7 @@ def _run_pair(bbox: BBox, target: S2Scene) -> dict[str, object]:
         result = analyze(
             bbox,
             target.scene_id,
+            reference_mode=_REFERENCE_MODE,
             method="mbmp",
             k_sigma=_K_SIGMA,
             min_area_px=_MIN_AREA_PX,
@@ -126,6 +131,7 @@ def _run_pair(bbox: BBox, target: S2Scene) -> dict[str, object]:
         row["flags"] = [f"analyze_failed: {exc}"]
         return row
     row["reference_scene_id"] = result.reference.scene_id if result.reference else None
+    row["reference_scene_ids"] = [m.scene_id for m in result.reference_members]
     row["flags"] = list(result.flags)
     row["u10_ms"] = round(float(result.emission.u10_ms), 3)
     if "no_plume" in result.flags or not np.isfinite(result.emission.q_kg_h):
@@ -173,14 +179,15 @@ def run_instrument() -> dict[str, object]:
             "max_cloud_pct": _MAX_CLOUD,
         },
         "detect_params": {
+            "reference_mode": _REFERENCE_MODE,
             "k_sigma": _K_SIGMA,
             "min_area_px": _MIN_AREA_PX,
             "mc_seed": _MC.seed,
             "mc_n": _MC.n,
         },
         "method_note": (
-            "The identical `analyze` (MBMP, k·σ=2, min_area 5, seeded MC) run on "
-            "seeded-random presumed-plume-free scene pairs over a 10 km analysis area "
+            "The identical `analyze` (MBMP, composite reference, k·σ=2, min_area 5, seeded MC) "
+            "run on seeded-random presumed-plume-free scenes over a 10 km analysis area "
             "per seeded site. floor_kg_h = median of the DETECTED noise Qs."
         ),
         "honesty_note": (

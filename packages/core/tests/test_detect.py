@@ -532,6 +532,14 @@ def _install_composite_fakes(
     return counts
 
 
+def test_composite_is_the_automatic_reference(monkeypatch: pytest.MonkeyPatch) -> None:
+    members = [_member(f"2018060{d}T074619_x", d) for d in (9, 6, 4, 2)]
+    _install_composite_fakes(monkeypatch, target_delta=_truth_delta_omega(), members=members)
+    result = analyze(_BBOX, "20180619T074619_x", mc=McParams(n=50, seed=1))
+    assert result.reference_mode == "composite"
+    assert len(result.reference_members) == 4
+
+
 def test_composite_reference_medians_members(monkeypatch: pytest.MonkeyPatch) -> None:
     members = [_member(f"20180{d:02d}09T074619_x", d) for d in (6, 4, 2)] + [
         _member("20180531T074619_x", 1),
@@ -776,7 +784,7 @@ def test_automatic_reference_passes_over_cloudy_and_incomplete_scenes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _refs, fetched = _install_reference_series(monkeypatch, {"R1": "0.5", "R2": "half"})
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    result = analyze(_BBOX, _target_scene().scene_id, reference_mode="single", mc=McParams(n=50))
     assert result.reference is not None
     assert result.reference.scene_id == "R3"
     assert [s.scene_id for s in result.skipped_references] == ["R1", "R2"]
@@ -792,7 +800,7 @@ def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
 ) -> None:
     spoil = {"R1": "half", "R2": "0.9", "R3": "0.4", "R4": "0.6", "R5": "0.8"}
     _refs, fetched = _install_reference_series(monkeypatch, spoil)
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    result = analyze(_BBOX, _target_scene().scene_id, reference_mode="single", mc=McParams(n=50))
     assert result.reference is not None
     assert result.reference.scene_id == "R3"
     assert "reference_mismatch" in result.flags
@@ -806,7 +814,7 @@ def test_a_clear_reference_with_a_gap_beats_a_complete_clouded_one(
 ) -> None:
     spoil = {"R1": "0.9", "R2": "half"}
     _install_reference_series(monkeypatch, spoil, n_candidates=2)
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    result = analyze(_BBOX, _target_scene().scene_id, reference_mode="single", mc=McParams(n=50))
     assert result.reference is not None
     assert result.reference.scene_id == "R2"
     assert "incomplete_reference" in result.flags

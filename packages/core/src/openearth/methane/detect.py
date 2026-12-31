@@ -600,7 +600,7 @@ def analyze(
     target_scene_id: str,
     *,
     reference_scene_id: str | None = None,
-    reference_mode: Literal["single", "composite"] = "single",
+    reference_mode: Literal["single", "composite"] = "composite",
     method: str = "mbmp",
     k_sigma: float = 2.0,
     min_area_px: int = 5,
@@ -616,11 +616,12 @@ def analyze(
     The automatic choice looks at each candidate's pixels and passes over one that is
     cloudy here or does not cover the chip; a given scene is used as it is, but flagged.
     A target or given reference from an unsupported spacecraft is refused.
-    ``reference_mode='composite'`` (opt-in, MBMP only, ignored when an explicit
-    *reference_scene_id* is given) replaces the single reference with a per-pixel
-    median over up to ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes — a
-    robust background for recurrent emitters; too few eligible members falls back
-    to single (``flags`` gains ``'composite_reference_unavailable'``).
+    ``reference_mode='composite'`` (default; MBMP only, ignored when an explicit
+    *reference_scene_id* is given) takes the per-pixel median over up to
+    ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes as the reference: it finds more
+    known plumes than one scene does (docs/methane_methods.md §8.7). Too few eligible
+    members falls back to ``'single'``, the best-ranked usable scene (``flags`` gains
+    ``'composite_reference_unavailable'``).
     No plume above threshold is a valid result (``flags`` gains ``'no_plume'``),
     not an exception.
     """
