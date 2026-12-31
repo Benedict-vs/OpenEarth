@@ -355,8 +355,8 @@ are in this repository as calibration events (§8.2).
   the noise-floor files and existing detections predate the change. A reference whose enhancement is
   only *linked* to the source (§3) does not set the flag.
   *Since ALGO 16* it is raised only without a source point, where it means a lookalike more often than a
-  recurrent plume, and only when something is marked. At a given source it came up as often with a clean reference
-  as with a plume in it, and without a mark on nine in ten runs (§8.8).
+  recurrent plume, and only when something is marked: without a source and without a mark it came up on nine in ten
+  runs. At a given source it came up as often with a clean reference as with a plume in it (§8.8).
 - **A bad reference spoils the run (`incomplete_reference`, `reference_mismatch`, ALGO 9).** The
   picker knew a scene only by its metadata: the cloud percentage of the whole 110 km tile, and no
   word on whether the tile covers the chip. Three calibration events were pinned to such scenes
@@ -1318,8 +1318,9 @@ the version before and after are identical in 147 scenes at 10 km and 60 at 5 km
 
 - **Runs that mark nothing.** The counts above are about marks. Without a source, `possible_reference_contamination` was also raised where nothing
   was marked, because any blob in the reference counted: 167 of 188 such runs (one day) and 96 of 105 (composite) at 10 km, 340 of 365 and
-  236 of 249 at 5 km. The Lab would have called nothing "ground". It is now asked only about a mark. Older runs show it only if they were
-  made after the rule of §7 (ALGO 8), marked something and used no source.
+  236 of 249 at 5 km. The Lab would have shown "Looks like ground" although nothing was marked. It is now asked only about a mark. Older runs show it only if they were
+  made after the rule of §7 (ALGO 8), marked something and used no source. Repeated on 147 scenes at 10 km and 60 at 5 km: it is gone from
+  83 of 103 runs without a source and a mark, and unchanged on 185 of 518 with a mark. No value and no other flag moved.
 - **Strong plumes.** With a source, none of the 12 to 14 right marks over 20 t/h carries the ground warning at 10 km, and 1 of 28 at 5 km (both runs
   together). None of them was flagged because the signal passes the end of the conversion table. The strongest is 77 t/h, so what happens to much larger plumes is not known.
 - **Each ground flag alone.** None is harmful. The weakest is `surface_correlated` at a given source: with the composite at 10 km it is the only
@@ -1328,8 +1329,8 @@ the version before and after are identical in 147 scenes at 10 km and 60 at 5 km
   between the two, 22 of 104 below the lower one. The other 106 plume days have no such rates, mostly because of wind (62) or bright ground
   (43). With one day it is 42 of 84, 39 of 94 and 29 of 144.
 - **Noise floor.** With the composite and its own floor (v5) 142 of the 181 right marks lie at or below it, and only 82 of the 136 false ones.
-  So it can't separate them. Near the two best sites this is no longer so: 10 of 26 right marks at Korpezhe (floor 6.0 t/h) and 6 of 13 at Hassi
-  Messaoud (5.8 t/h).
+  So it can't separate them. At Korpezhe (floor 6.0 t/h) and Hassi Messaoud (5.8 t/h) most right marks lie above it: only 10 of 26 and 6 of 13 lie
+  at or below. The 7 false marks there are too few to compare.
 
 **Not tested:** TROPOMI screening, and whether the composite reference's own notes mean anything.
 
