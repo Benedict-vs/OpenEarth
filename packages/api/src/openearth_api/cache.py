@@ -41,7 +41,9 @@ if TYPE_CHECKING:
 # 9: the automatic reference choice looks at the pixels and passes over a scene that is
 #    clouded here or does not cover the chip; sparse_chip counts the zeros outside a swath.
 # 10: flag blind_ground (no change to masks or rates).
-ALGO_VERSION = 10
+# 11: plume-shaped test at the source: flag possible_plume, visible rate (no change to masks
+#    or rates).
+ALGO_VERSION = 11
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

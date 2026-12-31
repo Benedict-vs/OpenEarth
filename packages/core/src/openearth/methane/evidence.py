@@ -169,6 +169,18 @@ class ReferenceQuality:
         return self.coverage * (1.0 - self.changed_fraction)
 
 
+def blind_pixels(
+    target_omega: NDArray[np.float64],
+    reference_omega: NDArray[np.float64],
+    grid_ends: tuple[float, float],
+) -> NDArray[np.bool_]:
+    """Pixels where both passes clip at the same end of the LUT: their difference is 0."""
+    blind = np.zeros(target_omega.shape, dtype=bool)
+    for end in grid_ends:
+        blind |= (target_omega == end) & (reference_omega == end)
+    return blind
+
+
 def blind_fraction(
     target_omega: NDArray[np.float64],
     reference_omega: NDArray[np.float64],
@@ -193,10 +205,7 @@ def blind_fraction(
     seen = np.isfinite(target_omega) & np.isfinite(reference_omega)
     if not seen.any():
         return 1.0
-    blind = np.zeros(seen.shape, dtype=bool)
-    for end in grid_ends:
-        blind |= (target_omega == end) & (reference_omega == end)
-    return float(blind[seen].mean())
+    return float(blind_pixels(target_omega, reference_omega, grid_ends)[seen].mean())
 
 
 def reference_quality(

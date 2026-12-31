@@ -355,6 +355,20 @@ it("shows the ground change only when it was measured", () => {
   expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
 });
 
+it("calls the shape test unconfirmed and says what a plume needs to show up", () => {
+  expect(FLAG_HINTS.possible_plume).toMatch(
+    /unconfirmed.*not evidence.*No rate.*6 of 35.*3 of 64.*7 to 34 %.*1 to 13 %/,
+  );
+  const row = (result: Record<string, unknown>) =>
+    detectionNumbers({ flags: [], result } as unknown as DetectionDetail).find(
+      (r) => r.label === "Visible from (simulated)",
+    );
+  const visible = row({ visible_q50_t_h: 5.4, visible_q90_t_h: 10.6 });
+  expect(visible?.value).toBe("~5–11 t/h");
+  expect(visible?.hint).toMatch(/not a detection limit.*8 in 10/);
+  expect(row({ visible_q50_t_h: null, visible_q90_t_h: null })).toBeUndefined();
+});
+
 it("explains a bad reference and says how many the automatic choice rejected", () => {
   expect(FLAG_HINTS.incomplete_reference).toMatch(/95%/);
   expect(FLAG_HINTS.reference_mismatch).toMatch(/12%/);

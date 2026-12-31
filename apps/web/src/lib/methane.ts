@@ -251,11 +251,27 @@ export function histogramOption(histogram: MethaneHistogram | undefined): EChart
 export interface NumberRow {
   label: string;
   value: string;
+  /** Tooltip on the label, for a row that is easy to misread. */
+  hint?: string;
 }
 
 function fmt(value: unknown, digits = 2, unit = ""): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   return `${value.toFixed(digits)}${unit ? ` ${unit}` : ""}`;
+}
+
+/** What a plume at the source needs to show up in this scene: only for MBMP with a source,
+ * and shown without a plume too, since that is when the question comes up. */
+export function visibleFromRows(detail: DetectionDetail): NumberRow[] {
+  const r = (detail.result ?? {}) as Record<string, unknown>;
+  if (typeof r.visible_q50_t_h !== "number" || typeof r.visible_q90_t_h !== "number") return [];
+  return [
+    {
+      label: "Visible from (simulated)",
+      value: `~${fmt(r.visible_q50_t_h, 0)}–${fmt(r.visible_q90_t_h, 0)} t/h`,
+      hint: VISIBLE_FROM_TOOLTIP,
+    },
+  ];
 }
 
 export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
@@ -275,6 +291,7 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     ...(typeof r.source_distance_m === "number"
       ? [{ label: "Source → mask", value: fmt(r.source_distance_m, 0, "m") }]
       : []),
+    ...visibleFromRows(detail),
     // Only for MBMP with a plume: the B8A/B11 change under the mask against the reference.
     ...(typeof r.surface_change === "number"
       ? [{ label: "Ground change", value: fmt(r.surface_change * 100, 0, "%") }]
@@ -301,6 +318,10 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
     { label: "Candidates", value: fmt(r.n_candidates, 0) },
   ];
 }
+
+/** What the "Visible from (simulated)" row means, and what it does not. */
+export const VISIBLE_FROM_TOOLTIP =
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: about 8 in 10 of UNEP's strong plumes above the upper rate are found, and 3 in 10 of those below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
@@ -349,6 +370,8 @@ export const FLAG_HINTS: Record<string, string> = {
     "the ground under the mask changed brightness by more than 10 % against the reference scene, in bands methane barely affects (soot, a burn scar, water, construction). MBMP reads that as methane, so the rate can be far too high; pin a reference from after the change",
   incomplete_reference:
     "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
+  possible_plume:
+    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than most places in this scene. A reason to look closer, not evidence. No rate is given for it; a Q shown here belongs to another object. It was checked on few scenes: it came up on 6 of 35 days with a strong plume (5 t/h or more) and on 3 of 64 days without one, so the true shares may be anywhere from 7 to 34 % and from 1 to 13 %. No hint does not mean no plume",
   blind_ground:
     'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there, or there is no usable data at all. A plume over it is weakened or vanishes: "no plume" is not an answer here, and a rate can be too low',
   reference_mismatch:
