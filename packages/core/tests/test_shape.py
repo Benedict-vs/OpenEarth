@@ -84,3 +84,31 @@ def test_a_source_at_the_edge_and_missing_pixels_are_handled() -> None:
 def test_no_judgement_without_spread_or_on_a_small_chip() -> None:
     assert shape_evidence(np.zeros(_SHAPE), _SOURCE, 3.0, 0.0) is None
     assert shape_evidence(_noise()[:60, :60], (30, 30), 3.0, 0.0) is None
+
+
+@pytest.mark.parametrize("missing_rows", [66, 88, 99])
+def test_missing_ground_neither_fakes_a_plume_nor_a_low_visible_rate(missing_rows: int) -> None:
+    # Missing pixels used to count as perfectly quiet scene: noise scored above 5 and the
+    # visible rate fell to a third.
+    whole = _judge(_noise(), 3.0, 0.0, source=(160, 110))
+    field = _noise()
+    field[:missing_rows] = np.nan
+    cut = _judge(field, 3.0, 0.0, source=(160, 110))
+    assert not cut.plume_like
+    assert whole.q90_t_h is not None
+    assert cut.q90_t_h == pytest.approx(whole.q90_t_h, rel=0.15)
+
+
+def test_a_masked_flare_at_the_source_does_not_stop_the_test() -> None:
+    field = _noise() + _plume(90.0, 0.15)
+    field[106:115, 106:115] = np.nan
+    assert _judge(field, 0.0, 3.0).plume_like
+
+
+def test_no_judgement_without_data_around_the_source_or_on_half_the_chip() -> None:
+    field = _noise()
+    field[96:125, 96:125] = np.nan
+    assert shape_evidence(field, _SOURCE, 3.0, 0.0) is None
+    field = _noise()
+    field[:130] = np.nan
+    assert shape_evidence(field, (180, 110), 3.0, 0.0) is None

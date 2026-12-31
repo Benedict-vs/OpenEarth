@@ -25,6 +25,7 @@ _LENGTHS_PX = (12, 30)  # e-folding length: 240 m and 600 m
 _WIND_CONE_RAD = np.radians(68.0)  # hourly reanalysis wind is often this far off
 _SOURCE_WINDOW_PX = 3  # the same ±60 m the mask rule allows
 _EDGE_PX = 15  # templates hang over the chip's edge there
+_MIN_SEEN = 0.5  # share with data, over the chip and within 300 m of the source, to judge at all
 _CLIP = (-3.0, 4.0)  # one very bright or dark object must not decide
 
 # Rate over (template noise · U10) at which 50 % and 90 % of simulated plumes pass the test:
@@ -41,7 +42,8 @@ class ShapeEvidence:
 
     score: float  # σ above the same template over the scene
     # Rate at which half / nine in ten simulated plumes would pass here. Real plumes do
-    # worse: about 7 in 10 at the upper one. None in wind too strong for the scaling.
+    # worse: about 8 in 10 above the upper one. None in wind too strong for the scaling and,
+    # set by the caller, over blind ground.
     q50_t_h: float | None
     q90_t_h: float | None
 
@@ -82,26 +84,38 @@ def shape_evidence(
     """Test *field* (MBMP ΔΩ, north up, 20 m) at the source.
 
     *u_ms*/*v_ms* is the 10 m wind (toward east/north). ``None`` where there is nothing to
-    compare with: a field without spread (blind ground) or a very small chip.
+    compare with: a field without spread, a very small chip, too little
+    data around the source, or less than half of the chip with data.
     """
     sigma = robust_sigma(field)
     if not sigma > 0.0 or min(field.shape) < 6 * _EDGE_PX:
         return None
+    seen = np.isfinite(field)
     snr = np.clip((field - np.nanmedian(field)) / sigma, *_CLIP)
-    snr = np.where(np.isfinite(field), snr, 0.0)
+    snr = np.where(seen, snr, 0.0)
     downwind = np.arctan2(-v_ms, u_ms)  # rows grow southward
     row, col = source_rc
     at_source = (
         slice(max(0, row - _SOURCE_WINDOW_PX), row + _SOURCE_WINDOW_PX + 1),
         slice(max(0, col - _SOURCE_WINDOW_PX), col + _SOURCE_WINDOW_PX + 1),
     )
+    # Missing pixels are 0 in *snr*. Counted as scene they would shrink its spread, and with
+    # a third of the chip missing plain noise would pass.
+    inner = (slice(_EDGE_PX, -_EDGE_PX), slice(_EDGE_PX, -_EDGE_PX))
+    # The wider window at the source lets a masked flare pass.
+    around = (
+        slice(max(0, row - _EDGE_PX), row + _EDGE_PX + 1),
+        slice(max(0, col - _EDGE_PX), col + _EDGE_PX + 1),
+    )
+    if min(seen[around].mean(), seen[inner].mean()) < _MIN_SEEN:
+        return None
     score = -np.inf
     spreads = []
     for theta, kernel in _templates():
         if abs((theta - downwind + np.pi) % (2.0 * np.pi) - np.pi) > _WIND_CONE_RAD:
             continue
         response = fftconvolve(snr, kernel[::-1, ::-1], mode="same")
-        scene = response[_EDGE_PX:-_EDGE_PX, _EDGE_PX:-_EDGE_PX]
+        scene = response[inner][seen[inner]]
         centre = float(np.median(scene))
         spread = 1.4826 * float(np.median(np.abs(scene - centre)))
         if not spread > 0.0:

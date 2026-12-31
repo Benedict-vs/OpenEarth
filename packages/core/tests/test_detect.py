@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -15,7 +16,7 @@ from openearth.errors import JobError
 from openearth.geometry import BBox
 from openearth.methane import detect as detect_mod
 from openearth.methane.conversion import forward_signal, load_lut
-from openearth.methane.detect import analyze
+from openearth.methane.detect import DetectionResult, analyze
 from openearth.methane.ime import McParams, ime_kg, plume_length_m, u_eff_ms
 from openearth.methane.plume import detect_plume
 from openearth.methane.retrieval import CHIP_BANDS, RetrievalChip
@@ -794,3 +795,59 @@ def test_ground_too_bright_for_the_lut_is_flagged_blind(
     monkeypatch.setattr(detect_mod, "fetch_chip", fetch)
     result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=20))
     assert ("blind_ground" in result.flags) is flagged
+
+
+def _shape_run(
+    monkeypatch: pytest.MonkeyPatch, bright: tuple[int, int], peak: float
+) -> DetectionResult:
+    """MBMP on a 4 km chip with a faint plume at the source; *bright* columns clip."""
+    n, row, col = 200, 100, 80
+    monkeypatch.setattr(sys.modules[__name__], "_SHAPE", (n, n))
+    rng = np.random.default_rng(5)
+    rows, cols = np.indices((n, n))
+    along, across = (cols - col).astype(float), (rows - row).astype(float)
+    width = 1.5 + 0.2 * np.clip(along, 0.0, None)
+    plume = np.where(along >= 0, np.exp(-0.5 * (across / width) ** 2 - along / 25.0), 0.0)
+    target = _target_scene()
+    _install_fakes(monkeypatch, target_delta=np.zeros((n, n)))
+
+    def fetch(scene: S2Scene, _bbox: BBox, **_k: object) -> RetrievalChip:
+        r12 = 0.2 * (1.0 + rng.normal(0.0, 0.004, (n, n)))
+        r12[:, slice(*bright)] *= 1.2
+        if scene.scene_id == target.scene_id:
+            r12 = r12 * (1.0 - peak * plume)
+        return _textured_chip(scene, np.full((n, n), 0.2), r12)
+
+    monkeypatch.setattr(detect_mod, "fetch_chip", fetch)
+    grid = fetch(target, _BBOX).grid
+    source = (grid.x0 + (col + 0.5) * grid.xscale, grid.y0 - (row + 0.5) * grid.yscale)
+    return analyze(_BBOX, target.scene_id, source_lonlat=source, mc=McParams(n=20))
+
+
+def test_a_faint_plume_at_the_source_is_a_hint_without_a_mask_there(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _shape_run(monkeypatch, (0, 0), peak=0.008)
+    assert not result.plume.source_hit
+    assert "possible_plume" in result.flags
+    assert result.shape is not None
+    assert result.shape.q90_t_h is not None
+
+
+def test_blind_ground_elsewhere_changes_neither_the_hint_nor_the_visible_rate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clear = _shape_run(monkeypatch, (0, 0), peak=0.0).shape
+    blind = _shape_run(monkeypatch, (131, 200), peak=0.0)
+    assert clear is not None
+    assert clear.q90_t_h is not None
+    assert blind.shape is not None
+    assert blind.shape.q90_t_h is not None
+    assert "possible_plume" not in blind.flags
+    assert blind.shape.q90_t_h == pytest.approx(clear.q90_t_h, rel=0.25)
+
+
+def test_no_visible_rate_for_a_source_on_blind_ground(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _shape_run(monkeypatch, (90, 125), peak=0.0)
+    assert "blind_ground" in result.flags
+    assert result.shape is None or result.shape.q90_t_h is None

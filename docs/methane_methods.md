@@ -968,33 +968,47 @@ Inverting the pass ratio instead of each pass did not help either (footprint ins
 42 % → 38 %, interval −12 to +3) and brought back rates several times too high on bright ground.
 
 **What ships instead (ALGO 11, `shape.py`): a hint with a stricter cut.** At equal false hits the shape test is the
-better one: on all scenes opened by then, about 48 % of the strong plumes at 6 % false hits, where the mask rule finds
+better one: on all scenes opened by then, about 46 % of the strong plumes at 6 % false hits, where the mask rule finds
 21 to 27 % at any threshold and window. So the cut went from 4.19 to 5.0. That choice had the scenes of the table
 above in view. The only independent check is one look at 128 scenes never opened before (some lie near sites used
-earlier):
+earlier). The pass mark, written down first: on these scenes the test must find more strong plumes than the mask rule,
+and at most 15 % of the plume-free dates may be false hits. It passed, narrowly on the first point:
 
 | Score ≥ 5.0 | Mask rule | Shape test | Hint: shape test only |
 |---|---|---|---|
 | Strong plumes, 128 unopened scenes | 11 of 35 | 13 of 35 | 6 |
 | Plume-free dates, 128 unopened scenes | 2 of 64 | 3 of 64 | 3 |
-| Strong plumes, with the 186 scenes above (not independent) | 44 of 128 | 55 of 128 | 21 |
+| Strong plumes, with the 186 scenes above (not independent) | 44 of 128 | 54 of 128 | 20 |
 | Plume-free dates, with the 186 scenes above (not independent) | 9 of 157 | 10 of 157 | 5 |
+
+These are small numbers. The hint comes up on 17 % of the strong plumes (95 % interval 7 to 34 %) and 5 % of the
+plume-free dates (1 to 13 %), and even that difference could be chance (Fisher p = 0.06). 13 against 11 is no
+measurable gain over the mask rule either: the advantage at equal false hits comes from scenes in view when the
+cut was chosen. So the hint is a reason to look, not evidence, and the Lab says so.
 
 `possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
 a source and a reference pass. All of this was measured on chips of about 5 km. On the Lab's default 10 km area, for
 28 strong plumes and 28 plume-free dates with the same references, the score rises by 0.3 in the median, and the test
-passes 15 instead of 12 plumes and 5 instead of 4 plume-free dates.
+passes 14 instead of 11 plumes and 4 plume-free dates on both.
+
+All counts are from a rerun after blind pixels and pixels without data were left out of the test (see below), with
+nothing tuned. Of 626 scenes it changed the hint in three, none of them in the independent check, and no mask.
 
 **What a scene can show at all.** The test's own noise gives a limit for each scene. For 1500 synthetic plumes added to
 plume-free fields, half are seen at 3.2 · noise · U10 and nine in ten at 6.4 · noise · U10 (Lab: "Visible from (simulated)").
-In UNEP's plume scenes the medians are 5.4 and 10.6 t/h. Of the 146 strong plumes in fields that can be judged,
-35 % are above the upper rate of their scene, and 73 % of those are found; between the two rates 48 %; below,
-25 %. So real plumes do worse than synthetic ones, which would give 62 % found overall against 49 %. The synthetic
-plumes had winds of 2.7 to 3.8 m/s. For real ones the scaling holds up to 6 m/s (40 of 54 above the upper
-rate found, all rates) and fails beyond (1 of 6), so no limit is given there.
+In UNEP's plume scenes with a limit the medians are 4.4 and 8.7 t/h. That leaves out strong wind and blind ground, and
+with them 56 of 149 strong plumes. Of the other 93, 39 % are above the upper rate of their scene, and 81 % of
+those are found (29 of 36); between the two rates 54 %; below, 31 %. So real plumes do worse than synthetic
+ones, which would give 66 % found overall against 57 %. The synthetic plumes had winds of 2.7 to 3.8 m/s. For real
+ones the scaling holds up to 6 m/s (33 of 43 above the upper rate found, all rates) and fails beyond (1 of 6),
+so no limit is given there. None is given either where the
+source is on blind ground (§7). Blind pixels and pixels without data are left out of the comparison: they are exactly
+0 and would pass for very quiet ground. With less than half of the area seen, or of the 300 m around the source,
+the test gives no answer. Without blind pixels the two factors would be 3.1 and 6.0; they were left as they are,
+which is slightly cautious.
 
-Most of what is still missed is below what the difference of two scenes can show in that place. Finding more needs a
-quieter background, for example more reference scenes.
+Of the 40 strong plumes missed in scenes with a limit, 33 are below its upper rate: most of what is still missed there
+is close to or below what the difference of two scenes can show. Finding more needs a quieter background, for example more reference scenes.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

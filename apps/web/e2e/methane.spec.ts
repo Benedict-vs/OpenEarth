@@ -3,6 +3,7 @@ import { expect, openView, test } from "./fixtures";
 
 // The scenes and the plume come from e2e/server.py; the retrieval is the real one.
 const TARGET = "2024-07-20";
+const FAINT = "2024-07-06";
 const CLEAN = "2024-07-10";
 const CONTAMINATED = "2024-07-15";
 const CLOUDED = "2024-07-18";
@@ -17,15 +18,15 @@ async function openSite(app: Page): Promise<void> {
   await expect(scene(app, TARGET)).toBeVisible();
 }
 
-async function analyze(app: Page, used: string, pin = true): Promise<void> {
-  await scene(app, TARGET).click();
+async function analyze(app: Page, used: string, pin = true, faint = false): Promise<void> {
+  await scene(app, faint ? FAINT : TARGET).click();
   if (pin) await scene(app, used).getByRole("button", { name: "Pin as reference" }).click();
   await app.getByLabel("Source latitude").fill("38.5");
   await app.getByLabel("Source longitude").fill("54.2");
   await app.getByLabel("Source longitude").press("Enter");
   await app.getByRole("button", { name: "Run analysis" }).click();
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
-  await expect(app.locator(".detection-card.active")).toContainText("t/h");
+  await expect(app.locator(".detection-card.active")).toContainText(faint ? "no plume" : "t/h");
   await expect(app.getByText(new RegExp(`${used.replaceAll("-", "")}T`))).toBeVisible();
 }
 
@@ -47,6 +48,14 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await expect(app.getByText("possible_plume")).toHaveCount(0);
 });
 
+test("a plume too faint for the mask is an unconfirmed hint", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, CLEAN, true, true);
+  // Once on the card in the feed, once in the detail.
+  await expect(app.getByTitle(/unconfirmed.*not evidence/)).toHaveCount(2);
+  await expect(app.getByTitle(/not a detection limit/)).toHaveText("Visible from (simulated)");
+});
+
 test("a reference with its own plume at the source raises the warning", async ({ app }) => {
   await openSite(app);
   await analyze(app, CONTAMINATED);
@@ -63,7 +72,9 @@ test("the automatic choice passes over a clouded reference", async ({ app }) => 
 test("a pinned clouded reference is used but raises the warning", async ({ app }) => {
   await openSite(app);
   await analyze(app, CLOUDED);
-  await expect(app.getByTitle(/looks different in the reference and the target/)).toBeVisible();
+  await expect(
+    app.getByTitle(/looks different in the reference and the target/).first(),
+  ).toBeVisible();
   await expect(app.getByText("References rejected")).toHaveCount(0);
 });
 
