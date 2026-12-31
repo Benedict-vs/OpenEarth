@@ -18,7 +18,7 @@ from PIL import Image
 
 from openearth_api.db import _MIGRATIONS, create_db_engine, migrate
 from openearth_api.deps import ensure_ee
-from openearth_api.services import timelapse as svc
+from openearth_api.services import timelapse_render as svc
 
 if TYPE_CHECKING:
     from pathlib import Path

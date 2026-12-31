@@ -42,7 +42,7 @@ from openearth_api.routers import (
     workspaces,
 )
 from openearth_api.services.methane_sites import seed_sites
-from openearth_api.services.timelapse import sweep_orphaned_renders
+from openearth_api.services.timelapse_gallery import sweep_orphaned_renders
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
