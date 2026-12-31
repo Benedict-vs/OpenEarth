@@ -244,7 +244,7 @@ function DetectionCard({
         {detection.flags
           .filter((f) => f !== "no_plume")
           .map((f) => (
-            <span key={f} className="flag-tag" title="QC flag">
+            <span key={f} className="flag-tag" title={FLAG_HINTS[f] ?? "QC flag"}>
               {f}
             </span>
           ))}

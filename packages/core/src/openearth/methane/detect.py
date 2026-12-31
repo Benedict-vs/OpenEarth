@@ -12,7 +12,7 @@ import math
 import threading
 import warnings
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
@@ -35,6 +35,7 @@ from openearth.methane.evidence import (
     ReferenceQuality,
     b12_dimming_ok,
     blind_fraction,
+    blind_pixels,
     chip_flags,
     reference_quality,
     surface_change,
@@ -544,18 +545,24 @@ def analyze(
         ):
             flags.append("possible_reference_contamination")
 
+    shape: ShapeEvidence | None = None
     if mask_d_omega_r is not None:
         mask_ends = (float(mask_lut.delta_omega[0]), float(mask_lut.delta_omega[-1]))
         blind_share = blind_fraction(mask_d_omega_t, mask_d_omega_r, mask_ends, source_rc)
         if blind_share > BLIND_FRACTION_MAX:
             flags.append("blind_ground")
-
-    shape: ShapeEvidence | None = None
-    if mask_d_omega_r is not None and source_rc is not None:
-        shape = shape_evidence(mask_delta_omega, source_rc, wind.u_ms, wind.v_ms)
-        # Worth a second look only where the mask rule has nothing at the source.
-        if shape is not None and shape.plume_like and not plume.source_hit:
-            flags.append("possible_plume")
+        if source_rc is not None:
+            # Blind ground is exactly 0. Left in, it would pass for very quiet scene: noise
+            # next to it would look like a plume, and the visible rate would be too low.
+            clipped = blind_pixels(mask_d_omega_t, mask_d_omega_r, mask_ends)
+            judged = np.where(clipped, np.nan, mask_delta_omega)
+            shape = shape_evidence(judged, source_rc, wind.u_ms, wind.v_ms)
+            if shape is not None and blind_share > BLIND_FRACTION_MAX:
+                # A plume at the source is partly hidden, so no rate can be promised.
+                shape = replace(shape, q50_t_h=None, q90_t_h=None)
+            # Worth a second look only where the mask rule has nothing at the source.
+            if shape is not None and shape.plume_like and not plume.source_hit:
+                flags.append("possible_plume")
 
     if plume.n_pixels == 0:
         flags.append("no_plume")
