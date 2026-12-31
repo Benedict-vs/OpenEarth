@@ -12,12 +12,15 @@ statistic or a flag; none gates the pipeline this phase (flag-only).
   * ``surface_change`` — methane leaves B8A untouched and B11 nearly so; a mask over
     which they changed brightness between reference and target sits on changed ground
     (soot, a burn scar, water, new construction), which MBMP then reads as methane.
+  * ``reference_quality`` — whether a reference pass shows the same scene as the target:
+    does it cover it, and is neither clouded, shadowed or snowed over where the other is not.
   * ``chip_flags`` — per-chip validity: too few finite pixels, or a bright-blue
     cloud/haze proxy.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -35,6 +38,22 @@ SURFACE_CORRELATION_CUT = 0.5
 SURFACE_CHANGE_CUT = 0.10
 # Below this finite-pixel fraction a chip is too sparse to trust.
 SPARSE_FINITE_FRACTION = 0.7
+# A usable reference holds data for at least this fraction of the target's pixels …
+REFERENCE_COVERAGE_MIN = 0.95
+# … and at most this fraction of them looks different. Set on 39 hand-labelled scene pairs
+# and checked on 90 others (methods §7).
+REFERENCE_CHANGED_MAX = 0.12
+# A pixel looks different when B11 changed by about ±30 % relative to the scene (cloud,
+# shadow, flood). The absolute step keeps snow and open water out: they are so dark in
+# B11 that noise alone passes the relative one.
+_CHANGED_B11_LOG = 0.30
+_CHANGED_B11_ABS = 0.05
+# … or when B2 changed by this much, scene-wide shift included: a chip that is all cloud
+# or snow has no clear part left to compare with.
+_CHANGED_B2_ABS = 0.10
+# Half-width of the window around a given source that must pass on its own (1 km at 20 m):
+# one cloud over the source ruins a run whose chip is otherwise clear.
+_REFERENCE_SOURCE_PX = 50
 # Mean B2 (blue) TOA reflectance above this is a cloud/haze proxy.
 CLOUDY_B2_MEAN = 0.25
 
@@ -123,11 +142,85 @@ def surface_change(
     return largest
 
 
+@dataclass(frozen=True)
+class ReferenceQuality:
+    """How well a reference pass matches the target scene (see :func:`reference_quality`)."""
+
+    coverage: float  # fraction of the target's pixels the reference has data for
+    changed_fraction: float  # fraction of the shared pixels that look different
+
+    @property
+    def complete(self) -> bool:
+        return self.coverage >= REFERENCE_COVERAGE_MIN
+
+    @property
+    def matches(self) -> bool:
+        return self.changed_fraction <= REFERENCE_CHANGED_MAX
+
+    @property
+    def usable(self) -> bool:
+        return self.complete and self.matches
+
+
+def reference_quality(
+    target_bands: Mapping[str, NDArray[Any]],
+    reference_bands: Mapping[str, NDArray[Any]],
+    source_rc: tuple[int, int] | None = None,
+) -> ReferenceQuality:
+    """Compare a reference pass with the target, pixel by pixel, in B11 and B2.
+
+    Methane barely moves either band. The median B11 change over the chip is removed
+    first, so a different sun angle cancels. With a *source_rc* the window around it is
+    judged as well and the worse of the two values counts.
+
+    Symmetric by construction: a cloud in the *target* fails every candidate alike, and
+    the caller then keeps the least bad one.
+    """
+    target = np.asarray(target_bands["B11"], dtype=np.float64)
+    reference = np.asarray(reference_bands["B11"], dtype=np.float64)
+    blue_change = np.asarray(reference_bands["B2"], dtype=np.float64) - np.asarray(
+        target_bands["B2"], dtype=np.float64
+    )
+    in_target = np.isfinite(target) & (target > 0)
+    # Outside its swath or tile a scene reads 0, not NaN.
+    shared = in_target & np.isfinite(reference) & (reference > 0)
+    if not shared.any():
+        return ReferenceQuality(coverage=0.0, changed_fraction=1.0)
+
+    ratio = np.ones(target.shape)
+    ratio[shared] = reference[shared] / target[shared]
+    scene_ratio = float(np.median(ratio[shared]))
+    changed_b11 = (np.abs(np.log(ratio / scene_ratio)) > _CHANGED_B11_LOG) & (
+        np.abs(reference - target * scene_ratio) > _CHANGED_B11_ABS
+    )
+    changed = shared & (changed_b11 | (np.abs(blue_change) > _CHANGED_B2_ABS))
+
+    windows: list[tuple[slice, slice]] = [(slice(None), slice(None))]
+    if source_rc is not None:
+        row, col = source_rc
+        windows.append(
+            (
+                slice(max(row - _REFERENCE_SOURCE_PX, 0), row + _REFERENCE_SOURCE_PX + 1),
+                slice(max(col - _REFERENCE_SOURCE_PX, 0), col + _REFERENCE_SOURCE_PX + 1),
+            )
+        )
+    coverage, changed_fraction = 1.0, 0.0
+    for window in windows:
+        n_target, n_shared = int(in_target[window].sum()), int(shared[window].sum())
+        if n_target == 0:
+            continue  # the target has no data here either: nothing to hold against it
+        coverage = min(coverage, n_shared / n_target)
+        if n_shared > 0:
+            changed_fraction = max(changed_fraction, float(changed[window].sum()) / n_shared)
+    return ReferenceQuality(coverage=coverage, changed_fraction=changed_fraction)
+
+
 def chip_flags(bands: Mapping[str, NDArray[Any]]) -> list[str]:
     """Per-chip validity flags: ``sparse_chip`` and/or ``cloudy_chip`` (or none)."""
     flags: list[str] = []
     b12 = np.asarray(bands["B12"], dtype=np.float64)
-    if b12.size and float(np.isfinite(b12).mean()) < SPARSE_FINITE_FRACTION:
+    # Outside its swath or tile a scene reads 0, not NaN.
+    if b12.size and float((np.isfinite(b12) & (b12 > 0)).mean()) < SPARSE_FINITE_FRACTION:
         flags.append("sparse_chip")
     b2 = np.asarray(bands["B2"], dtype=np.float64)
     finite_b2 = b2[np.isfinite(b2)]

@@ -17,6 +17,7 @@ from openearth.methane.scenes import (
     list_scenes,
     pick_reference,
     pick_reference_set,
+    rank_references,
 )
 
 
@@ -294,3 +295,13 @@ def test_supported_spacecraft_match_the_committed_tables() -> None:
 
     assert set(load_lut().m) == set(load_mask_lut().m) == set(SOLAR_IRRADIANCE)
     assert set(SOLAR_IRRADIANCE) == SUPPORTED_SPACECRAFT
+
+
+def test_rank_references_orders_all_eligible_scenes_best_first() -> None:
+    target = _scene("T", 30)
+    near_other_orbit = _scene("A", 28, orbit=99)
+    same_orbit = _scene("B", 15)
+    too_cloudy = _scene("C", 29, cloud=80.0)
+    ranked = rank_references(target, [near_other_orbit, same_orbit, too_cloudy, target])
+    assert [s.scene_id for s in ranked] == ["B", "A"]
+    assert pick_reference(target, [near_other_orbit, same_orbit]) == ranked[0]

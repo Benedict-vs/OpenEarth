@@ -324,6 +324,7 @@ def _xch4_max(result: DetectionResult) -> float | None:
 
 def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str, Any]:
     em = result.emission
+    quality = result.reference_quality
     return _clean(
         {
             "method": result.method,
@@ -369,6 +370,17 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             # NHI flare-hot pixel counts (Phase 9); ride result_json, no migration.
             "n_hot_target": result.n_hot_target,
             "n_hot_reference": result.n_hot_reference,
+            # Pixel check of the reference (ALGO 9) and the better-ranked ones it rejected.
+            "reference_coverage": quality.coverage if quality else None,
+            "reference_changed_fraction": quality.changed_fraction if quality else None,
+            "skipped_references": [
+                {
+                    "scene_id": s.scene_id,
+                    "coverage": s.coverage,
+                    "changed_fraction": s.changed_fraction,
+                }
+                for s in result.skipped_references
+            ],
             "reference_scene_ids": [m.scene_id for m in result.reference_members],
             "reference_members": [
                 {

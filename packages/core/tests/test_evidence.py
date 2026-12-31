@@ -10,6 +10,7 @@ from openearth.methane.evidence import (
     SURFACE_CORRELATION_CUT,
     b12_dimming_ok,
     chip_flags,
+    reference_quality,
     surface_change,
     surface_correlation,
 )
@@ -117,3 +118,76 @@ def test_surface_change_without_comparable_pixels_is_zero() -> None:
     mask[15:25, 15:25] = True
     masked = {name: np.where(mask, np.nan, band) for name, band in reference.items()}
     assert surface_change(mask, masked, reference) == 0.0
+
+
+# ── reference_quality ──
+
+
+def _scene_pair(shape: tuple[int, int] = (200, 200)) -> tuple[dict[str, np.ndarray], ...]:
+    """Target and reference of the same desert: textured ground, slightly different sun."""
+    texture = np.random.default_rng(5).normal(1.0, 0.05, shape)
+    target = {"B2": 0.18 * texture, "B11": 0.40 * texture}
+    return target, {name: band * 1.05 for name, band in target.items()}
+
+
+def test_reference_quality_accepts_the_same_ground_under_another_sun() -> None:
+    target, reference = _scene_pair()
+    quality = reference_quality(target, reference)
+    assert quality.usable
+    assert quality.coverage == 1.0
+    assert quality.changed_fraction == 0.0
+
+
+@pytest.mark.parametrize("missing", [0.0, np.nan], ids=["zeros", "nan"])
+def test_reference_quality_sees_a_tile_edge(missing: float) -> None:
+    target, reference = _scene_pair()
+    for band in reference.values():
+        band[:, 26:] = missing  # the libya-sirte case: 13 % of the chip has data
+    quality = reference_quality(target, reference)
+    assert quality.coverage == pytest.approx(0.13)
+    assert not quality.complete
+    assert quality.matches  # what is there looks the same
+
+
+def test_reference_quality_sees_cloud_shadow_and_full_cloud() -> None:
+    target, reference = _scene_pair()
+    shadow = {name: band.copy() for name, band in reference.items()}
+    for band in shadow.values():
+        band[:, :60] *= 0.6
+    assert reference_quality(target, shadow).changed_fraction == pytest.approx(0.30, abs=0.02)
+
+    # All cloud: every pixel shifts alike, so only the absolute blue step can see it.
+    overcast = {"B2": np.full((200, 200), 0.45), "B11": reference["B11"] * 1.1}
+    quality = reference_quality(target, overcast)
+    assert quality.changed_fraction == 1.0
+    assert not quality.usable
+
+
+def test_reference_quality_ignores_noise_on_dark_snow_and_water() -> None:
+    rng = np.random.default_rng(7)
+    shape = (100, 100)
+    target = {"B2": np.full(shape, 0.12), "B11": rng.uniform(0.005, 0.03, shape)}
+    reference = {"B2": np.full(shape, 0.13), "B11": rng.uniform(0.005, 0.03, shape)}
+    assert reference_quality(target, reference).usable
+
+
+def test_reference_quality_judges_the_source_window_on_its_own() -> None:
+    target, reference = _scene_pair((400, 400))
+    reference["B2"][:60, :60] += 0.3  # one cloud, 2 % of the chip
+    assert reference_quality(target, reference).usable
+    assert not reference_quality(target, reference, source_rc=(20, 20)).usable
+    assert reference_quality(target, reference, source_rc=(300, 300)).usable
+
+
+def test_reference_quality_without_shared_pixels() -> None:
+    target, reference = _scene_pair()
+    empty = {name: np.zeros_like(band) for name, band in reference.items()}
+    quality = reference_quality(target, empty)
+    assert quality.coverage == 0.0
+    assert not quality.usable
+
+
+def test_chip_flags_counts_zeros_outside_the_swath_as_missing() -> None:
+    b12 = np.full((10, 10), 0.3)
+    b12[:, 5:] = 0.0
+    assert "sparse_chip" in chip_flags({"B12": b12, "B2": np.full((10, 10), 0.1)})
