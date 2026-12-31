@@ -490,25 +490,24 @@ def _reference_contaminated(
     k_sigma: float,
     min_area_px: int,
 ) -> bool:
-    """Whether the reference's own signal marks the spot, for a run without a source point.
+    """Whether the reference's own signal marks the plume too, for a run without a source point.
 
     Run the same detector on the reference's OWN mask-LUT ΔΩ. If it marks the reported plume's
     peak too, both days show something there. On UNEP's images that is a sign of ground, not of
     a second plume (methods §8.8), and at a given source it says nothing, so it is not asked
-    there. Blobs elsewhere do not count: nearly every real chip has one. With no plume at all
-    there is no location to test, so any enhancement counts. Zero extra EE round-trips.
+    there. Blobs elsewhere do not count: nearly every real chip has one. So without a plume
+    there is no spot to ask about. Zero extra EE round-trips.
     """
-    anchor_rc: tuple[int, int] | None = None
-    if plume.n_pixels > 0:
-        in_plume = np.where(plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf)
-        row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
-        anchor_rc = (int(row), int(col))
+    if plume.n_pixels == 0:
+        return False
+    in_plume = np.where(plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf)
+    row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
     ref_self = detect_plume(
         reference.mask_d_omega,
         grid,
         k_sigma=k_sigma,
         min_area_px=min_area_px,
-        source_rc=anchor_rc,
+        source_rc=(int(row), int(col)),
     )
     # Direct hits only: the firing rates documented for this flag were measured without links.
     return ref_self.n_pixels > 0 and ref_self.source_hit is not False and not ref_self.source_linked

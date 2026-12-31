@@ -59,7 +59,7 @@ export function AnalysisAreaControls() {
       </p>
 
       <div className="analysis-area-head source-head">
-        <span title="Optional known emitter location. The plume must touch it (±60 m); otherwise the result is flagged source_not_in_mask instead of silently reporting the strongest blob elsewhere.">
+        <span title="Optional known emitter location. The plume must touch it (±60 m); otherwise the result carries the warning “Not at your source” instead of silently reporting the strongest blob elsewhere.">
           Source point <span className="muted">(optional)</span>
         </span>
         <button

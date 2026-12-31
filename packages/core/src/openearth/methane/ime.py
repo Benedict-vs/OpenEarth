@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 def ime_kg(delta_omega: NDArray[np.float64], mask: NDArray[np.bool_], grid: GridSpec) -> float:
     """Integrated methane mass over *mask* (kg): Σ ΔΩ · A_pix · M_CH4.
 
-    NaN pixels inside the mask contribute 0 (count them separately as a QC flag).
+    NaN pixels inside the mask contribute 0.
     """
     a_pix = pixel_area_m2(grid)
     masked = np.where(mask, delta_omega, 0.0)

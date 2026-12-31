@@ -149,20 +149,18 @@ def _physics_agreements(session: Session, marks: Sequence[_MlMark]) -> list[str]
             Detection.scene_id.in_({m.scene_id for m in marks}),  # type: ignore[attr-defined]
         )
     ).all()
-    runs: dict[tuple[int | None, str], list[Detection]] = {}
+    outlines: dict[tuple[int | None, str], list[dict[str, Any]]] = {}
     for r in rows:
-        runs.setdefault((r.site_id, r.scene_id), []).append(r)
-    return [_agreement_of(m, runs.get((m.site_id, m.scene_id), [])) for m in marks]
+        found = outlines.setdefault((r.site_id, r.scene_id), [])
+        if r.mask_geojson and _physics_has_nonempty_plume(r.result_json):
+            found.append(json.loads(r.mask_geojson))
+    return [_agreement_of(m, outlines.get((m.site_id, m.scene_id))) for m in marks]
 
 
-def _agreement_of(mark: _MlMark, runs: Sequence[Detection]) -> str:
-    if not runs:
+def _agreement_of(mark: _MlMark, outlines: Sequence[dict[str, Any]] | None) -> str:
+    """*outlines*: what the physics runs of that scene marked, None without a run."""
+    if outlines is None:
         return "physics_not_run"
-    outlines = [
-        json.loads(r.mask_geojson)
-        for r in runs
-        if r.mask_geojson and _physics_has_nonempty_plume(r.result_json)
-    ]
     if not outlines:
         return "physics_no_plume"
     own = json.loads(mark.mask_geojson) if mark.mask_geojson else None
@@ -197,22 +195,33 @@ _RETIRED_FLAGS = frozenset(
         "unstable_mask",
     }
 )
-# Says something only in a run that was not given a source inside its area.
 _CONTAMINATION_FLAG = "possible_reference_contamination"
 
 
-def _stored_flags(result_json: str) -> list[str]:
-    flags = json.loads(result_json).get("flags", [])
+def _stored_flags(result: dict[str, Any]) -> list[str]:
+    flags = result.get("flags", [])
     return flags if isinstance(flags, list) else []
 
 
-def _flags_of(row: Detection) -> list[str]:
-    stored = _stored_flags(row.result_json)
+def _contamination_is_about_the_mark(row: Detection, result: dict[str, Any]) -> bool:
+    """Whether the stored contamination flag says that the marked spot stands out on both days.
+
+    Since ALGO 16 it is raised only then. Before, it was also raised at a given source, where
+    it says nothing, and without any mark. Before ALGO 8, whose results are the first with
+    ``surface_change``, a blob anywhere in the reference was enough.
+    """
+    flags = _stored_flags(result)
     given_source = json.loads(row.params_json).get("source_lonlat") is not None
-    retired = _RETIRED_FLAGS
-    if given_source and "source_outside_chip" not in stored:
-        retired = retired | {_CONTAMINATION_FLAG}
-    return [f for f in stored if f not in retired]
+    source_used = given_source and "source_outside_chip" not in flags
+    return not source_used and "no_plume" not in flags and "surface_change" in result
+
+
+def _flags_of(row: Detection) -> list[str]:
+    result = json.loads(row.result_json)
+    hidden = _RETIRED_FLAGS
+    if not _contamination_is_about_the_mark(row, result):
+        hidden = hidden | {_CONTAMINATION_FLAG}
+    return [f for f in _stored_flags(result) if f not in hidden]
 
 
 def _score_of(result_json: str) -> float | None:
@@ -286,9 +295,9 @@ def get_detection_detail(engine: Engine, det_id: str) -> DetectionDetailOut:
         row = require_detection(session, det_id)
         result = json.loads(row.result_json)
         if "flags" in result:
-            result["flags"] = _flags_of(row)  # same list as the row's own `flags`
             # Rows from before ALGO 16 hold these two facts only as flags.
-            stored = _stored_flags(row.result_json)
+            stored = _stored_flags(result)
+            result["flags"] = _flags_of(row)  # same list as the row's own `flags`
             result.setdefault("reference_other_orbit", "different_orbit_reference" in stored)
             result.setdefault("reference_other_tile", "cross_tile_reference" in stored)
         agreement = _agreements_by_id(session, [row]).get(row.id)

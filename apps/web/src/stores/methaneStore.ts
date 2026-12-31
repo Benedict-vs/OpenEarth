@@ -50,8 +50,8 @@ interface MethaneState {
   /** ΔXCH4 detection overlay visibility + opacity (bare-eye RGB comparison). */
   overlayVisible: boolean;
   overlayOpacity: number;
-  /** Detection-feed filter by QC flag / method. Kept across site switches on purpose:
-   * "hide source_not_in_mask" is an audit stance, not a per-site choice. */
+  /** Detection-feed filter by warning / method. Kept across site switches on purpose:
+   * hiding “Not at your source” is an audit stance, not a per-site choice. */
   feedFilter: FeedFilter;
 
   selectSite(site: Site | null): void;

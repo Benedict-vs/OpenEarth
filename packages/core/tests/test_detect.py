@@ -314,21 +314,6 @@ def test_mask_stability_diagnostic_populated(monkeypatch: pytest.MonkeyPatch) ->
     assert all(isinstance(v, int) for v in by_k.values())
 
 
-def test_reference_contamination_flagged_only_when_reference_has_plume(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A reference scene that itself shows an enhancement near the source is flagged
-    (fix 2-flag); a clean reference is not."""
-    blob = _truth_delta_omega()  # same Gaussian centred at (30, 30)
-    _install_fakes(monkeypatch, target_delta=_truth_delta_omega(), ref_delta=blob)
-    contaminated = analyze(_BBOX, "20180619T074619_x", method="mbmp", mc=McParams(n=50, seed=1))
-    assert "possible_reference_contamination" in contaminated.flags
-
-    _install_fakes(monkeypatch, target_delta=_truth_delta_omega(), ref_delta=np.zeros(_SHAPE))
-    clean = analyze(_BBOX, "20180619T074619_x", method="mbmp", mc=McParams(n=50, seed=1))
-    assert "possible_reference_contamination" not in clean.flags
-
-
 def _blob_at(row: int, col: int, amplitude: float = 0.4) -> np.ndarray:
     # Noise keeps the MAD-based σ finite: on a noiseless field a small blob gives
     # σ ≈ 0, nothing is detected, and a "not flagged" assertion passes vacuously.
@@ -358,6 +343,72 @@ def test_reference_contamination_needs_enhancement_at_the_plume(
     assert result.plume.n_pixels > 0
     # At a given source it came up as often without a plume on the reference day (methods §8.8).
     assert ("possible_reference_contamination" in result.flags) is (expected and not with_source)
+
+
+@pytest.mark.parametrize("source_rc", [None, (30, 30)])
+def test_a_blob_in_the_reference_alone_is_not_a_mark_that_looks_like_ground(
+    monkeypatch: pytest.MonkeyPatch, source_rc: tuple[int, int] | None
+) -> None:
+    """Nine in ten real runs without a source and without a mark carried the flag: there is
+    no spot that could stand out on both days (methods §8.8)."""
+    empty = _blob_at(30, 30, amplitude=0.0)
+    _install_fakes(monkeypatch, target_delta=empty, ref_delta=_blob_at(8, 50))
+    result = analyze(
+        _BBOX,
+        "20180619T074619_x",
+        reference_mode="single",
+        source_lonlat=_lonlat_of(*source_rc) if source_rc else None,
+        mc=McParams(n=50, seed=1),
+    )
+    assert result.flags == ["no_plume"]
+
+
+@pytest.mark.parametrize(("darker", "flagged"), [(1.0, False), (0.5, True)])
+def test_a_signal_beyond_the_conversion_table_is_flagged(
+    monkeypatch: pytest.MonkeyPatch, darker: float, flagged: bool
+) -> None:
+    """*darker*: B12 under the mark, against a plume of 3 mol/m². Halved, no methane does that."""
+    plume = _blob_at(30, 30, amplitude=3.0)
+    _install_fakes(monkeypatch, target_delta=plume)
+    chip = _chip_from_delta_omega(_target_scene(), plume)
+    chip.bands["B12"][plume > 1.0] *= darker
+    fetch = detect_mod.fetch_chip
+    monkeypatch.setattr(
+        detect_mod,
+        "fetch_chip",
+        lambda scene, bbox: chip if scene.scene_id == chip.scene.scene_id else fetch(scene, bbox),
+    )
+    result = analyze(_BBOX, "20180619T074619_x", mc=McParams(n=50, seed=1))
+    assert result.plume.n_pixels > 0
+    assert ("lut_hi_clipped_mask" in result.flags) is flagged
+
+
+def test_flare_distance_is_the_one_of_the_nearer_flare(monkeypatch: pytest.MonkeyPatch) -> None:
+    rng = np.random.default_rng(0)
+    base11 = rng.uniform(0.18, 0.24, _SHAPE).astype(np.float32)
+    base12 = (base11 * (1.0 + rng.normal(0.0, 0.008, _SHAPE))).astype(np.float32)
+    # Columns of the flare's right edge: 13 in one image, 33 in the other; the source is at 45.
+    flares = {13: (10, 14, 10, 14), 33: (10, 14, 30, 34)}
+    target, reference = _target_scene(), _reference_scene()
+    for on_target, on_reference in ((13, 33), (33, 13)):
+        _install_fakes(monkeypatch, target_delta=np.zeros(_SHAPE))
+        chips = {
+            target.scene_id: _textured_chip(target, base11, base12, flare_rc=flares[on_target]),
+            reference.scene_id: _textured_chip(
+                reference, base11, base12, flare_rc=flares[on_reference]
+            ),
+        }
+        monkeypatch.setattr(
+            detect_mod, "fetch_chip", lambda scene, _bbox, _c=chips, **_k: _c[scene.scene_id]
+        )
+        result = analyze(
+            _BBOX,
+            target.scene_id,
+            source_lonlat=_lonlat_of(12, 45),
+            reference_mode="single",
+            mc=McParams(n=50, seed=0),
+        )
+        assert result.flare_distance_m == pytest.approx((45 - 33) * 20, rel=0.05)
 
 
 def test_reference_from_another_tile_or_orbit_is_no_warning(

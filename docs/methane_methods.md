@@ -355,7 +355,8 @@ are in this repository as calibration events (§8.2).
   the noise-floor files and existing detections predate the change. A reference whose enhancement is
   only *linked* to the source (§3) does not set the flag.
   *Since ALGO 16* it is raised only without a source point, where it means a lookalike more often than a
-  recurrent plume. At a given source it came up as often with a clean reference as with a plume in it (§8.8).
+  recurrent plume, and only when something is marked. At a given source it came up as often with a clean reference
+  as with a plume in it, and without a mark on nine in ten runs (§8.8).
 - **A bad reference spoils the run (`incomplete_reference`, `reference_mismatch`, ALGO 9).** The
   picker knew a scene only by its metadata: the cloud percentage of the whole 110 km tile, and no
   word on whether the tile covers the chip. Three calibration events were pinned to such scenes
@@ -1250,7 +1251,7 @@ outline (548). Each flag is counted only where it can appear. The comparisons we
 | Flag up to ALGO 13 | False marks flagged | Right marks flagged | Now |
 |---|---|---|---|
 | `source_not_in_mask` | marks over 1 km off: 0 of 137 touch UNEP's plume | | "Not at your source" |
-| `reference_mismatch`, `incomplete_reference` | 15 of 17 bad days, 0 good ones (§7); 3.6 × the noise | | "Comparison day unusable" |
+| `reference_mismatch`, `incomplete_reference` | 15 of 17 bad days, 0 good ones (§7); 3.6 × the noise | | "Comparison image unusable" |
 | `blind_ground` | strong plumes found: 10 of 40 with it, 101 of 262 without | | did not repeat on fresh images (below): a note |
 | `surface_change`, no source | 253 of 548 | 7 of 106 | "Looks like ground, not gas" |
 | `surface_correlated`, no source | 116 of 548 | 3 of 106 | same |
@@ -1265,7 +1266,7 @@ outline (548). Each flag is counted only where it can appear. The comparisons we
 | `cloudy_chip` | 235 of 253 flagged images are clear (bright desert) | | gone |
 | `different_orbit_reference`, `cross_tile_reference` | noise × 1.02 (163 pairs) and × 1.06 (8 pairs) | | a line in the details |
 | `nan_in_mask` | cannot fire: NaN never passes the threshold | | gone |
-| `net_negative_ime` (ML) | 5 of 89 on plume-free days | 0 of 57 | "ML footprint is negative" |
+| `net_negative_ime` (ML) | 5 of 89 off UNEP's outline (3 of 45 on plume-free days) | 0 of 57 | "ML footprint is negative" |
 | ML "physics agrees" | 77 of 89 | 51 of 57 | compares the places: 10 of 89 against 22 of 57 |
 
 `sparse_chip`, the wind and composite fallbacks and `source_outside_chip` are facts about a run and are shown as notes. Flags of
@@ -1275,8 +1276,8 @@ older runs stay in the database and are hidden when they are read.
 warning, a warning for a flare within 300 m of the source, and the comparison of places for ML. They were checked again on the 1,471 scenes of
 §8.7 (428 plumes of 2 t/h or more, 1,043 plume-free days, none used before), at 10 and 5 km, with one reference day and with the
 composite. Definitions, pass marks and what follows from them were written down first, with checksums. Two additions were made before any
-result was seen: a flare counts only on the target day (the old scenes never supported the reference day), and the composite, with the same
-marks. *Found* here means a mask at the source that also touches UNEP's outline, the stricter count of §8.7: 181 instead of 192 of the 428 plumes
+result about a warning was seen: a flare counts only on the target day (the old scenes never supported the reference day), and the composite,
+with the same marks. By then the hits of §8.7 were known. *Found* here means a mask at the source that also touches UNEP's outline, the stricter count of §8.7: 181 instead of 192 of the 428 plumes
 with the composite at 10 km, 132 instead of 143 with one day. The masks of both runs are identical in all 1,471 scenes. The 8 plume-free days
 on which UNEP does list a plume (§8.7) are still counted as plume-free here, as the rules were written before that was known.
 
@@ -1299,7 +1300,7 @@ on which UNEP does list a plume (§8.7) are still counted as plume-free here, as
 - **Flare:** no warning. Seven days are too few to say much (20 were asked for), but nothing points to missed plumes. It stays a note.
 - **`blind_ground`** had no pass mark here, because it seemed settled. Its old result did not repeat: plumes were found on 12 of 43 days with it
   and 120 of 385 without (10 km, one day), 21 of 43 and 160 of 385 with the composite. So it is a note too. This was decided after looking.
-- **Comparison day unusable:** few cases, same direction. One plume found on 10 such days against 131 of 418 (10 km, one day); with the composite, whose
+- **Comparison image unusable:** few cases, same direction. One plume found on 10 such days against 131 of 418 (10 km, one day); with the composite, whose
   days are not checked one by one, 5 of 13 against 176 of 415. It rests on the check by eye in §7.
 - **Not at your source:** of the marks more than 1 km off, 0 of 228 and 0 of 201 touch UNEP's plume (10 km, one day and composite), 1 of 157 and 0 of 149 at
   5 km. Between 300 m and 1 km it is 22 of 74 over the four runs.
@@ -1310,6 +1311,25 @@ on which UNEP does list a plume (§8.7) are still counted as plume-free here, as
 
 A mark without a warning is still no proof: 82 of those 136 false marks carry none. The images are new, but the places are not, and the four runs share
 the same images, so they are not four confirmations.
+
+**Recounted for the review.** Every count of the second table and of the list below it was reproduced from the raw data with separate scripts.
+Resampling whole sources instead of 0.5° cells moves the limits of the ground rows by at most 2 points. Masks, rates and all other values of
+the version before and after are identical in 147 scenes at 10 km and 60 at 5 km (133,131 values). What the recount added:
+
+- **Runs that mark nothing.** The counts above are about marks. Without a source, `possible_reference_contamination` was also raised where nothing
+  was marked, because any blob in the reference counted: 167 of 188 such runs (one day) and 96 of 105 (composite) at 10 km, 340 of 365 and
+  236 of 249 at 5 km. The Lab would have called nothing "ground". It is now asked only about a mark. Older runs show it only if they were
+  made after the rule of §7 (ALGO 8), marked something and used no source.
+- **Strong plumes.** With a source, none of the 12 to 14 right marks over 20 t/h carries the ground warning at 10 km, and 1 of 28 at 5 km (both runs
+  together). None of them was flagged because the signal passes the end of the conversion table. The strongest is 77 t/h, so what happens to much larger plumes is not known.
+- **Each ground flag alone.** None is harmful. The weakest is `surface_correlated` at a given source: with the composite at 10 km it is the only
+  reason on 4 false and 4 right marks (`surface_change`: 22 and 5).
+- **"Visible from (simulated)"** (§8.5). The counts in its tooltip are plumes *found* with the composite at 10 km: 72 of 120 above the upper rate, 49 of 98
+  between the two, 22 of 104 below the lower one. The other 106 plume days have no such rates, mostly because of wind (62) or bright ground
+  (43). With one day it is 42 of 84, 39 of 94 and 29 of 144.
+- **Noise floor.** With the composite and its own floor (v5) 142 of the 181 right marks lie at or below it, and only 82 of the 136 false ones.
+  So it can't separate them. Near the two best sites this is no longer so: 10 of 26 right marks at Korpezhe (floor 6.0 t/h) and 6 of 13 at Hassi
+  Messaoud (5.8 t/h).
 
 **Not tested:** TROPOMI screening, and whether the composite reference's own notes mean anything.
 

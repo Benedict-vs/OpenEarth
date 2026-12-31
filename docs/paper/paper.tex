@@ -354,8 +354,8 @@ CC-BY attribution displayed wherever a layer is visible.
   balance + seeded joint Monte Carlo (mask jitter, wind, retrieval noise,
   model error)};
 \node[stage, below=of s8] (s9) {\textbf{9. Detection record} --- $Q \pm
-  \sigma$, $\Delta\mathrm{XCH_4}$ map, outline, diagnostic flags,
-  noise-floor context; IMEO/SRON cross-match; EMIT evidence};
+  \sigma$, $\Delta\mathrm{XCH_4}$ map, outline, diagnostic flags;
+  IMEO/SRON cross-match; EMIT evidence};
 \foreach \a/\b in {s1/s2, s2/s3, s3/s4, s4/s5, s5/s6, s6/s7, s7/s8, s8/s9}
   \draw[arr] (\a.south) -- (\b.north);
 \node[side, right=8pt of s8.east, anchor=west]
@@ -404,9 +404,10 @@ degrees; nearest-neighbour band resampling verified empirically), and its
 consequence is a registration \emph{hierarchy}: same-orbit references
 resample onto essentially identical ground pixels, cross-orbit references
 incur sub-pixel view-geometry shifts, and references from a different UTM
-zone can shift by up to half a 20\,m pixel per band. The last case is
-flagged (\code{cross\_tile\_reference}) rather than silently absorbed ---
-one intercomparison event (permian) shows the resulting ${\sim}2\times$
+zone can shift by up to half a 20\,m pixel per band. Until
+December 2026 the last case was flagged (\code{cross\_tile\_reference});
+on real scenes it added little noise, so the detection's details now only
+state it. One intercomparison event (permian) shows the resulting ${\sim}2\times$
 over-estimate (Appendix~\ref{app:events}).
 
 % ---------------------------------------------------------------------------
@@ -578,8 +579,9 @@ distance, same-orbit and same-spacecraft preferences), excludes the
 same-overpass adjacent tile (which images the same plume), and flags
 suspected contamination by re-running plume detection on the reference
 itself. (Until December 2026 any enhancement in the reference chip raised
-this flag; it now has to lie at the source. The firing counts reported
-below predate that change.)
+this flag; it now has to lie at the marked plume, and is asked only when no
+source location is given. The firing counts reported below predate that
+change.)
 
 Phase 8 added a \textbf{composite reference}, at first opt-in and since
 December 2026 the default (see the update at the end of this section): up to $k{=}5$
@@ -1083,8 +1085,8 @@ geography, and the UI says so wherever scan results appear.
 At serving time the exported ONNX model (dynamic input size,
 ${\sim}16$\,ms per chip on CPU) walks a site's scenes, and any scene with
 candidates becomes a detection row marked as a point-estimate-only
-candidate: a single-pass rate with no MC band, noise-floor context
-attached, and a tri-state physics-agreement field (\emph{agree} /
+candidate: a single-pass rate with no MC band, and a physics-agreement
+field (\emph{same spot} / \emph{another spot} /
 \emph{physics-found-nothing} / \emph{physics-not-run}) computed at read
 time --- deliberately not collapsing ``physics hasn't run'' into
 ``disagreement.'' The ML scan intentionally keeps the single-reference
@@ -1174,8 +1176,9 @@ thermally emitting pixels from calibration fits, noise estimates, and
 masks, and emitting lit/unlit flare-state evidence (unlit flares being the
 dominant venting mode; \citealp{plant2022,irakulis2022}); a robust-MAD
 exclusion cut in the MBSP re-fit; automated ports of Kayrros' manual
-false-positive checks (a B12-dimming sign test and a
-CH$_4$-blind-band correlation flag); a plume-orientation-versus-wind-direction
+false-positive checks (a CH$_4$-blind-band correlation flag, and a
+B12-dimming sign test that was dropped in December 2026 because it did not
+separate real from false detections); a plume-orientation-versus-wind-direction
 consistency check, standard in analyst pipelines; and per-chip
 cloud/validity diagnostics. Further out sit the \citet{ehret2022}-style regression
 background, an S5P NO$_2$/CO combustion-evidence panel to discriminate

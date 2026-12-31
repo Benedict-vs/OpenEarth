@@ -70,15 +70,24 @@ test("a plume too faint for the mask is no plume, without a hint of one", async 
   await expect(app.getByTitle(/not a detection limit/)).toHaveText("Visible from (simulated)");
 });
 
+test("a run that marks nothing has no warning about the ground", async ({ app }) => {
+  await openSite(app);
+  // Without a source, and with a plume in the comparison image only.
+  await analyze(app, CONTAMINATED, { target: FAINT, source: null });
+  await expect(app.getByText(/No plume detected/)).toBeVisible();
+  await expect(warnings(app)).toHaveCount(0);
+  await expect(app.locator(".flag-tag")).toHaveCount(0);
+});
+
 for (const [what, used, source, label, reason] of [
   ["a mark far from the source", CLEAN, FAR_SOURCE, "Not at your source", "does not touch"],
-  ["a clouded reference", CLOUDED, SOURCE, "Comparison day unusable", "looks different"],
+  ["a clouded reference", CLOUDED, SOURCE, "Comparison image unusable", "looks different"],
   [
     "a mark that also stands out on the reference",
     CONTAMINATED,
     null,
     GROUND,
-    "also stands out on the comparison day",
+    "also stands out in the comparison image",
   ],
 ] as const) {
   test(`${what} raises the plain warning “${label}”`, async ({ app }) => {
@@ -97,7 +106,7 @@ test("a flare next to the source is a note, not a warning", async ({ app }) => {
   await openSite(app);
   await analyze(app, FLARE);
   await expect(app.getByRole("list", { name: "Notes" })).toContainText(
-    /Burning gas flares.*on the comparison day, the nearest \d+ m from the source/,
+    /Burning gas flares.*in the comparison image, the nearest \d+ m from the source/,
   );
   await expect(warnings(app)).toHaveCount(0);
   await expect(app.locator(".detection-card.active .flag-tag")).toHaveCount(0);

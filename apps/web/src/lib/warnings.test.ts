@@ -9,8 +9,8 @@ const notes = (flags: string[], result: Record<string, unknown> = {}) =>
 describe("warnings", () => {
   it("gives every flag of the detector its plain name", () => {
     expect(labels("source_not_in_mask")).toEqual(["Not at your source"]);
-    expect(labels("reference_mismatch")).toEqual(["Comparison day unusable"]);
-    expect(labels("incomplete_reference")).toEqual(["Comparison day unusable"]);
+    expect(labels("reference_mismatch")).toEqual(["Comparison image unusable"]);
+    expect(labels("incomplete_reference")).toEqual(["Comparison image unusable"]);
     expect(labels("net_negative_ime")).toEqual(["ML footprint is negative"]);
     for (const flag of [
       "surface_change",
@@ -25,9 +25,9 @@ describe("warnings", () => {
     const warnings = labWarnings(["surface_correlated", "no_plume", "surface_change"]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]?.text).toMatch(
-      /changed brightness.*visible light.*mistake that for methane/,
+      /changed brightness.*visible light.*mistake ground for methane/,
     );
-    expect(warnings[0]?.text).not.toMatch(/comparison day/);
+    expect(warnings[0]?.text).not.toMatch(/also stands out/);
   });
 
   it("names a warning for the filter", () => {
@@ -40,6 +40,32 @@ describe("notes", () => {
     expect(labels("wind_fallback_used", "sparse_chip", "no_reference_mbsp_fallback")).toEqual([]);
     expect(notes(["no_reference_mbsp_fallback"])[0]).toMatch(/single-scene MBSP/);
     expect(notes(["no_plume", "surface_change"])).toEqual([]);
+  });
+
+  it("gives every other flag that is still raised a text of its own", () => {
+    for (const flag of [
+      "blind_ground",
+      "sparse_chip",
+      "source_outside_chip",
+      "no_reference_mbsp_fallback",
+      "wind_fallback_used",
+      "composite_reference_unavailable",
+      "composite_amf_spread",
+    ])
+      expect(notes([flag])).toEqual([expect.stringMatching(/^[A-Z].{40,}\.$/)]);
+  });
+
+  it("does not speak of a single reference when there was none either", () => {
+    const flags = ["composite_reference_unavailable", "no_reference_mbsp_fallback"];
+    expect(notes(flags)).toEqual([expect.stringMatching(/single-scene MBSP/)]);
+  });
+
+  it("never speaks of one comparison day, since a composite has five", () => {
+    const flags = ["incomplete_reference", "reference_mismatch", "surface_change"];
+    flags.push("possible_reference_contamination");
+    const texts = labWarnings(flags).map((w) => w.text);
+    texts.push(...notes(["blind_ground"], { n_hot_target: 4, n_hot_reference: 9 }));
+    expect(texts.join(" ")).not.toMatch(/comparison day|two days|both days/);
   });
 
   it("keeps bright ground as a fact, because plumes were found as often on it", () => {
@@ -56,10 +82,10 @@ describe("notes", () => {
   it("mentions a flare as a fact, also right at the source", () => {
     expect(notes([], { n_hot_target: 0, n_hot_reference: 0 })).toEqual([]);
     expect(notes([], { n_hot_target: 16, n_hot_reference: 0, flare_distance_m: 641.3 })[0]).toMatch(
-      /16 px on the target day, the nearest 641 m from the source/,
+      /16 px in the target image, the nearest 641 m from the source/,
     );
     expect(notes([], { n_hot_target: 9, n_hot_reference: 0, flare_distance_m: 180 })[0]).toMatch(
-      /9 px on the target day, the nearest 180 m from the source/,
+      /9 px in the target image, the nearest 180 m from the source/,
     );
   });
 });

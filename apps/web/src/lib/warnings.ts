@@ -17,7 +17,7 @@ interface WarningSpec {
   label: string;
   /** Detector flag → why it was raised. */
   flags: Record<string, string>;
-  /** What follows from it, whichever flag raised it. */
+  /** What follows from it, whichever flag raised it. Also stands alone, in the feed's filter. */
   meaning: string;
 }
 
@@ -27,33 +27,33 @@ const WARNINGS: readonly WarningSpec[] = [
     label: "Not at your source",
     flags: { source_not_in_mask: "The marked spot does not touch your source point." },
     meaning:
-      "So the rate is not that source's rate. “Source → mask” says how far off it is: a few hundred metres can still be the same plume, more than 1 km almost never was in our test.",
+      "The rate belongs to the marked spot, not to your source. “Source → mask” says how far off it is: a few hundred metres can still be the same plume, more than 1 km almost never was in our test.",
   },
   {
     id: "comparison_unusable",
-    label: "Comparison day unusable",
+    label: "Comparison image unusable",
     flags: {
       incomplete_reference:
         "The comparison image has data for less than 95% of the area (or of the 2 km around the source).",
       reference_mismatch:
-        "More than 12% of the area (or of the 2 km around the source) looks different on the two days: cloud, cloud shadow, snow or flooding in one of them.",
+        "More than 12% of the area (or of the 2 km around the source) looks different in the target and the comparison image: cloud, cloud shadow, snow or flooding in one of them.",
     },
     meaning:
-      "That can hide a plume or read as one. Pin another comparison day. If the target image itself is cloudy, no other day helps.",
+      "A bad comparison image can hide a plume or read as one. Pin a clear day as reference. If the target image itself is cloudy, no other day helps.",
   },
   {
     id: "looks_like_ground",
     label: "Looks like ground, not gas",
     flags: {
       surface_change:
-        "The ground under the mark changed brightness by more than 10% between the two days (soot, a burn scar, water, construction).",
+        "The ground under the mark changed brightness by more than 10% between the target and the comparison image (soot, a burn scar, water, construction).",
       surface_correlated:
         "The mark follows a pattern in visible light, where methane cannot be seen.",
       lut_hi_clipped_mask: "The signal is stronger than the conversion to methane covers.",
-      possible_reference_contamination: "The same spot also stands out on the comparison day.",
+      possible_reference_contamination: "The same spot also stands out in the comparison image.",
     },
     meaning:
-      "The method can mistake that for methane. Look at the image before you trust the rate.",
+      "The method can mistake ground for methane. Look at the image before you trust the rate.",
   },
   {
     id: "ml_negative",
@@ -61,13 +61,13 @@ const WARNINGS: readonly WarningSpec[] = [
     flags: {
       net_negative_ime: "The area marked by the model holds less methane than its surroundings.",
     },
-    meaning: "So it is unlikely to be a plume. The rate is shown as computed.",
+    meaning: "A negative footprint is unlikely to be a plume. The rate is shown as computed.",
   },
 ];
 
 const NOTES: Record<string, string> = {
   blind_ground:
-    "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, or has no usable data. A plume over it looks weaker or vanishes. In our test plumes were still found about as often as elsewhere.",
+    "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane in both images, or has no usable data. A plume over it looks weaker or vanishes. In our test plumes were still found about as often as elsewhere.",
   sparse_chip: "Less than 70% of the area has data in the target image.",
   source_outside_chip:
     "The source point lies outside the analysis area and was not used. Centre the area on the source.",
@@ -102,8 +102,10 @@ export function warningInfo(id: string): { label: string; meaning: string } {
 /** Facts about the run, not warnings. */
 export function labNotes(detail: Pick<DetectionDetail, "flags" | "result">): string[] {
   const known = new Set([NO_PLUME, ...WARNINGS.flatMap((w) => Object.keys(w.flags))]);
+  // Then there was no single image either, and the other note says so.
+  const noReference = detail.flags.includes("no_reference_mbsp_fallback");
   const notes = detail.flags
-    .filter((f) => !known.has(f))
+    .filter((f) => !known.has(f) && !(noReference && f === "composite_reference_unavailable"))
     // A flag that this version of the app does not know is shown by its name, never dropped.
     .map((f) => NOTES[f] ?? f);
   const flare = flareNote((detail.result ?? {}) as Record<string, unknown>);
@@ -111,12 +113,12 @@ export function labNotes(detail: Pick<DetectionDetail, "flags" | "result">): str
 }
 
 function flareNote(result: Record<string, unknown>): string | null {
-  const days = [
+  const images = [
     ["target", result.n_hot_target],
     ["comparison", result.n_hot_reference],
   ].filter((d): d is [string, number] => typeof d[1] === "number" && d[1] > 0);
-  if (!days.length) return null;
-  const where = days.map(([day, n]) => `${n} px on the ${day} day`).join(", ");
+  if (!images.length) return null;
+  const where = images.map(([image, n]) => `${n} px in the ${image} image`).join(", ");
   const distance = result.flare_distance_m;
   const nearest =
     typeof distance === "number" ? `, the nearest ${Math.round(distance)} m from the source` : "";

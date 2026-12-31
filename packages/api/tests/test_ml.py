@@ -237,6 +237,41 @@ def test_ml_scan_end_to_end(client: TestClient, scan_ready: None) -> None:
     assert png.content[:8] == b"\x89PNG\r\n\x1a\n"
 
 
+def test_the_scan_compares_its_own_mark_with_physics(
+    client: TestClient, app: FastAPI, scan_ready: None
+) -> None:
+    from sqlmodel import Session
+
+    from openearth_api.models import Detection
+
+    body: dict[str, Any] = {"roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"}
+    body["site_id"] = client.get("/api/methane/sites").json()[0]["id"]
+
+    def scan() -> dict[str, dict[str, Any]]:
+        job = _wait_succeeded(
+            client, client.post("/api/methane/ml/scan", json=body).json()["job_id"]
+        )
+        ids = job["result"]["detection_ids"]
+        details = [client.get(f"/api/methane/detections/{i}").json() for i in ids]
+        return {d["scene_id"]: d for d in details}
+
+    # A physics run of scene A that marks what the model marked there.
+    first = scan()["A"]
+    with Session(app.state.db_engine) as session:
+        row = session.get(Detection, first["id"])
+        assert row is not None
+        values = row.model_dump() | {"id": "physics", "source": "physics"}
+        values["result_json"] = json.dumps({"flags": [], "plume": {"n_pixels": 9}})
+        session.add(Detection(**values))
+        session.commit()
+
+    second = scan()
+    assert {s: d["result"]["disagreement"] for s, d in second.items()} == {
+        "A": "agree",
+        "B": "physics_not_run",
+    }
+
+
 def test_serve_reference_pool_widens_window(
     client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

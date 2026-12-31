@@ -25,7 +25,7 @@ export interface ReferenceCheck {
   /** False ⇒ the server would refuse it, or it would cancel the plume. */
   ok: boolean;
   reason: string | null;
-  /** Usable, but the run will carry a QC flag or deserves a look. */
+  /** Usable, but the run may carry a warning or deserves a look. */
   warnings: string[];
 }
 

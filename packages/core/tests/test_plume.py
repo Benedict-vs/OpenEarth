@@ -205,6 +205,16 @@ def test_outlines_overlap_compares_ground_not_pixels() -> None:
     assert outlines_overlap(
         outline_of(slice(5, 25), slice(30, 36)), outline_of(slice(5, 25), slice(2, 4), shifted)
     )
+    # Two parallel diagonals fill the same bounding box and share nothing.
+    diagonal, beside = np.eye(40, dtype=bool), np.eye(40, k=3, dtype=bool)
+    assert not outlines_overlap(
+        mask_outline_geojson(diagonal, grid), mask_outline_geojson(beside, grid)
+    )
+    # Every polygon counts, not only the first.
+    pieces = np.zeros((40, 40), dtype=bool)
+    pieces[1:3, 1:3] = pieces[12:14, 5:8] = pieces[30:33, 30:33] = True  # the second is on the ring
+    assert outlines_overlap(a, mask_outline_geojson(pieces, grid))
+    assert outlines_overlap(mask_outline_geojson(pieces, grid), a)
     assert not outlines_overlap(a, None)
     assert not outlines_overlap(outline_of(slice(0), slice(0)), a)
 
