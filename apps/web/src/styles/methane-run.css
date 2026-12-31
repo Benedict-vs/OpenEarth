@@ -1,0 +1,81 @@
+/* Run panel */
+.run-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.method-toggle {
+  display: flex;
+  gap: 4px;
+}
+.toggle.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+.slider-row,
+.num-row {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 3px;
+}
+.slider-row input[type="range"] {
+  width: 100%;
+}
+.run-button {
+  margin-top: 4px;
+}
+.analysis-area {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.analysis-area-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+.place-button {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+.place-button.active {
+  border-color: #f472b6;
+  color: #f472b6;
+}
+.analysis-area-caption {
+  margin: 0;
+  font-size: 11px;
+}
+.run-progress {
+  font-size: 12px;
+}
+.progress-bar {
+  height: 6px;
+  background: var(--panel-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.run-progress.error .progress-fill {
+  background: var(--danger);
+}
+.run-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.progress-label {
+  color: var(--muted);
+}

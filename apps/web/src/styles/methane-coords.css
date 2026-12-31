@@ -1,0 +1,25 @@
+/* Lab: typed coordinates + the optional source point. */
+.coord-fields {
+  display: flex;
+  gap: 6px;
+}
+.coord-fields .coord-input {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.coord-fields .coord-input.invalid {
+  border-color: var(--danger);
+}
+.source-head {
+  margin-top: 6px;
+}
+.source-marker {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f0a336;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
