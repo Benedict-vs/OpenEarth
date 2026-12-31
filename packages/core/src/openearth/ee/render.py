@@ -40,6 +40,21 @@ def vis_params(
     }
 
 
+def _percentiles(
+    image: ee.Image, percentiles: list[float], roi: ROI | None, scale_m: int
+) -> dict[str, Any]:
+    """Percentiles per band over *roi*, as EE names them (``<band>_p<percentile>``)."""
+    kwargs: dict[str, Any] = {
+        "reducer": ee.Reducer.percentile(percentiles),
+        "scale": scale_m,
+        "bestEffort": True,
+        "maxPixels": 1e8,
+    }
+    if roi is not None:
+        kwargs["geometry"] = roi.to_ee_geometry()
+    return ee_call(image.reduceRegion(**kwargs).getInfo) or {}
+
+
 def compute_vis_range(
     image: ee.Image,
     spec: ProductSpec,
@@ -57,17 +72,7 @@ def compute_vis_range(
     if spec.is_rgb:
         return (spec.vis_min, spec.vis_max)
 
-    reducer = ee.Reducer.percentile([0.5, 99.5])
-    kwargs: dict[str, Any] = {
-        "reducer": reducer,
-        "scale": scale_m,
-        "bestEffort": True,
-        "maxPixels": 1e8,
-    }
-    if roi is not None:
-        kwargs["geometry"] = roi.to_ee_geometry()
-
-    stats = ee_call(image.reduceRegion(**kwargs).getInfo) or {}
+    stats = _percentiles(image, [0.5, 99.5], roi, scale_m)
 
     band = spec.band
     p_lo = stats.get(f"{band}_p0")
@@ -112,17 +117,7 @@ def rgb_range_stats(
     """
     if not spec.is_rgb or not spec.bands:
         return None
-    reducer = ee.Reducer.percentile([1, 99])
-    kwargs: dict[str, Any] = {
-        "reducer": reducer,
-        "scale": scale_m,
-        "bestEffort": True,
-        "maxPixels": 1e8,
-    }
-    if roi is not None:
-        kwargs["geometry"] = roi.to_ee_geometry()
-
-    stats = ee_call(image.select(spec.bands).reduceRegion(**kwargs).getInfo) or {}
+    stats = _percentiles(image.select(spec.bands), [1, 99], roi, scale_m)
     los: list[float] = []
     his: list[float] = []
     for band in spec.bands:
@@ -133,46 +128,6 @@ def rgb_range_stats(
         los.append(float(p_lo))
         his.append(float(p_hi))
     return (min(los), max(his))
-
-
-def compute_anomaly_vis_range(
-    image: ee.Image,
-    band: str = "CH4_ANOMALY",
-    roi: ROI | None = None,
-    *,
-    fallback: tuple[float, float] = (-0.08, 0.02),
-) -> tuple[float, float]:
-    """Median-centred symmetric vis range for an anomaly image.
-
-    Centres the ramp on the image median so the uniform background appears
-    neutral; extends symmetrically to max(median − p2, p98 − median) with
-    10 % headroom. Falls back to *fallback* when stats are unavailable.
-    """
-    reducer = ee.Reducer.percentile([2, 50, 98])
-    kwargs: dict[str, Any] = {
-        "reducer": reducer,
-        "scale": 100,
-        "bestEffort": True,
-        "maxPixels": 1e8,
-    }
-    if roi is not None:
-        kwargs["geometry"] = roi.to_ee_geometry()
-
-    stats = ee_call(image.reduceRegion(**kwargs).getInfo) or {}
-
-    p02 = stats.get(f"{band}_p2")
-    median = stats.get(f"{band}_p50")
-    p98 = stats.get(f"{band}_p98")
-
-    if p02 is None or median is None or p98 is None:
-        return fallback
-
-    p02, median, p98 = float(p02), float(median), float(p98)
-
-    half = max(median - p02, p98 - median, 0.005)
-    half *= 1.10  # 10 % headroom
-
-    return (median - half, median + half)
 
 
 @dataclass(frozen=True)
