@@ -5,6 +5,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from openearth.methane.conversion import (
+    forward_signal,
+    invert_fractional_signal,
+    load_mask_lut,
+)
 from openearth.methane.evidence import (
     SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
@@ -205,3 +210,21 @@ def test_blind_fraction_looks_around_the_source() -> None:
     target[:, :60] = -0.5
     assert blind_fraction(target, target, (-0.5, 3.0), (100, 150)) == 0.0
     assert blind_fraction(target, target, (-0.5, 3.0), (100, 20)) > 0.8
+
+
+def test_ground_without_a_usable_pixel_counts_as_blind() -> None:
+    nothing = np.full((5, 5), np.nan)
+    assert blind_fraction(nothing, np.zeros((5, 5)), (-0.5, 3.0)) == 1.0
+
+
+def test_a_plume_over_too_bright_ground_is_weakened_or_vanishes() -> None:
+    lut = load_mask_lut()
+    omega, signal = forward_signal(lut, "Sentinel-2A", 2.3)
+    columns = np.array([0.3, 1.2])
+    ground = np.full(2, 0.06)
+    with_gas = (1.0 + ground) * (1.0 + np.interp(columns, omega, signal)) - 1.0
+    target = invert_fractional_signal(with_gas, lut, "Sentinel-2A", 2.3)
+    reference = invert_fractional_signal(ground, lut, "Sentinel-2A", 2.3)
+    assert target - reference == pytest.approx([0.0, 0.6], abs=0.02)
+    # Only the pixel whose plume vanished is counted.
+    assert blind_fraction(target, reference, (float(omega[0]), float(omega[-1]))) == 0.5

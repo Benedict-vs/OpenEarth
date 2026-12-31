@@ -350,7 +350,7 @@ export const FLAG_HINTS: Record<string, string> = {
   incomplete_reference:
     "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
   blind_ground:
-    'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there. A plume over it cannot show up: "no plume" is not an answer here, and a rate can be too low',
+    'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there, or there is no usable data at all. A plume over it is weakened or vanishes: "no plume" is not an answer here, and a rate can be too low',
   reference_mismatch:
     "more than 12% of the area (or of the 2 km around the source) looks different in the reference and the target: cloud, cloud shadow, snow or flooding in one of them, which MBMP can read as methane. Pin a clearer reference; if the target itself is cloudy, no reference helps",
   source_outside_chip:

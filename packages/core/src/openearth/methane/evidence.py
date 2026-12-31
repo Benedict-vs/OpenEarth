@@ -175,11 +175,12 @@ def blind_fraction(
     grid_ends: tuple[float, float],
     source_rc: tuple[int, int] | None = None,
 ) -> float:
-    """Share of the ground on which a plume cannot show up in an MBMP difference.
+    """Share of the ground that shows nothing in an MBMP difference.
 
     Each pass is inverted on its own and clips at the ends of the LUT's ΔΩ grid. Where
-    both passes sit on the same end the difference is exactly 0, whatever gas is above.
-    With *source_rc* only the 2 km around the source count.
+    both passes sit on the same end the difference is exactly 0: gas above it was too thin
+    to bring the target back into the grid. With *source_rc* only the 2 km around the
+    source count. Without a single usable pixel the answer is 1: nothing can be seen there.
     """
     if source_rc is not None:
         row, col = source_rc
