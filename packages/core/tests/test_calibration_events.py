@@ -54,6 +54,19 @@ def _site_key(event: dict[str, object]) -> str:
     return match.group(1) if match else str(event["id"])
 
 
+def test_unep_events_carry_their_licence() -> None:
+    # CC BY-NC-SA asks for creator, source, licence and changes; the repository itself is MIT.
+    data = json.loads(_EVENTS_PATH.read_text(encoding="utf-8"))
+    licence = data["third_party_license"]
+    assert licence["license"] == "CC-BY-NC-SA-4.0"
+    assert all(licence[k] for k in ("creator", "dataset_url", "license_url", "changes"))
+    n_unep = sum(e["source"] == "mars_s2l" for e in data["events"])
+    assert licence["changes"].startswith(f"{n_unep} plumes")
+    readme = (_REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert licence["license_url"] in readme
+    assert licence["dataset_url"] in readme
+
+
 def test_file_parses_and_has_enough_events(events: list[dict[str, object]]) -> None:
     assert len(events) >= _MIN_EVENTS
 

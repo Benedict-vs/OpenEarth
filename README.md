@@ -121,4 +121,19 @@ credentials; mount Earth Engine credentials (personal or service-account) and se
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The code is MIT — see [LICENSE](LICENSE).
+
+### Data from UNEP
+
+**MIT does not cover the UNEP data in this repository.** Sixteen methane plumes used for calibration come from the
+[MARS-S2L dataset](https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L) of UNEP's International Methane Emissions
+Observatory (Mateo-Garcia et al. 2025, [arXiv:2511.21777](https://arxiv.org/abs/2511.21777)). They stay under its
+licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): name the source, no commercial use,
+share changed versions under the same licence.
+
+- **What:** the plumes' IDs, positions, times and rates, in the entries marked `mars_s2l` in
+  [`calibration_events.json`](scripts/data/calibration_events.json). Their rates also appear in the
+  `calibration_baseline_*.json` files next to it and in results under [`docs/`](docs).
+- **Changed:** 16 plumes were selected, and their rates converted from kg/h to t/h and rounded.
+- **Not included:** UNEP's plume outlines and its full table. The Methane Lab downloads the table when you first switch
+  on UNEP's sources, and it is under the same licence.
