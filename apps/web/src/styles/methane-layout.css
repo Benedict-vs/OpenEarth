@@ -99,18 +99,6 @@ button.ghost {
 }
 
 /* Scenes */
-.date-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.date-row label {
-  display: flex;
-  flex-direction: column;
-  font-size: 11px;
-  color: var(--muted);
-  gap: 2px;
-}
 .scene-table-wrap {
   max-height: 220px;
   overflow-y: auto;
