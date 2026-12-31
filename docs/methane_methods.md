@@ -997,8 +997,9 @@ mark still holds. The scenes opened for §8.6 give a larger and clean check of t
 
 On a 5 km area the hint comes up on 13 % of the strong plumes (95 % interval 8 to 21 %) and on 4 % of the plume-free
 dates (1 to 9 %), Fisher p = 0.007. **On the Lab's default 10 km area it does not separate them:** 13 % against 10 %
-(6 to 17 %), p = 0.44. On the same plume-free dates the larger area adds eight hints and removes none (p = 0.008). Why
-is not known. So the hint is a reason to look, not evidence, best read on a 5 km area, and the Lab says so.
+(6 to 17 %), p = 0.44. On the same plume-free dates the larger area adds eight hints and removes none (p = 0.008). A
+likely reason is that the score itself rises on the larger area (by 0.3 in the median on 56 earlier scenes) while the
+cut stays; not checked further. So the hint is a reason to look, not evidence, best read on a 5 km area, and the Lab says so.
 
 `possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
 a source and a reference pass. An earlier comparison of the two area sizes on 28 strong plumes and 28 plume-free dates
@@ -1057,6 +1058,10 @@ as well; false hits at most 4 points higher; rates no more scattered.
 **Verdict: not adopted.** The gain on the scenes opened before did not repeat. An effect of a few points in either
 direction is not excluded. The single reference stays the automatic choice.
 
+**Weaker plumes** were only looked at on scenes opened before: of 129 plumes below 5 t/h the mask finds 34 instead of
+28 (p = 0.26) and the shape test 54 instead of 39 (p = 0.003). The final check held only plumes at ≥ 5 t/h, so for
+weaker ones there is no clean result.
+
 **What limits detection then.** With several references the simulated "visible from" rates halve (6.4 and 12.6 to 3.3
 and 6.6 t/h in the final check), yet the mask rule finds no more. So background noise alone is not what it lacks. In 55 of
 the 69 strong plumes it still misses, it marks another object in the scene instead. The practical limit is unchanged:
@@ -1065,7 +1070,8 @@ about 45 % of UNEP's plumes at ≥ 5 t/h are found at the source, with about 9 %
 **Seen, but not tested.** These were not pass criteria and need a check of their own. On the 41 plumes both ways hit, the
 rate's log-scatter against UNEP falls from 0.29 to 0.19 (10 km: 0.32 to 0.19), but on the scenes opened before only
 from 0.25 to 0.23. The shape test passes 72 instead of 61 of 126 strong plumes, with 9 false hits on both. The repaired
-composite option (§7.1), run once on the final scenes, hits 64 of 126 strong plumes and 14 of 127 plume-free dates.
+composite option (§7.1), run once on the final scenes, hits 64 of 126 strong plumes (16 gained, 8 lost against one reference; +6 points, −1 to +15) and 14 of 127 plume-free
+dates (6 gained, 3 lost). That can be chance, and it was looked at after the result above, so it is no evidence of a gain.
 An unopened spare set of 92 strong plumes at 43 other sources is kept for one such check.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
