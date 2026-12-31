@@ -43,10 +43,11 @@ from openearth.ee.client import initialize
 from openearth.geometry import BBox
 from openearth.methane.conversion import CH4Lut, invert_fractional_signal, load_lut
 from openearth.methane.detect import DetectionResult, analyze
+from openearth.methane.evidence import reference_quality
 from openearth.methane.ime import McParams
 from openearth.methane.plume import detect_plume
-from openearth.methane.retrieval import fetch_chip, mbsp
-from openearth.methane.scenes import S2Scene, list_scenes, pick_reference
+from openearth.methane.retrieval import RetrievalChip, fetch_chip, mbsp
+from openearth.methane.scenes import S2Scene, list_scenes, rank_references
 
 # MARS-S2L column names (verified against validated_images_plumes.csv, 2026-07-06).
 _MARS_S2_SATELLITES = ("S2A", "S2B")
@@ -269,7 +270,7 @@ def lut_saturated_fraction(delta_omega: np.ndarray, mask: np.ndarray, lut: CH4Lu
 
 
 def find_clean_reference(
-    target: S2Scene,
+    target_chip: RetrievalChip,
     scenes: list[S2Scene],
     bbox: BBox,
     source_rc: tuple[int, int] | None,
@@ -279,23 +280,20 @@ def find_clean_reference(
 ) -> tuple[str, float] | None:
     """A reference that yields a *valid MBMP retrieval* — the published-value-blind test.
 
-    Ranks candidates by ``pick_reference`` (geometry), then for each forms the per-pass
+    Ranks candidates by ``rank_references`` (geometry), drops one that is cloudy over the
+    chip or does not cover it (``reference_quality``), then for each forms the per-pass
     ΔΩ difference (``d_omega_t − invert(ΔR_ref)``) and accepts the first whose plume mask
     is present and NOT LUT-saturated. Static surface structure is shared by both passes,
     so it cancels in the difference (even if each pass saturates on its own); only a
     reference carrying a transient plume at the source, or one leaving residual
     saturation, is rejected. Returns ``(reference_scene_id, sat_fraction)`` or ``None``.
     """
-    tried: set[str] = set()
-    for _ in range(_MAX_REF_TRIES):
-        remaining = [s for s in scenes if s.scene_id not in tried and s.scene_id != target.scene_id]
-        ref = pick_reference(target, remaining)
-        if ref is None:
-            return None
-        tried.add(ref.scene_id)
+    for ref in rank_references(target_chip.scene, scenes)[:_MAX_REF_TRIES]:
         try:
             chip = fetch_chip(ref, bbox)
         except Exception:
+            continue
+        if not reference_quality(target_chip.bands, chip.bands, source_rc).usable:
             continue
         r_result = mbsp(chip.bands["B11"].astype(np.float64), chip.bands["B12"].astype(np.float64))
         d_omega_r = invert_fractional_signal(r_result.delta_r, lut, ref.spacecraft, ref.amf)
@@ -357,7 +355,7 @@ def resolve_method(event: dict[str, object], lut: CH4Lut) -> dict[str, object]:
         if 0 <= row < grid.height and 0 <= col < grid.width:
             source_rc = (row, col)
 
-    found = find_clean_reference(target, scenes, bbox, source_rc, d_omega_t, grid, lut)
+    found = find_clean_reference(target_chip, scenes, bbox, source_rc, d_omega_t, grid, lut)
     if found is not None:
         ref_id, _ = found
         result = analyze(

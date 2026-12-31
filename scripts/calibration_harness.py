@@ -19,6 +19,16 @@ it: ``--freeze --freeze-as 5.1`` writes ``calibration_baseline_v5.1.json`` (LUT 
 ALGO 7) while ``calibration_baseline_v5.json`` (LUT v5, ALGO 6) stays untouched.
 Every baseline stamps its ``algo_version`` so the lineage is explicit.
 
+An event enters the regression only when our mask lies on the published plume: it must
+overlap the outline UNEP-IMEO publishes for that scene or, where there is none
+(Korpezhe), be at the source. A blob elsewhere is some other object, and its rate says
+nothing about this source. Such an event is excluded as ``not_detected`` with its rate
+kept in ``q_off_plume_t_h``. The rule never looks at the rates.
+
+The outlines are CC BY-NC-SA 4.0 and stay out of this repository: the plume table is
+downloaded to ``data/mars_s2l/`` on first use, and a baseline stores only how much of
+our mask lies inside the outline.
+
 A ``no_plume`` result or any per-event failure is a recorded *exclusion with
 reason*, never a crash; the run is healthy when every event yields either a
 finite Q or a documented exclusion and at least ``_MIN_QUANTIFIED`` events are
@@ -34,15 +44,21 @@ Never tighten any threshold toward the external Varon anchor — it stays a
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import re
 import subprocess
 import sys
+import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+from rasterio.features import rasterize
+from rasterio.transform import Affine
 
 from openearth.ee.client import initialize
+from openearth.ee.pixels import GridSpec
 from openearth.geometry import BBox
 from openearth.methane.conversion import load_lut
 from openearth.methane.detect import DetectionResult, analyze
@@ -58,6 +74,13 @@ from openearth_api.cache import ALGO_VERSION
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _EVENTS_PATH = _REPO_ROOT / "scripts" / "data" / "calibration_events.json"
+
+_OUTLINES_URL = (
+    "https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L/resolve/main/validated_images_plumes.csv"
+)
+_OUTLINES_PATH = _REPO_ROOT / "data" / "mars_s2l" / "validated_images_plumes.csv"
+_PLUME_ID_RE = re.compile(r"id_plume=([0-9a-f-]+)")
+_WKT_RING_RE = re.compile(r"\(([^()]+)\)")
 
 _MC = McParams(n=500, seed=0)
 _MIN_QUANTIFIED = 10
@@ -113,6 +136,54 @@ def _git_hash() -> str:
         return "unknown"
 
 
+def _parse_outline(wkt: str) -> list[list[tuple[float, float]]]:
+    """Rings (lon, lat) of a WKT (MULTI)POLYGON. The few holes in MARS-S2L count as filled."""
+    return [
+        [(float(x), float(y)) for x, y in (point.split()[:2] for point in ring.split(","))]
+        for ring in _WKT_RING_RE.findall(wkt)
+    ]
+
+
+def load_outlines(events: list[dict[str, object]]) -> dict[str, list[list[tuple[float, float]]]]:
+    """Published plume outlines by event id; an event without a MARS-S2L id has none."""
+    plume_ids = {
+        match.group(1): str(e["id"])
+        for e in events
+        if (match := _PLUME_ID_RE.search(str(e["source_ref"])))
+    }
+    if not _OUTLINES_PATH.exists():
+        _OUTLINES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        partial = _OUTLINES_PATH.with_suffix(".part")
+        urllib.request.urlretrieve(_OUTLINES_URL, partial)
+        partial.rename(_OUTLINES_PATH)
+    csv.field_size_limit(sys.maxsize)
+    with open(_OUTLINES_PATH, newline="") as fh:
+        outlines = {
+            plume_ids[line["id_plume"]]: _parse_outline(line["geometry"])
+            for line in csv.DictReader(fh)
+            if line["id_plume"] in plume_ids
+        }
+    missing = set(plume_ids.values()) - set(outlines)
+    if missing:
+        raise RuntimeError(f"no published outline found for {sorted(missing)}")
+    return outlines
+
+
+def outline_overlap(
+    mask: np.ndarray, grid: GridSpec, outline: list[list[tuple[float, float]]]
+) -> tuple[float, float]:
+    """``(share of our mask inside the outline, share of the outline our mask covers)``."""
+    # all_touched: an outline narrower than a pixel must not vanish.
+    inside = rasterize(
+        [{"type": "Polygon", "coordinates": [ring]} for ring in outline],
+        out_shape=mask.shape,
+        transform=Affine(*grid.affine),
+        all_touched=True,
+    ).astype(bool)
+    shared = int((mask & inside).sum())
+    return shared / max(int(mask.sum()), 1), shared / max(int(inside.sum()), 1)
+
+
 def _inversion_validity_fraction(result: DetectionResult) -> float:
     """Fraction of masked pixels whose reported ΔΩ is beyond the forward model's
     validity range (|ΔΩ| ≥ ``MBSP_VALIDITY_DELTA_OMEGA``) — decoupled from the LUT
@@ -123,11 +194,17 @@ def _inversion_validity_fraction(result: DetectionResult) -> float:
     return float(np.mean(np.abs(in_mask) >= MBSP_VALIDITY_DELTA_OMEGA))
 
 
-def run_event(event: dict[str, object], *, reference_mode: str = "single") -> dict[str, object]:
+def run_event(
+    event: dict[str, object],
+    *,
+    outline: list[list[tuple[float, float]]] | None = None,
+    reference_mode: str = "single",
+) -> dict[str, object]:
     """Run one event through ``analyze``; return a per-event result row.
 
-    Excludes (with a reason) on ``no_plume``, an out-of-validity mask, a non-finite Q,
-    or any exception — never raises, so one bad scene can't sink the whole regression.
+    Excludes (with a reason) on ``no_plume``, an out-of-validity mask, a non-finite Q, a
+    mask that is not on the published plume, or any exception — never raises, so one bad
+    scene can't sink the whole regression.
 
     In ``composite`` mode the event's pinned reference is ignored (an explicit scene
     is single-reference mode) and the composite picker chooses its own members.
@@ -188,6 +265,17 @@ def run_event(event: dict[str, object], *, reference_mode: str = "single") -> di
     if frac > _INVALID_FRACTION_MAX:
         row["exclusion_reason"] = f"excluded_inversion_validity (frac={frac:.2f})"
         return row
+    if outline is not None:
+        inside, covered = outline_overlap(result.plume.mask, result.grid, outline)
+        row["mask_in_outline"] = round(inside, 4)
+        row["outline_covered"] = round(covered, 4)
+        on_plume = inside > 0.0
+    else:
+        on_plume = result.plume.source_hit is True
+    if not on_plume:
+        row["q_off_plume_t_h"] = round(float(q), 4)
+        row["exclusion_reason"] = "not_detected (the mask is not on the published plume)"
+        return row
     row["q_ours_t_h"] = round(float(q), 4)
     row["sigma_ours_t_h"] = round(float(result.emission.q_sigma_kg_h / 1000.0), 4)
     row["excluded"] = False
@@ -198,7 +286,11 @@ def run_harness(reference_mode: str = "single") -> dict[str, object]:
     initialize()
     lut = load_lut()
     events = _load_events()
-    rows = [run_event(e, reference_mode=reference_mode) for e in events]
+    outlines = load_outlines(events)
+    rows = [
+        run_event(e, outline=outlines.get(str(e["id"])), reference_mode=reference_mode)
+        for e in events
+    ]
     quantified = [r for r in rows if not r["excluded"]]
     agg = aggregates(
         [float(r["q_ours_t_h"]) for r in quantified],  # type: ignore[arg-type]

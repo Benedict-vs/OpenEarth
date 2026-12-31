@@ -355,6 +355,18 @@ it("shows the ground change only when it was measured", () => {
   expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
 });
 
+it("explains a bad reference and says how many the automatic choice rejected", () => {
+  expect(FLAG_HINTS.incomplete_reference).toMatch(/95%/);
+  expect(FLAG_HINTS.reference_mismatch).toMatch(/12%/);
+  const row = (skipped: unknown[]) =>
+    detectionNumbers({
+      flags: [],
+      result: { skipped_references: skipped },
+    } as unknown as DetectionDetail).find((r) => r.label === "References rejected");
+  expect(row([{ scene_id: "A" }, { scene_id: "B" }])?.value).toBe("2");
+  expect(row([])).toBeUndefined();
+});
+
 describe("feed filter", () => {
   const hit = {
     flags: ["possible_reference_contamination"],

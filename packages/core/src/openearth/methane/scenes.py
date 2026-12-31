@@ -167,20 +167,24 @@ def dedupe_overpasses(candidates: list[S2Scene], *, prefer_tile: str | None) -> 
     return [s for s in candidates if id(s) in kept]
 
 
-def pick_reference(
+def rank_references(
     target: S2Scene,
     candidates: list[S2Scene],
     *,
     max_cloud: float = 30.0,
     max_days: int = 120,
     min_days: float = 1.0,
-) -> S2Scene | None:
-    """Choose the best plume-free reference scene for *target* (MBMP), or None.
+) -> list[S2Scene]:
+    """Eligible reference scenes for *target* (MBMP), best first.
 
     Pure and unit-tested. Excludes the target itself, requires
     ``cloud_pct ≤ max_cloud`` and ``min_days ≤ |Δt| ≤ max_days``, and scores by
     temporal distance plus penalties for a different relative orbit (+30,
-    viewing geometry) or spacecraft (+5, SRF); the lowest score wins.
+    viewing geometry) or spacecraft (+5, SRF); the lowest score comes first.
+
+    This is metadata only: ``cloud_pct`` describes the whole 110 km tile, and a tile
+    may not even cover the chip. The caller checks the pixels
+    (``evidence.reference_quality``) and moves on to the next scene if they fail.
 
     The ``min_days`` floor excludes a *same-overpass* scene (an adjacent UTM tile
     of the same acquisition, ``Δt ≈ 0``): it images the very same plume, so
@@ -206,9 +210,22 @@ def pick_reference(
         and c.cloud_pct <= max_cloud
         and min_days <= abs((c.time - target.time).total_seconds()) / 86400.0 <= max_days
     ]
-    if not eligible:
-        return None
-    return min(eligible, key=score)
+    return sorted(eligible, key=score)
+
+
+def pick_reference(
+    target: S2Scene,
+    candidates: list[S2Scene],
+    *,
+    max_cloud: float = 30.0,
+    max_days: int = 120,
+    min_days: float = 1.0,
+) -> S2Scene | None:
+    """The first scene of :func:`rank_references`, or None. Its pixels are not checked."""
+    ranked = rank_references(
+        target, candidates, max_cloud=max_cloud, max_days=max_days, min_days=min_days
+    )
+    return ranked[0] if ranked else None
 
 
 def pick_reference_set(

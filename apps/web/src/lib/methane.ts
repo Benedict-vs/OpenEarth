@@ -279,6 +279,10 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     ...(typeof r.surface_change === "number"
       ? [{ label: "Ground change", value: fmt(r.surface_change * 100, 0, "%") }]
       : []),
+    // Only when the automatic choice passed over better-ranked references.
+    ...(Array.isArray(r.skipped_references) && r.skipped_references.length > 0
+      ? [{ label: "References rejected", value: fmt(r.skipped_references.length, 0) }]
+      : []),
   ];
 }
 
@@ -343,6 +347,10 @@ export const FLAG_HINTS: Record<string, string> = {
     "nothing solid sits at the source itself; this mask is joined to it only by a thin trail of pixels above the threshold, so it can start a few hundred metres away. In tests with injected plumes about half of such links were chance: check the overlay before trusting the rate",
   surface_change:
     "the ground under the mask changed brightness by more than 10 % against the reference scene, in bands methane barely affects (soot, a burn scar, water, construction). MBMP reads that as methane, so the rate can be far too high; pin a reference from after the change",
+  incomplete_reference:
+    "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
+  reference_mismatch:
+    "more than 12% of the area (or of the 2 km around the source) looks different in the reference and the target: cloud, cloud shadow, snow or flooding in one of them, which MBMP can read as methane. Pin a clearer reference; if the target itself is cloudy, no reference helps",
   source_outside_chip:
     "the source point lies outside the analysis area and was ignored — centre the area on the source",
   no_reference_mbsp_fallback:

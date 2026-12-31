@@ -31,8 +31,10 @@ from openearth.methane.conversion import (
 from openearth.methane.evidence import (
     SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
+    ReferenceQuality,
     b12_dimming_ok,
     chip_flags,
+    reference_quality,
     surface_change,
     surface_correlation,
 )
@@ -43,8 +45,8 @@ from openearth.methane.retrieval import RetrievalChip, fetch_chip, mbsp
 from openearth.methane.scenes import (
     S2Scene,
     list_scenes,
-    pick_reference,
     pick_reference_set,
+    rank_references,
 )
 from openearth.methane.scenes import mgrs_tile as _mgrs_tile
 from openearth.methane.wind import (
@@ -63,6 +65,12 @@ ProgressCallback = Callable[[int, int, str], None]
 _TOTAL_STEPS = 7
 # Days on each side of the target to gather MBMP reference candidates.
 _REFERENCE_WINDOW_DAYS = 130
+# Tile cloud above which a scene is not even considered as an automatic reference (%).
+_REFERENCE_POOL_MAX_CLOUD = 90.0
+
+# How many ranked candidates an automatic run may fetch in search of a usable reference.
+# Each costs one chip download; past the nearest few, the season has moved on anyway.
+REFERENCE_ATTEMPTS = 5
 
 # ── Composite reference (opt-in, Phase 8) ──────────────────────────
 # k same-orbit, same-spacecraft reference chips whose per-pixel median replaces
@@ -96,6 +104,15 @@ class ReferenceMember:
     scene_id: str
     days_from_target: float
     amf: float
+
+
+@dataclass(frozen=True)
+class SkippedReference:
+    """A reference the automatic choice looked at and rejected, and why."""
+
+    scene_id: str
+    coverage: float
+    changed_fraction: float
 
 
 @dataclass(frozen=True)
@@ -134,6 +151,10 @@ class DetectionResult:
     # |Δ ln reflectance| of the methane-blind bands under the mask, reference → target
     # (evidence.surface_change). None without a reference pass or without a plume.
     surface_change: float | None = None
+    # Pixel check of the reference used (evidence.reference_quality); None without one.
+    reference_quality: ReferenceQuality | None = None
+    # Better-ranked references an automatic run rejected on their pixels.
+    skipped_references: list[SkippedReference] = field(default_factory=list)
 
 
 def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
@@ -156,6 +177,37 @@ def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
 def _scene_date(scene_id: str) -> datetime:
     """Parse the sensing date from an S2 system:index (``YYYYMMDDT…``)."""
     return datetime.strptime(scene_id[:8], "%Y%m%d")
+
+
+def choose_reference(
+    target: RetrievalChip,
+    ranked: list[S2Scene],
+    bbox: BBox,
+    source_rc: tuple[int, int] | None = None,
+    check_cancel: Callable[[], None] = lambda: None,
+) -> tuple[RetrievalChip, ReferenceQuality, list[SkippedReference]]:
+    """Fetch *ranked* (non-empty) references in order until one passes the pixel check.
+
+    When none of the first ``REFERENCE_ATTEMPTS`` does (a cloudy target fails them all),
+    the least bad one is used and the caller flags it: the one that matches the largest
+    share of the target's pixels, whether the rest is missing or looks different.
+    """
+    tried: list[tuple[RetrievalChip, ReferenceQuality]] = []
+    for scene in ranked[:REFERENCE_ATTEMPTS]:
+        check_cancel()
+        chip = fetch_chip(scene, bbox)
+        quality = reference_quality(target.bands, chip.bands, source_rc)
+        tried.append((chip, quality))
+        if quality.usable:
+            break
+    # On a tie the better-ranked scene wins (max keeps the first).
+    chosen = max(tried, key=lambda t: (t[1].usable, t[1].matching_share))
+    skipped = [
+        SkippedReference(chip.scene.scene_id, quality.coverage, quality.changed_fraction)
+        for chip, quality in tried
+        if chip is not chosen[0]
+    ]
+    return chosen[0], chosen[1], skipped
 
 
 def _resolve_source_rc(
@@ -213,6 +265,8 @@ def analyze(
 
     ``method='mbmp'`` (default) differences a reference scene (auto-selected
     unless *reference_scene_id* is given); ``'mbsp'`` skips the reference pass.
+    The automatic choice looks at each candidate's pixels and passes over one that is
+    cloudy here or does not cover the chip; a given scene is always used, but flagged.
     ``reference_mode='composite'`` (opt-in, MBMP only, ignored when an explicit
     *reference_scene_id* is given) replaces the single reference with a per-pixel
     median over up to ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes — a
@@ -244,7 +298,10 @@ def analyze(
     target_day = _scene_date(target_scene_id)
     start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
-    scenes = list_scenes(bbox, start, end, max_cloud=90.0)
+    # No cloud limit: the figure is for the whole tile, and a target the user picked can be
+    # clear here under 95 %. The automatic reference choice keeps its own limits.
+    scenes = list_scenes(bbox, start, end, max_cloud=100.0)
+    reference_pool = [s for s in scenes if s.cloud_pct <= _REFERENCE_POOL_MAX_CLOUD]
     by_id = {s.scene_id: s for s in scenes}
     target = by_id.get(target_scene_id)
     if target is None:
@@ -253,87 +310,96 @@ def analyze(
             "or its metadata is incomplete."
         )
 
-    reference: S2Scene | None = None
-    # Members of a composite reference (empty ⇒ single-reference mode).
-    composite_members: list[S2Scene] = []
-    if method == "mbmp":
-        if reference_scene_id is not None:
-            # An explicit scene is single mode by construction (composite ignored).
-            reference = by_id.get(reference_scene_id)
-            if reference is None:
-                raise RetrievalError(
-                    f"Reference scene {reference_scene_id!r} not found, "
-                    "or its metadata is incomplete."
-                )
-        elif reference_mode == "composite":
-            candidates = pick_reference_set(target, scenes, COMPOSITE_SIZE)
-            if len(candidates) < COMPOSITE_MIN:
-                flags.append("composite_reference_unavailable")
-                reference = pick_reference(target, scenes)  # graceful single fallback
-            else:
-                composite_members = candidates
-                reference = candidates[0]  # nearest member = the display anchor
-        else:
-            reference = pick_reference(target, scenes)
-        if reference is not None and reference.relative_orbit != target.relative_orbit:
-            flags.append("different_orbit_reference")
-        if reference is not None:
-            t_tile, r_tile = _mgrs_tile(target.scene_id), _mgrs_tile(reference.scene_id)
-            if t_tile and r_tile and t_tile != r_tile:
-                flags.append("cross_tile_reference")
-        else:
-            # Nothing qualified (every candidate > 30 % cloud, or none within
-            # 1–120 d): the retrieval below is target-only ΔΩ — numerically MBSP.
-            # Record the method that actually ran, not the one requested, so the
-            # row never claims a reference-differenced result it does not have.
-            flags.append("no_reference_mbsp_fallback")
-            method = "mbsp"
-
-    # ── Step 2: fetch reference chip(s) (skipped for MBSP) ──
+    # ── Step 2: fetch target chip ──
     check_cancel()
-    ref_chip: RetrievalChip | None = None
-    # Reference-pass AMF: the member median for a composite (declared
-    # approximation — solar zenith drifts over the member span), else the single
-    # reference's own AMF. None when there is no reference pass.
-    ref_amf: float | None = None
-    reference_members: list[ReferenceMember] = []
-    composite_amf_spread = 0.0
-    if method == "mbmp" and composite_members:
-        progress(2, f"Fetching {len(composite_members)} reference chips")
-        # Serial fetches — each rides the shared ee_call semaphore; never a new
-        # parallel EE path (k = COMPOSITE_SIZE round-trips per analyze).
-        member_chips = [fetch_chip(m, bbox) for m in composite_members]
-        ref_chip = _median_composite_chip(member_chips)
-        member_amfs = [m.amf for m in composite_members]
-        ref_amf = float(np.median(member_amfs))
-        composite_amf_spread = float(max(member_amfs) - min(member_amfs))
-        if composite_amf_spread > AMF_SPREAD_MAX:
-            flags.append("composite_amf_spread")
-        reference_members = [
-            ReferenceMember(
-                scene_id=m.scene_id,
-                days_from_target=(m.time - target.time).total_seconds() / 86400.0,
-                amf=m.amf,
-            )
-            for m in composite_members
-        ]
-    elif method == "mbmp" and reference is not None:
-        progress(2, "Fetching reference chip")
-        ref_chip = fetch_chip(reference, bbox)
-        ref_amf = reference.amf
-    else:
-        progress(2, "skipped")
-
-    # ── Step 3: fetch target chip ──
-    check_cancel()
-    progress(3, "Fetching target chip")
+    progress(2, "Fetching target chip")
     target_chip = fetch_chip(target, bbox)
     grid = target_chip.grid
+    source_rc = _resolve_source_rc(source_lonlat, grid)
     rgb = np.stack(
         [target_chip.bands["B4"], target_chip.bands["B3"], target_chip.bands["B2"]], axis=-1
     ).astype(np.float32)
     # Chip-validity diagnostics (Phase 9; flag-only, nothing is gated on them).
     flags.extend(chip_flags(target_chip.bands))
+
+    # ── Step 3: choose + fetch reference chip(s) (skipped for MBSP) ──
+    check_cancel()
+    reference: S2Scene | None = None
+    ref_chip: RetrievalChip | None = None
+    # Reference-pass AMF: the member median for a composite (declared
+    # approximation — solar zenith drifts over the member span), else the single
+    # reference's own AMF. None when there is no reference pass.
+    ref_amf: float | None = None
+    quality: ReferenceQuality | None = None
+    skipped_references: list[SkippedReference] = []
+    # Empty ⇒ single-reference mode.
+    reference_members: list[ReferenceMember] = []
+    composite_amf_spread = 0.0
+    if method == "mbsp":
+        progress(3, "skipped")
+    elif reference_scene_id is not None:
+        # An explicit scene is single mode by construction (composite ignored).
+        progress(3, "Fetching reference chip")
+        reference = by_id.get(reference_scene_id)
+        if reference is None:
+            raise RetrievalError(
+                f"Reference scene {reference_scene_id!r} not found, or its metadata is incomplete."
+            )
+        ref_chip = fetch_chip(reference, bbox)
+        quality = reference_quality(target_chip.bands, ref_chip.bands, source_rc)
+    else:
+        if reference_mode == "composite":
+            candidates = pick_reference_set(target, reference_pool, COMPOSITE_SIZE)
+            if len(candidates) < COMPOSITE_MIN:
+                flags.append("composite_reference_unavailable")  # graceful single fallback
+            else:
+                progress(3, f"Fetching {len(candidates)} reference chips")
+                # Serial fetches — each rides the shared ee_call semaphore; never a new
+                # parallel EE path (k = COMPOSITE_SIZE round-trips per analyze).
+                ref_chip = _median_composite_chip([fetch_chip(m, bbox) for m in candidates])
+                reference = candidates[0]  # nearest member = the display anchor
+                quality = reference_quality(target_chip.bands, ref_chip.bands, source_rc)
+                member_amfs = [m.amf for m in candidates]
+                ref_amf = float(np.median(member_amfs))
+                composite_amf_spread = float(max(member_amfs) - min(member_amfs))
+                if composite_amf_spread > AMF_SPREAD_MAX:
+                    flags.append("composite_amf_spread")
+                reference_members = [
+                    ReferenceMember(
+                        scene_id=m.scene_id,
+                        days_from_target=(m.time - target.time).total_seconds() / 86400.0,
+                        amf=m.amf,
+                    )
+                    for m in candidates
+                ]
+        if ref_chip is None:
+            progress(3, "Choosing a reference")
+            ranked = rank_references(target, reference_pool)
+            if ranked:
+                ref_chip, quality, skipped_references = choose_reference(
+                    target_chip, ranked, bbox, source_rc, check_cancel
+                )
+                reference = ref_chip.scene
+            else:
+                # Nothing qualified (every candidate > 30 % cloud, or none within
+                # 1–120 d): the retrieval below is target-only ΔΩ — numerically MBSP.
+                # Record the method that actually ran, not the one requested, so the
+                # row never claims a reference-differenced result it does not have.
+                flags.append("no_reference_mbsp_fallback")
+                method = "mbsp"
+    if reference is not None:
+        if ref_amf is None:
+            ref_amf = reference.amf
+        if reference.relative_orbit != target.relative_orbit:
+            flags.append("different_orbit_reference")
+        t_tile, r_tile = _mgrs_tile(target.scene_id), _mgrs_tile(reference.scene_id)
+        if t_tile and r_tile and t_tile != r_tile:
+            flags.append("cross_tile_reference")
+    if quality is not None:
+        if not quality.complete:
+            flags.append("incomplete_reference")
+        if not quality.matches:
+            flags.append("reference_mismatch")
 
     # ── Step 4: sample wind (×3) ──
     check_cancel()
@@ -418,7 +484,6 @@ def analyze(
     # ── Step 6: mask ──
     check_cancel()
     progress(6, "Detecting plume")
-    source_rc = _resolve_source_rc(source_lonlat, grid)
 
     # ── Step 7: Monte-Carlo quantification ──
     check_cancel()
@@ -532,7 +597,7 @@ def analyze(
         calibration=calibration,
         flags=flags,
         clip_fractions=clip_fractions,
-        reference_mode="composite" if composite_members else "single",
+        reference_mode="composite" if reference_members else "single",
         reference_members=reference_members,
         composite_amf_spread=composite_amf_spread,
         n_hot_target=n_hot_target,
@@ -543,4 +608,6 @@ def analyze(
             else None
         ),
         surface_change=ground_change,
+        reference_quality=quality,
+        skipped_references=skipped_references,
     )

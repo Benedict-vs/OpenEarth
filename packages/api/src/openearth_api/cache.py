@@ -38,7 +38,9 @@ if TYPE_CHECKING:
 # 8: source anchoring — plumes cut from their source by the opening are linked back, the
 #    k-sweep stays on the object the reported mask shows, and the source pixel is the
 #    containing one.
-ALGO_VERSION = 8
+# 9: the automatic reference choice looks at the pixels and passes over a scene that is
+#    clouded here or does not cover the chip; sparse_chip counts the zeros outside a swath.
+ALGO_VERSION = 9
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

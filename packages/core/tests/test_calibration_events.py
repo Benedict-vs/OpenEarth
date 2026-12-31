@@ -11,7 +11,9 @@ import importlib.util
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from openearth.geometry import BBox
@@ -163,3 +165,83 @@ def test_committed_baseline_schema_and_consistency() -> None:
     for r in baseline["events"]:
         if r["excluded"]:
             assert r["exclusion_reason"]
+
+
+# ── The mask must be on the published plume ──
+
+
+def _overlap_case() -> tuple[object, object, str]:
+    """A 10x10 grid of 1-degree pixels and an outline over columns 2-5, rows 2-3."""
+    from openearth.ee.pixels import GridSpec
+
+    grid = GridSpec(x0=0.0, y0=10.0, xscale=1.0, yscale=1.0, width=10, height=10)
+    return _load_harness(), grid, "MULTIPOLYGON (((2.1 7.9, 5.9 7.9, 5.9 6.1, 2.1 6.1, 2.1 7.9)))"
+
+
+def test_outline_overlap_measures_both_shares() -> None:
+    harness, grid, wkt = _overlap_case()
+    outline = harness._parse_outline(wkt)  # type: ignore[attr-defined]
+    mask = np.zeros((10, 10), dtype=bool)
+    mask[2, 4:8] = True  # two of four pixels inside, two of the outline's eight covered
+    inside, covered = harness.outline_overlap(mask, grid, outline)  # type: ignore[attr-defined]
+    assert inside == pytest.approx(0.5)
+    assert covered == pytest.approx(0.25)
+
+
+def test_outline_parser_reads_every_polygon() -> None:
+    harness, _grid, _wkt = _overlap_case()
+    rings = harness._parse_outline(  # type: ignore[attr-defined]
+        "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)), ((5 5, 6 5, 6 6, 5 5)))"
+    )
+    assert [ring[0] for ring in rings] == [(0.0, 0.0), (5.0, 5.0)]
+
+
+@pytest.mark.parametrize(
+    ("has_outline", "mask_col", "source_hit", "counted"),
+    [
+        (True, 4, False, True),  # off the listed position but on the published plume
+        (True, 8, True, False),  # at the source, yet not on the published plume
+        (False, 8, True, True),  # no outline: the source decides
+        (False, 4, False, False),
+    ],
+)
+def test_run_event_counts_only_masks_on_the_plume(
+    monkeypatch: pytest.MonkeyPatch,
+    has_outline: bool,
+    mask_col: int,
+    source_hit: bool,
+    counted: bool,
+) -> None:
+    harness, grid, wkt = _overlap_case()
+    mask = np.zeros((10, 10), dtype=bool)
+    mask[2, mask_col] = True
+    result = SimpleNamespace(
+        flags=[],
+        source_distance_m=120.0,
+        reference_members=[],
+        composite_amf_spread=0.0,
+        emission=SimpleNamespace(q_kg_h=5000.0, q_sigma_kg_h=1000.0),
+        delta_omega=np.full((10, 10), 0.2),
+        grid=grid,
+        plume=SimpleNamespace(mask=mask, source_hit=source_hit),
+    )
+    monkeypatch.setattr(harness, "analyze", lambda *_a, **_k: result)
+    event = {
+        "id": "x",
+        "region": "r",
+        "method": "mbmp",
+        "bbox": [0.0, 0.0, 1.0, 1.0],
+        "published_q_t_h": 6.0,
+        "published_sigma_t_h": 1.0,
+        "target_scene_id": "T",
+        "source_lonlat": [0.5, 0.5],
+    }
+    outline = harness._parse_outline(wkt) if has_outline else None  # type: ignore[attr-defined]
+    row = harness.run_event(event, outline=outline)  # type: ignore[attr-defined]
+    assert row["excluded"] is not counted
+    if counted:
+        assert row["q_ours_t_h"] == 5.0
+    else:
+        assert row["q_ours_t_h"] is None  # its rate must not look like this source's rate
+        assert row["q_off_plume_t_h"] == 5.0
+        assert "not_detected" in row["exclusion_reason"]

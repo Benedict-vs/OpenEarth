@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -413,7 +414,7 @@ def test_mbsp_skips_reference_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert counts["fetch_chip"] == 1  # target only
     assert result.reference is None
-    assert steps[1] == (2, 7, "skipped")
+    assert steps[2] == (3, 7, "skipped")
     assert [s[0] for s in steps] == [1, 2, 3, 4, 5, 6, 7]
 
 
@@ -676,3 +677,102 @@ def test_surface_change_flag(monkeypatch: pytest.MonkeyPatch, sooty: bool) -> No
     mbsp_run = analyze(_BBOX, "20180619T074619_x", method="mbsp", mc=McParams(n=50, seed=1))
     assert mbsp_run.surface_change is None
     assert "surface_change" not in mbsp_run.flags
+
+
+# ── reference check: automatic runs pass over unusable scenes ──
+
+
+def _install_reference_series(
+    monkeypatch: pytest.MonkeyPatch, spoil: dict[str, str], n_candidates: int = 7
+) -> tuple[list[S2Scene], list[str]]:
+    """References 5, 10, … days before the target; *spoil* maps scene_id → cloud | half."""
+    target = _target_scene()
+    refs = [_member(f"R{i}", 19 - 2 * i) for i in range(1, n_candidates + 1)]
+    fetched: list[str] = []
+
+    def fake_fetch_chip(scene: S2Scene, bbox: BBox, **_k: object) -> RetrievalChip:
+        fetched.append(scene.scene_id)
+        if scene.scene_id == target.scene_id:
+            return _chip_from_delta_omega(scene, _truth_delta_omega())
+        chip = _chip_from_delta_omega(scene, np.zeros(_SHAPE))
+        defect = spoil.get(scene.scene_id)
+        if defect == "half":
+            for band in chip.bands.values():
+                band[:, _SHAPE[1] // 2 :] = 0.0
+        elif defect is not None:
+            rows = int(_SHAPE[0] * float(defect))
+            chip.bands["B2"][:rows] += 0.3
+        return chip
+
+    monkeypatch.setattr(detect_mod, "list_scenes", lambda *_a, **_k: [target, *refs])
+    monkeypatch.setattr(detect_mod, "fetch_chip", fake_fetch_chip)
+    monkeypatch.setattr(
+        detect_mod,
+        "sample_wind_at",
+        lambda _roi, when, **_k: WindSample.from_uv(when, 4.0, 0.0, ERA5_LAND_HOURLY_ID),
+    )
+    return refs, fetched
+
+
+def test_automatic_reference_passes_over_cloudy_and_incomplete_scenes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _refs, fetched = _install_reference_series(monkeypatch, {"R1": "0.5", "R2": "half"})
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert result.reference is not None
+    assert result.reference.scene_id == "R3"
+    assert [s.scene_id for s in result.skipped_references] == ["R1", "R2"]
+    assert fetched[1:] == ["R1", "R2", "R3"]  # stops at the first usable one
+    assert result.reference_quality is not None
+    assert result.reference_quality.usable
+    assert not {"incomplete_reference", "reference_mismatch"} & set(result.flags)
+    assert result.plume.n_pixels > 0
+
+
+def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spoil = {"R1": "half", "R2": "0.9", "R3": "0.4", "R4": "0.6", "R5": "0.8"}
+    _refs, fetched = _install_reference_series(monkeypatch, spoil)
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert result.reference is not None
+    assert result.reference.scene_id == "R3"
+    assert "reference_mismatch" in result.flags
+    assert "incomplete_reference" not in result.flags
+    assert len(result.skipped_references) == detect_mod.REFERENCE_ATTEMPTS - 1
+    assert len(fetched) == 1 + detect_mod.REFERENCE_ATTEMPTS  # R6 and R7 are never fetched
+
+
+def test_a_clear_reference_with_a_gap_beats_a_complete_clouded_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spoil = {"R1": "0.9", "R2": "half"}
+    _install_reference_series(monkeypatch, spoil, n_candidates=2)
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert result.reference is not None
+    assert result.reference.scene_id == "R2"
+    assert "incomplete_reference" in result.flags
+    assert "reference_mismatch" not in result.flags
+
+
+def test_explicit_reference_is_kept_but_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
+    _refs, fetched = _install_reference_series(monkeypatch, {"R1": "half"})
+    result = analyze(_BBOX, _target_scene().scene_id, reference_scene_id="R1", mc=McParams(n=50))
+    assert result.reference is not None
+    assert result.reference.scene_id == "R1"
+    assert "incomplete_reference" in result.flags
+    assert result.skipped_references == []
+    assert len(fetched) == 2
+
+
+def test_a_clear_target_in_a_cloudy_tile_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    target = replace(_target_scene(), cloud_pct=95.0)
+    _install_fakes(monkeypatch, target_delta=_truth_delta_omega(), target=target)
+    unfiltered = detect_mod.list_scenes
+
+    def list_scenes_with_limit(*args: object, max_cloud: float, **_k: object) -> list[S2Scene]:
+        return [s for s in unfiltered(*args) if s.cloud_pct <= max_cloud]  # type: ignore[arg-type]
+
+    monkeypatch.setattr(detect_mod, "list_scenes", list_scenes_with_limit)
+    result = analyze(_BBOX, target.scene_id, mc=McParams(n=50))
+    assert result.plume.n_pixels > 0
