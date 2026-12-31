@@ -20,7 +20,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openearth.errors import JobError, RetrievalError
-from openearth.methane.constants import SIGMA_U10_FLOOR_MS
+from openearth.methane.constants import SIGMA_U10_FLOOR_MS, SUPPORTED_SPACECRAFT
 from openearth.methane.conversion import (
     CH4Lut,
     delta_omega_to_xch4_ppb,
@@ -301,7 +301,9 @@ class _Steps:
 
 
 def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S2Scene]]:
-    """The target, and every scene around it that could serve as its reference, by id."""
+    """The target, and all scenes around it by id: itself, and cloudy ones too.
+
+    The automatic reference choice narrows them down; a given reference may be any."""
     target_day = _scene_date(target_scene_id)
     start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
@@ -314,7 +316,17 @@ def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S
             f"Target scene {target_scene_id!r} not found over this ROI, "
             "or its metadata is incomplete."
         )
+    _require_supported(target)
     return target, by_id
+
+
+def _require_supported(scene: S2Scene) -> None:
+    """Refuse a scene the LUTs cannot invert before anything is fetched for it."""
+    if scene.spacecraft not in SUPPORTED_SPACECRAFT:
+        raise RetrievalError(
+            f"Scene {scene.scene_id!r} is from {scene.spacecraft}, which the methane retrieval "
+            f"does not support yet; pick one from {' or '.join(sorted(SUPPORTED_SPACECRAFT))}."
+        )
 
 
 @dataclass(frozen=True)
@@ -345,6 +357,7 @@ def _given_reference(
         raise RetrievalError(
             f"Reference scene {scene_id!r} not found, or its metadata is incomplete."
         )
+    _require_supported(scene)
     chip = fetch_chip(scene, bbox)
     quality = reference_quality(target.bands, chip.bands, source_rc)
     return _Reference(scene, chip, scene.amf, quality)
@@ -512,7 +525,9 @@ def _shape_at_source(
     source_rc: tuple[int, int] | None,
     wind: WindSample,
 ) -> tuple[ShapeEvidence | None, bool]:
-    """The plume-shape test at a given source, and whether the ground there is blind."""
+    """The plume-shape test at a given source, and whether the ground there is blind.
+
+    Without a source there is no shape test, and the whole area is judged for blindness."""
     mask_ends = (float(mask_lut.delta_omega[0]), float(mask_lut.delta_omega[-1]))
     passes = (target.mask_d_omega, reference.mask_d_omega)
     blind = blind_fraction(*passes, mask_ends, source_rc) > BLIND_FRACTION_MAX
@@ -535,7 +550,8 @@ def _plume_flags(
     target: RetrievalChip,
     ground_change: float | None,
 ) -> list[str]:
-    """False-positive evidence on a mask that is not empty (Phase 9; flag-only)."""
+    """What makes a mask that is not empty doubtful (flag-only): where it sits, and
+    whether it behaves like gas (B12 dimming, visible bands, changed ground)."""
     flags: list[str] = []
     if plume.source_hit is False:
         flags.append("source_not_in_mask")

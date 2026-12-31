@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from openearth.ee.pixels import GridSpec, grid_for
-from openearth.errors import JobError
+from openearth.errors import JobError, RetrievalError
 from openearth.geometry import BBox
 from openearth.methane import detect as detect_mod
 from openearth.methane.conversion import forward_signal, load_lut
@@ -401,6 +401,18 @@ def test_cross_tile_reference_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     result = analyze(_BBOX, target.scene_id, method="mbmp", mc=McParams(n=50, seed=1))
     assert "cross_tile_reference" in result.flags
+
+
+@pytest.mark.parametrize("role", ["target", "reference"])
+def test_unsupported_spacecraft_is_refused_before_its_chip_is_fetched(
+    monkeypatch: pytest.MonkeyPatch, role: str
+) -> None:
+    scenes = {"target": _target_scene(), "reference": _reference_scene()}
+    scenes[role] = replace(scenes[role], spacecraft="Sentinel-2C")
+    counts = _install_fakes(monkeypatch, target_delta=np.zeros(_SHAPE), **scenes)
+    with pytest.raises(RetrievalError, match=r"Sentinel-2C, which .* does not support"):
+        analyze(_BBOX, scenes["target"].scene_id, reference_scene_id=scenes["reference"].scene_id)
+    assert counts["fetch_chip"] == (0 if role == "target" else 1)  # the target's own chip
 
 
 def test_mbsp_skips_reference_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
