@@ -16,6 +16,7 @@ import type {
 import {
   FLAG_HINTS,
   ML_Q_CAPTION,
+  type NumberRow,
   NOISE_FLOOR_TOOLTIP,
   describeApiError,
   detectionNumbers,
@@ -24,6 +25,7 @@ import {
   mlDetectionNumbers,
   pctFraction,
   verdictBadge,
+  visibleFromRows,
 } from "../../lib/methane";
 import { isStillOnSite, useMethaneStore } from "../../stores/methaneStore";
 import { McHistogram } from "./McHistogram";
@@ -76,19 +78,14 @@ export function DetectionDetail() {
       {isMl ? (
         <MlCandidatePanel detail={detail} />
       ) : noPlume ? (
-        <p className="muted no-plume">No plume detected above the kσ threshold at this scene.</p>
+        <>
+          <p className="muted no-plume">No plume detected above the kσ threshold at this scene.</p>
+          <NumbersTable rows={visibleFromRows(detail)} />
+          <FlagHints flags={detail.flags} />
+        </>
       ) : (
         <>
-          <table className="numbers-table">
-            <tbody>
-              {detectionNumbers(detail).map((row) => (
-                <tr key={row.label}>
-                  <th>{row.label}</th>
-                  <td>{row.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <NumbersTable rows={detectionNumbers(detail)} />
           <div className="hist-block">
             <h4>Monte-Carlo Q</h4>
             <McHistogram histogram={histogram} />
@@ -217,29 +214,50 @@ function FlareState({ detail }: { detail: DetectionDetailT }) {
   );
 }
 
+function NumbersTable({ rows }: { rows: NumberRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <table className="numbers-table">
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label}>
+            <th title={row.hint}>{row.label}</th>
+            <td>{row.value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function FlagHints({ flags }: { flags: string[] }) {
+  const shown = flags.filter((f) => f !== "no_plume");
+  if (!shown.length) return null;
+  return (
+    <div className="flag-hints">
+      {shown.map((f) => (
+        <span key={f} className="flag-hint" title={FLAG_HINTS[f] ?? "QC flag"}>
+          {f}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** Phase 7 inversion/mask diagnostics: QC-flag hints, in-mask LUT-range clipping,
  * and the mask's k-sensitivity (fixes 2, 3, 4). */
 function PhysicsDiagnostics({ detail }: { detail: DetectionDetailT }) {
   const result = (detail.result ?? {}) as Record<string, unknown>;
   const clip = (result.clip_fractions ?? {}) as Record<string, number>;
   const byK = (result.mask_npx_by_k ?? {}) as Record<string, number>;
-  const flags = detail.flags.filter((f) => f !== "no_plume");
   // Sort by numeric k — JS iterates integer-like object keys ("2") before "1.5".
   const kEntries = Object.entries(byK).sort((a, b) => Number(a[0]) - Number(b[0]));
   const hasClip = Object.keys(clip).length > 0;
 
-  if (!flags.length && !hasClip && !kEntries.length) return null;
+  if (!detail.flags.length && !hasClip && !kEntries.length) return null;
   return (
     <div className="diagnostics">
-      {flags.length > 0 ? (
-        <div className="flag-hints">
-          {flags.map((f) => (
-            <span key={f} className="flag-hint" title={FLAG_HINTS[f] ?? "QC flag"}>
-              {f}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      <FlagHints flags={detail.flags} />
       {hasClip || kEntries.length ? (
         <table className="numbers-table diag-table">
           <tbody>

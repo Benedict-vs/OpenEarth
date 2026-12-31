@@ -47,6 +47,7 @@ from openearth_api.services import embeddings, export, inspect, thumbnails, tile
 # date → (metadata complete, plume strength as peak ΔΩ in mol/m²)
 SCENES = {
     "20240705": (False, 0.0),  # no view angle: must be skipped, not break the search
+    "20240706": (True, 0.11),  # a plume too faint for the mask rule
     "20240710": (True, 0.0),  # plume-free reference
     "20240715": (True, 1.2),  # reference with its own plume at the source
     "20240718": (True, 0.0),  # nearest day, but CLOUDED: the automatic choice must pass over it

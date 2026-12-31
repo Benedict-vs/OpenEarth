@@ -980,6 +980,11 @@ earlier):
 | Strong plumes, with the 186 scenes above (not independent) | 44 of 128 | 55 of 128 | 21 |
 | Plume-free dates, with the 186 scenes above (not independent) | 9 of 157 | 10 of 157 | 5 |
 
+These are small numbers. The hint comes up on 17 % of the strong plumes (95 % interval 7 to 34 %) and 5 % of the
+plume-free dates (1 to 13 %), and even that difference could be chance (Fisher p = 0.06). 13 against 11 is no
+measurable gain over the mask rule either: the advantage at equal false hits comes from scenes in view when the
+cut was chosen. So the hint is a reason to look, not evidence, and the Lab says so.
+
 `possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
 a source and a reference pass. All of this was measured on chips of about 5 km. On the Lab's default 10 km area, for
 28 strong plumes and 28 plume-free dates with the same references, the score rises by 0.3 in the median, and the test
@@ -991,7 +996,10 @@ In UNEP's plume scenes the medians are 5.4 and 10.6 t/h. Of the 146 strong plume
 35 % are above the upper rate of their scene, and 73 % of those are found; between the two rates 48 %; below,
 25 %. So real plumes do worse than synthetic ones, which would give 62 % found overall against 49 %. The synthetic
 plumes had winds of 2.7 to 3.8 m/s. For real ones the scaling holds up to 6 m/s (40 of 54 above the upper
-rate found, all rates) and fails beyond (1 of 6), so no limit is given there.
+rate found, all rates) and fails beyond (1 of 6), so no limit is given there. None is given either where the
+source is on blind ground (§7). Blind pixels and pixels without data are left out of the comparison: they are exactly
+0 and would pass for very quiet ground. With less than half of the area seen, or of the 300 m around the source,
+the test gives no answer.
 
 Most of what is still missed is below what the difference of two scenes can show in that place. Finding more needs a
 quieter background, for example more reference scenes.
