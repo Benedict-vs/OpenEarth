@@ -356,6 +356,16 @@ is a human PATCH only).
   snowed over or cut off; in a few cases it is the target that is clouded or hazy, and then no
   reference helps.
   The ML scan still takes the first-ranked reference unchecked, as its training data did.
+- **Blind ground (`blind_ground`, ALGO 10).** Each pass is inverted on its own, and the LUT ends at
+  ΔΩ = −0.5 mol/m², which is a ΔR of +0.023 to +0.046 depending on spacecraft and view. Ground whose
+  B12/B11 is just 3 % or so brighter than the scene's fit clips in both passes, and the difference is
+  exactly 0. A plume above it shows only the part that brings the pass back into the LUT: on ground
+  6 % too bright (Sentinel-2A, AMF 2.3) a column of 0.3 mol/m² vanishes and one of 1.2 reads 0.6. On
+  312 UNEP scenes more than a fifth of the ground within 1 km of the source is blind in 43. On five
+  the noise level itself is 0 and nothing can be found at all, among them a plume published at
+  218 t/h. The flag fires above 20 %: "no plume" is then not an answer. It also fires when a pass has no
+  usable pixel at all around the source. An obvious fix, inverting the ratio of the two passes once so
+  that fixed ground cancels first, was tried and not adopted (§8.5).
 - **Changed ground reads as methane (`surface_change`, ALGO 8).** MBMP assumes the ground is the same
   in both scenes. After the Karaturun blowout it was not: burnt ground gives rates of hundreds of t/h
   (§8.4). `evidence.surface_change` measures it in B8A and B11, which methane barely affects: the
@@ -911,6 +921,34 @@ Limits: 17 scenes, chosen by hand; satellite-derived truth everywhere except Ehr
 location was supplied, so this says nothing about blind search. The journal version of the Karaturun
 study and the Ehrenberg supplement could not be opened when the values were checked. The JSON records
 which version each value was checked against.
+
+### 8.5 A plume-shape test at a known source (2026-12-31, not adopted)
+
+**Why.** Of UNEP's plumes at ≥ 5 t/h the current rule (a solid piece of mask within ±60 m of the source)
+finds about a third. UNEP's own reference scenes barely change that (22 instead of 19 of 56). Yet for
+73 % of the missed ones the published outline stands out in our ΔΩ field against 95 % of same-shape
+places in the scene. That is an upper bound, since the outline was drawn on the same scene.
+
+**What was tried.** 32 plume templates starting at the source (16 directions, two lengths, background from
+the flanks), restricted to ±68° of the ERA5 wind and scored against the same template all over the scene.
+The footprint is then the smoothed field above 2.5 σ inside the downwind cone. Everything was set on 156
+plumes and 156 plume-free dates. The pass marks were written down before one look at 93 further
+plumes (≥ 5 t/h) and 93 plume-free dates at 40 other sources.
+
+| | Set it was built on | Fresh sources |
+|---|---|---|
+| Strong plumes found, current rule → shape test | 39 % → 63 % | 35 % → 55 % (+19 points, 95 % interval +7 to +32) |
+| Footprint at least half inside the outline | 33 % → 53 % | 29 % → 42 % |
+| False hits on plume-free dates | 10 % → 10 % | 8 % → 17 % (allowed: +5 points) |
+| Rate / published, median; log-scatter | 0.73; 0.18 → 0.85; 0.16 | 0.65; 0.27 → 0.82; 0.33 |
+
+**Verdict: not adopted.** It does find more, but on fresh sources the false hits rose from 7 to 16 of 93
+dates, about twice what the pass mark allowed, and the rates scatter no less. Whether it is really worse
+there than on the set it was built on is open (10 % against 17 % could be chance, p ≈ 0.12). A cut chosen to repair
+that on the same scenes would need another fresh set. "Plume-free" is UNEP's reading, so some of the
+false hits may be faint plumes; not checked.
+Inverting the pass ratio instead of each pass did not help either (footprint inside the outline
+42 % → 38 %, interval −12 to +3) and brought back rates several times too high on bright ground.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

@@ -54,6 +54,8 @@ _CHANGED_B2_ABS = 0.10
 # Half-width of the window around a given source that must pass on its own (1 km at 20 m):
 # one cloud over the source ruins a run whose chip is otherwise clear.
 _REFERENCE_SOURCE_PX = 50
+# Above this share of blind ground "no plume" is not an answer (methods §7).
+BLIND_FRACTION_MAX = 0.20
 # Mean B2 (blue) TOA reflectance above this is a cloud/haze proxy.
 CLOUDY_B2_MEAN = 0.25
 
@@ -165,6 +167,36 @@ class ReferenceQuality:
     def matching_share(self) -> float:
         """Fraction of the target's pixels with reference data that looks the same."""
         return self.coverage * (1.0 - self.changed_fraction)
+
+
+def blind_fraction(
+    target_omega: NDArray[np.float64],
+    reference_omega: NDArray[np.float64],
+    grid_ends: tuple[float, float],
+    source_rc: tuple[int, int] | None = None,
+) -> float:
+    """Share of the ground that shows nothing in an MBMP difference.
+
+    Each pass is inverted on its own and clips at the ends of the LUT's ΔΩ grid. Where
+    both passes sit on the same end the difference is exactly 0: gas above it was too thin
+    to bring the target back into the grid. With *source_rc* only the 2 km around the
+    source count. Without a single usable pixel the answer is 1: nothing can be seen there.
+    """
+    if source_rc is not None:
+        row, col = source_rc
+        half = _REFERENCE_SOURCE_PX
+        window = (
+            slice(max(0, row - half), row + half + 1),
+            slice(max(0, col - half), col + half + 1),
+        )
+        target_omega, reference_omega = target_omega[window], reference_omega[window]
+    seen = np.isfinite(target_omega) & np.isfinite(reference_omega)
+    if not seen.any():
+        return 1.0
+    blind = np.zeros(seen.shape, dtype=bool)
+    for end in grid_ends:
+        blind |= (target_omega == end) & (reference_omega == end)
+    return float(blind[seen].mean())
 
 
 def reference_quality(

@@ -776,3 +776,21 @@ def test_a_clear_target_in_a_cloudy_tile_is_accepted(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(detect_mod, "list_scenes", list_scenes_with_limit)
     result = analyze(_BBOX, target.scene_id, mc=McParams(n=50))
     assert result.plume.n_pixels > 0
+
+
+@pytest.mark.parametrize(("bright_columns", "flagged"), [(0.1, False), (0.4, True)])
+def test_ground_too_bright_for_the_lut_is_flagged_blind(
+    monkeypatch: pytest.MonkeyPatch, bright_columns: float, flagged: bool
+) -> None:
+    rng = np.random.default_rng(5)
+    r11 = np.full(_SHAPE, 0.2)
+    r12 = 0.2 * (1.0 + rng.normal(0.0, 0.002, _SHAPE))
+    r12[:, : int(bright_columns * _SHAPE[1])] *= 1.2  # clips in both passes
+    _install_fakes(monkeypatch, target_delta=np.zeros(_SHAPE))
+
+    def fetch(scene: S2Scene, _bbox: BBox, **_k: object) -> RetrievalChip:
+        return _textured_chip(scene, r11, r12 * (1.0 + rng.normal(0.0, 0.002, _SHAPE)))
+
+    monkeypatch.setattr(detect_mod, "fetch_chip", fetch)
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=20))
+    assert ("blind_ground" in result.flags) is flagged
