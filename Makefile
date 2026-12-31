@@ -1,4 +1,4 @@
-.PHONY: sync test test-ee lint fmt typecheck check api dev gen
+.PHONY: sync test test-ee lint fmt typecheck check e2e api dev gen
 
 sync:            ## Install/refresh the whole dev environment
 	uv sync --all-packages
@@ -20,7 +20,10 @@ fmt:             ## Auto-format
 typecheck:       ## mypy (strict) on core
 	uv run mypy
 
-check: lint typecheck test  ## Everything CI runs
+check: lint typecheck test  ## The Python checks CI runs
+
+e2e:             ## Browser tests: built web app + real API, Earth Engine replaced
+	pnpm --dir apps/web e2e
 
 api:             ## Run the FastAPI dev server
 	uv run uvicorn openearth_api.main:app --reload --port 8000

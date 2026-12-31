@@ -24,6 +24,7 @@ make gen                      # regenerate apps/web/openapi.json + src/api/types
                               #   run after ANY API schema change (CI diff-checks drift)
 pnpm --dir apps/web lint && pnpm --dir apps/web typecheck && pnpm --dir apps/web test -- --run
 pnpm --dir apps/web format:check   # prettier — CI enforces this too; `format` to fix
+make e2e                      # Playwright: built web app + real API, EE replaced (apps/web/e2e); CI job `browser`
 OPENEARTH_EE_TESTS=1 uv run pytest -m ee   # live EE tests (real auth only; never CI)
 docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-safe; docs/deploy.md)
 ```
@@ -238,5 +239,11 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
 
 - Unit tests live in `packages/core/tests` and MUST pass with zero EE calls / no credentials.
 - Live EE tests are `@pytest.mark.ee` (deselected by default via `addopts`).
+- Browser tests live in `apps/web/e2e`. `server.py` runs the real API (jobs, DB, retrieval,
+  frame renderer) and replaces only the functions that contact Earth Engine; EE is never
+  initialised there, so an unreplaced call fails the test. `fixtures.ts` fails any test with an
+  uncaught page error, a failed API call or a request to another host. A new EE-touching route
+  needs its replacement in `server.py`. They do not check real imagery: changes to EE code or the
+  retrieval still need a live run.
 - mypy is strict; modules wrapping EE chains have `warn_return_any` scoped off in root
   `pyproject.toml` (ee's methods return Any — that's the library, not us).

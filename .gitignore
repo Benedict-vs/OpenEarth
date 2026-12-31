@@ -41,6 +41,10 @@ htmlcov/
 # LLMs
 .claude
 
+# Browser tests (apps/web/e2e): built bundle, failure traces
+apps/web/dist-e2e/
+apps/web/test-results/
+
 # Playwright MCP browser-verification artifacts (screenshots, snapshots, console logs)
 .playwright-mcp/
 

@@ -1,0 +1,59 @@
+import { expect, nextTile, openView, recordPosts, test } from "./fixtures";
+
+test("Compare draws both sides and re-mints only the side that changed", async ({ app }) => {
+  const mints = recordPosts(app, "/api/tiles");
+  await openView(app, "Compare");
+  await expect.poll(() => mints.length).toBe(2);
+  await nextTile(app).catch(() => undefined);
+  await app.getByRole("button", { name: "Independent" }).click();
+  await app
+    .locator(".compare-layer-picker")
+    .first()
+    .getByRole("combobox")
+    .last()
+    .selectOption("NDWI");
+  await expect.poll(() => mints.length).toBe(3);
+  expect(mints[2]).toMatchObject({ product: "NDWI" });
+  await expect(app.getByRole("alert")).toHaveCount(0);
+});
+
+test("Timelapse renders, encodes and plays a movie, then deletes it", async ({ app }) => {
+  test.setTimeout(60_000);
+  await app.getByTitle(/^ROI presets and saved AOIs/).selectOption("Heidelberg (Germany)");
+  await openView(app, "Timelapse");
+  await app.getByRole("button", { name: "Draft", exact: true }).click();
+  await app.getByRole("tab", { name: /Renders/ }).click();
+  await expect(app.getByText("succeeded")).toBeVisible({ timeout: 45_000 });
+  const [download] = await Promise.all([
+    app.waitForEvent("download"),
+    app.getByRole("link", { name: "Movie", exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.mp4$/);
+
+  await app.getByTitle("Play this render's frames on the Explore map").click();
+  await expect(app.getByTitle("Stop playback")).toBeVisible();
+
+  await openView(app, "Timelapse");
+  await app.getByRole("tab", { name: /Renders/ }).click();
+  await app.getByRole("button", { name: /^Delete / }).click();
+  await app.getByRole("button", { name: "Confirm?" }).click();
+  await expect(app.getByText("No renders yet")).toBeVisible();
+});
+
+test("Embeddings draws change and clusters", async ({ app }) => {
+  await openView(app, "Embeddings");
+  const tile = nextTile(app);
+  await app.getByRole("button", { name: "Change", exact: true }).click();
+  await tile;
+  await expect(app.locator(".embed-legend")).toBeVisible();
+  await app.getByRole("button", { name: "Clusters", exact: true }).click();
+  await app.getByRole("button", { name: "Cluster this view" }).click();
+  await expect(app.getByText(/clusters \(arbitrary labels\)/)).toBeVisible();
+  await expect(app.getByText(/CC-BY 4\.0/)).toBeVisible();
+});
+
+test("Settings reports the API and model state", async ({ app }) => {
+  await openView(app, "Settings");
+  await expect(app.getByText("API version")).toBeVisible();
+  await expect(app.getByText("not installed", { exact: true })).toBeVisible();
+});
