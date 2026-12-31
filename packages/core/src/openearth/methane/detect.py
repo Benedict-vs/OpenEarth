@@ -51,6 +51,7 @@ from openearth.methane.scenes import (
     rank_references,
 )
 from openearth.methane.scenes import mgrs_tile as _mgrs_tile
+from openearth.methane.shape import ShapeEvidence, shape_evidence
 from openearth.methane.wind import (
     GLOBAL_ERA5_HOURLY_ID,
     WindSample,
@@ -157,6 +158,10 @@ class DetectionResult:
     reference_quality: ReferenceQuality | None = None
     # Better-ranked references an automatic run rejected on their pixels.
     skipped_references: list[SkippedReference] = field(default_factory=list)
+    # Plume-shaped test at the given source and the rate it could have seen there (hint
+    # only, never a mask or a rate). None without a source, without a reference pass, or
+    # where the field cannot be judged.
+    shape: ShapeEvidence | None = None
 
 
 def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
@@ -545,6 +550,13 @@ def analyze(
         if blind_share > BLIND_FRACTION_MAX:
             flags.append("blind_ground")
 
+    shape: ShapeEvidence | None = None
+    if mask_d_omega_r is not None and source_rc is not None:
+        shape = shape_evidence(mask_delta_omega, source_rc, wind.u_ms, wind.v_ms)
+        # Worth a second look only where the mask rule has nothing at the source.
+        if shape is not None and shape.plume_like and not plume.source_hit:
+            flags.append("possible_plume")
+
     if plume.n_pixels == 0:
         flags.append("no_plume")
     else:
@@ -618,4 +630,5 @@ def analyze(
         surface_change=ground_change,
         reference_quality=quality,
         skipped_references=skipped_references,
+        shape=shape,
     )

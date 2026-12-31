@@ -275,6 +275,15 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     ...(typeof r.source_distance_m === "number"
       ? [{ label: "Source → mask", value: fmt(r.source_distance_m, 0, "m") }]
       : []),
+    // Only for MBMP with a source: what a plume there needs to show up in this scene.
+    ...(typeof r.visible_q50_t_h === "number" && typeof r.visible_q90_t_h === "number"
+      ? [
+          {
+            label: "Visible here from",
+            value: `~${fmt(r.visible_q50_t_h, 0)}–${fmt(r.visible_q90_t_h, 0)} t/h`,
+          },
+        ]
+      : []),
     // Only for MBMP with a plume: the B8A/B11 change under the mask against the reference.
     ...(typeof r.surface_change === "number"
       ? [{ label: "Ground change", value: fmt(r.surface_change * 100, 0, "%") }]
@@ -349,6 +358,8 @@ export const FLAG_HINTS: Record<string, string> = {
     "the ground under the mask changed brightness by more than 10 % against the reference scene, in bands methane barely affects (soot, a burn scar, water, construction). MBMP reads that as methane, so the rate can be far too high; pin a reference from after the change",
   incomplete_reference:
     "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
+  possible_plume:
+    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than almost anywhere else in this scene. No rate is given for it; a Q shown here belongs to another object. On 157 plume-free days this test fired on 10 (6%). Of 128 plumes of 5 t/h or more it saw 55 (43%)",
   blind_ground:
     'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there. A plume over it cannot show up: "no plume" is not an answer here, and a rate can be too low',
   reference_mismatch:

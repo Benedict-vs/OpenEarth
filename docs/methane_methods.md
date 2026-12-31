@@ -919,7 +919,7 @@ location was supplied, so this says nothing about blind search. The journal vers
 study and the Ehrenberg supplement could not be opened when the values were checked. The JSON records
 which version each value was checked against.
 
-### 8.5 A plume-shape test at a known source (2026-12-31, not adopted)
+### 8.5 A plume-shape test at a known source (2026-12-31, a hint only)
 
 **Why.** Of UNEP's plumes at ≥ 5 t/h the current rule (a solid piece of mask within ±60 m of the source)
 finds about a third. UNEP's own reference scenes barely change that (22 instead of 19 of 56). Yet for
@@ -939,11 +939,35 @@ plumes (≥ 5 t/h) and 93 plume-free dates at 40 other sources.
 | False hits on plume-free dates | 10 % → 10 % | 8 % → 17 % (allowed: +5 points) |
 | Rate / published, median; log-scatter | 0.73; 0.18 → 0.85; 0.16 | 0.65; 0.27 → 0.82; 0.33 |
 
-**Verdict: not adopted.** It does find more, but the false-hit level did not carry over to other sources,
+**Verdict: not adopted for masks or rates.** It does find more, but the false-hit level did not carry over to other sources,
 and the rates scatter no less. A cut chosen to repair that on the same scenes would need another
 fresh set. "Plume-free" is UNEP's reading, so some of the false hits may be faint plumes; not checked.
 Inverting the pass ratio instead of each pass did not help either (footprint inside the outline
 42 % → 38 %, interval −12 to +3) and brought back rates several times too high on bright ground.
+
+**What ships instead (ALGO 11, `shape.py`): a hint with a stricter cut.** At equal false hits the shape test is the
+better one: on all scenes opened so far, about 48 % of the strong plumes at 6 % false hits, where the mask rule finds
+21 to 27 % at any threshold and window. So the cut went from 4.19 to 5.0. That was chosen after the table above, and
+then checked once on 128 scenes never opened before (some lie near sites used earlier):
+
+| Found, score ≥ 5.0 | Mask rule | Shape test | Either |
+|---|---|---|---|
+| Strong plumes, unopened scenes | 11 of 35 | 13 of 35 | 17 |
+| Plume-free dates, unopened scenes | 2 of 64 | 3 of 64 | 5 |
+| Strong plumes, both fresh sets | 44 of 128 | 55 of 128 | 65 |
+| Plume-free dates, both fresh sets | 9 of 157 | 10 of 157 | 14 |
+
+`possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
+a source and a reference pass. Chips in this test were about 4 × 4 km; larger analysis areas compare
+with more ground and were not tested.
+
+**What a scene can show at all.** The test's own noise gives a limit for each scene. For 1500 synthetic plumes added to
+plume-free fields, the rate that is seen half of the time is 3.2 · noise · U10, and nine times out of ten 6.4 · noise · U10
+(Lab: "Visible here from"). In UNEP's plume scenes the medians are 5.4 and 10.6 t/h. Of the 146 strong plumes in
+fields that can be judged, 35 % are above the nine-in-ten rate of their scene, and 73 % of those are found; between
+the two rates 48 %; below, 25 %. Synthetic plumes would give 62 % found overall, UNEP's give 49 %. So
+the limit is somewhat optimistic for real plumes, and most of what is still missed is lost in the noise of a
+two-scene difference, not in the search. Finding more needs a quieter background, such as more reference scenes.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 
