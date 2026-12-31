@@ -68,7 +68,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `quantify(mask_field=…)` thresholds the frozen-LUT ΔΩ, IME uses reporting ΔΩ),
     `detect.py` (7-step cancellable orchestrator; `analyze(reference_mode="single"|"composite")` —
     Phase 8 opt-in default-off median-composite MBMP reference, k=5, median-AMF + spread flag,
-    single fallback below 3 members; stays default-off because its benefit is untested — the
+    single fallback below 3 members; stays default-off because no gain in plumes found was shown (§8.6) — the
     Phase 8 A/B is VOID (duplicate overpasses in the member sets), never cite it as evidence;
     see the correction in `docs/methane_methods.md` §7.1), `tropomi.py` (S5P screening),
     `validation.py` (IMEO/SRON parse + cross-match; Phase 7 unit-safe importer — explicit

@@ -642,19 +642,27 @@ def test_median_composite_keeps_the_band_ratio() -> None:
     assert np.std(found) < 0.01  # below one day's own noise
 
 
-def test_median_composite_ignores_a_member_outside_its_swath() -> None:
+@pytest.mark.parametrize(("n_members", "n_partial"), [(3, 1), (5, 2), (4, 2), (5, 3)])
+def test_median_composite_has_no_step_where_members_end(n_members: int, n_partial: int) -> None:
+    """Members that cover only half the chip: their level must come from the ground all of them
+    see, and their empty half (0, not NaN) must not enter the median."""
     from openearth.methane.detect import _median_composite_chip
 
-    def chip(b12: float, empty: bool = False) -> RetrievalChip:
+    half = _SHAPE[1] // 2
+    surface_ratio = np.full(_SHAPE, 0.8)
+    surface_ratio[:, half:] = 0.88  # different ground in the two halves
+
+    def chip(partial: bool) -> RetrievalChip:
         bands = {b: np.full(_SHAPE, 0.4, dtype=np.float32) for b in CHIP_BANDS}
-        bands["B12"] = np.full(_SHAPE, b12, dtype=np.float32)
-        if empty:  # outside its swath a scene reads 0, not NaN
+        bands["B12"] = (0.4 * surface_ratio).astype(np.float32)
+        if partial:
             for b in CHIP_BANDS:
-                bands[b][:5] = 0.0
+                bands[b][:, :half] = 0.0
         return RetrievalChip(scene=_member("m", 9), grid=_grid(), bands=bands)
 
-    composite = _median_composite_chip([chip(0.3), chip(0.3, empty=True), chip(0.3)])
-    assert composite.bands["B12"] == pytest.approx(0.3)
+    composite = _median_composite_chip([chip(i < n_partial) for i in range(n_members)])
+    assert composite.bands["B11"] == pytest.approx(0.4)
+    assert composite.bands["B12"] / composite.bands["B11"] == pytest.approx(surface_ratio)
 
 
 def test_source_pixel_is_the_one_containing_the_point() -> None:

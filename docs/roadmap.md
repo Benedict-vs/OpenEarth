@@ -174,7 +174,7 @@ completed frames as a "partial" (`cancelled` manifest, no enum/migration change)
 ≥ 2 frames; `tween` cross-fade smoothing at encode time. (4) opt-in median-composite MBMP reference
 (k = 5 same-orbit/spacecraft, 50 % breakdown point, median-AMF + spread flag) — A/B vs baseline v5
 recorded (methods §7.1), later found **void** (duplicate overpasses in the member sets), so its
-benefit is untested; it ships default-off, no baseline v6. ML scan stays single-reference (channel parity).
+benefit was untested (tried again on 2026-12-31, no gain shown, methods §8.6); it ships default-off, no baseline v6. ML scan stays single-reference (channel parity).
 Leftover handoffs (deliberately not in scope): **D10** Ehret et al. 2022 regression background
 (the literature's recurrent-monitoring machine — co-registration + long series, methods §7.1);
 **D11** ML-tier fate (`ml_eval_v2.json` now exists, scene-F1 0.571 ≥ 0.416 — the promote/retire

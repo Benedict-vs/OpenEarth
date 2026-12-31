@@ -461,7 +461,9 @@ eligible members falls back to single (flagged `composite_reference_unavailable`
 one day and B12 from another. The retrieval reads the ratio of the two, and on 60 plume-free UNEP scenes this made
 the background *noisier* than one reference: the shape test's noise was 1.20 times that of the single reference
 (median). B12 is now rebuilt from the median B12/B11 ratio, and the factor is 0.73. Composite results from before
-ALGO 12 should be run again.
+ALGO 12 should be run again. Where a member covers only part of the area, its empty pixels are left out and its overall
+level is taken on the ground all members see; otherwise the composite gets a step at the member's edge (0.3 to 2.4 % of
+the ratio on synthetic chips). That part was added in review, after the runs behind 0.73 and §8.6.
 
 - **Why a median.** Its 50 % breakdown point is the whole idea: an intermittent plume must
   contaminate the *same pixels in half the members* to survive into the background, whereas the
@@ -984,29 +986,35 @@ rule, and at most 15 % of the plume-free dates may be false hits.
 *Correction (2026-12-31).* This section first called the 128 scenes of that check "never opened before". That was
 wrong: 19 of them (8 strong plumes, 11 plume-free dates) were also among the 186 scenes above. Without them the test
 finds 12 of 27 strong plumes (mask rule 9) and has 3 false hits on 53 plume-free dates (mask rule 2), so the pass
-mark still holds. The scenes opened for §8.6 give a larger and clean check of the unchanged hint, with one reference:
+mark still holds. One more plume-free date shows an opened image from a point 0.5 km away; it is still counted. The 243
+unseen scenes of §8.6 give a larger check of the unchanged hint, with one reference:
 
 | Score ≥ 5.0 | Mask rule | Shape test | Hint: shape test only |
 |---|---|---|---|
 | Strong plumes, first check, clean part | 9 of 27 | 12 of 27 | 6 |
 | Plume-free dates, first check, clean part | 2 of 53 | 3 of 53 | 3 |
-| Strong plumes, §8.6 scenes, 5 km area | 56 of 126 | 61 of 126 | 17 |
-| Plume-free dates, §8.6 scenes, 5 km area | 11 of 127 | 9 of 127 | 5 |
-| Strong plumes, §8.6 scenes, 10 km area | 58 of 126 | 64 of 126 | 17 |
-| Plume-free dates, §8.6 scenes, 10 km area | 16 of 127 | 19 of 127 | 13 |
+| Strong plumes, §8.6 scenes, 5 km area | 52 of 118 | 55 of 118 | 15 |
+| Plume-free dates, §8.6 scenes, 5 km area | 11 of 125 | 9 of 125 | 5 |
+| Strong plumes, §8.6 scenes, 10 km area | 54 of 118 | 58 of 118 | 15 |
+| Plume-free dates, §8.6 scenes, 10 km area | 16 of 125 | 19 of 125 | 13 |
 
-On a 5 km area the hint comes up on 13 % of the strong plumes (95 % interval 8 to 21 %) and on 4 % of the plume-free
-dates (1 to 9 %), Fisher p = 0.007. **On the Lab's default 10 km area it does not separate them:** 13 % against 10 %
-(6 to 17 %), p = 0.44. On the same plume-free dates the larger area adds eight hints and removes none (p = 0.008). A
-likely reason is that the score itself rises on the larger area (by 0.3 in the median on 56 earlier scenes) while the
-cut stays; not checked further. So the hint is a reason to look, not evidence, best read on a 5 km area, and the Lab says so.
+On a 5 km area the hint comes up on 13 % of the strong plumes (95 % interval 7 to 20 %) and on 4 % of the plume-free
+dates (1 to 9 %), Fisher p = 0.018. That rests on half of the sources: at 21 sources near calibration or hand-checked
+ones it is 9 of 65 against 0 of 72, at the 33 sources of earlier UNEP sets 6 of 53 against 5 of 53. The split was looked
+at afterwards, but it means the 5 km result is not secure. **On the Lab's default 10 km area the hint does not separate
+them:** 13 % against 10 % (6 to 17 %), p = 0.69. On the same plume-free dates the larger area adds eight hints and
+removes none (p = 0.008). A likely reason is that the score itself rises on the larger area (by 0.3 in the median on 56
+earlier scenes) while the cut stays; not checked further. These p-values treat scenes as independent, though many share
+a source. The shape test alone is still no measurable gain over the mask rule: 15 plumes gained and 12 lost at 5 km
+(p = 0.70), 15 and 11 at 10 km (p = 0.56). So the hint is a reason to look, not evidence, best read on a 5 km area, and
+the Lab says so.
 
 `possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
 a source and a reference pass. An earlier comparison of the two area sizes on 28 strong plumes and 28 plume-free dates
 showed no more false hits at 10 km (4 on both). It was too small to see what the table shows.
 
 The counts of the first check are from a rerun after blind pixels and pixels without data were left out of the test (see below), with
-nothing tuned. Of 626 runs (19 scenes counted twice) it changed the hint in three, none of them in the independent check, and no mask.
+nothing tuned. Of 626 runs (19 scenes counted twice) it changed the hint in three, none of them in the first check, and no mask.
 
 **What a scene can show at all.** The test's own noise gives a limit for each scene. For 1500 synthetic plumes added to
 plume-free fields, half are seen at 3.2 · noise · U10 and nine in ten at 6.4 · noise · U10 (Lab: "Visible from (simulated)").
@@ -1014,7 +1022,7 @@ In UNEP's plume scenes with a limit the medians are 4.4 and 8.7 t/h. That leaves
 with them 56 of 149 strong plumes. Of the other 93, the test finds 29 of the 36 above the upper rate of their
 scene (81 %), 15 of the 28 between the two rates (54 %) and 9 of the 29 below the lower one (31 %).
 This is not an independent check: the 93 come from the scenes used to choose the cut and from the 186 above. The scenes
-of §8.6 are one, and agree: 27 of 33 above, 21 of 36 between, 3 of 27 below (5 km area).
+of §8.6 are a fresher one, and agree: 23 of 28 above, 19 of 33 between, 3 of 27 below (5 km area).
 Real plumes do worse than synthetic
 ones, which would give 66 % found overall against 57 %. The synthetic plumes had winds of 2.7 to 3.8 m/s. For real
 ones the scaling holds up to 6 m/s (33 of 43 above the upper rate found, all rates) and fails beyond (1 of 6),
@@ -1038,41 +1046,50 @@ false hits?
 median. It is used only where its background is quieter than the single reference's (four scenes in five). All
 thresholds are the shipped ones. Truth is UNEP's table, strong plumes at ≥ 5 t/h.
 
-**The background does get quieter.** The noise falls to 0.75 of the single reference's (median of 60 plume-free
-scenes; 0.8 is expected for five equally noisy days). It gets worse where the single reference is only days away and the ground
+**The background does get quieter.** The shape test's noise falls to 0.75 of the single reference's (median of 60
+plume-free scenes opened before; 0.8 is expected for five equally noisy days). It gets worse where the single reference is only days away and the ground
 or the sun angle changes over the season.
 
-**It does not find more plumes.** The scenes and the pass mark were fixed before opening them: more strong plumes hit
+**No gain in plumes found.** The scenes and the pass mark were fixed before opening them: more strong plumes hit
 by the mask, with the 95 % interval (bootstrap over 0.5° cells) above zero, on the 5 km area, and more of them at 10 km
-as well; false hits at most 4 points higher; rates no more scattered.
+as well; false hits of the mask and of the shape test at most 4 points higher; the rates' log-scatter at most 0.05 higher.
+
+*Ten of the 253 final scenes were not new* (8 strong plumes, 2 plume-free dates). They had been compared with the earlier
+UNEP sets only; calibration events, hand-checked and published scenes were forgotten. This was found in review, by image
+and position against every list, the noise-floor pairs included. The table leaves them out. The images are new, the
+places are not: all 54 sources lie near ones used before.
 
 | Mask at the source | Single | Several | Difference |
 |---|---|---|---|
 | Strong plumes, scenes opened before (5 km) | 64 of 176 | 84 of 176 | +11 points (+6 to +17) |
 | Plume-free dates, scenes opened before (5 km) | 25 of 302 | 24 of 302 | 0 (−3 to +3) |
-| **Strong plumes, final check (5 km)** | **56 of 126** | **57 of 126** | **+1 (−7 to +9)** |
-| Plume-free dates, final check (5 km) | 11 of 127 | 12 of 127 | +1 (−2 to +5) |
-| Strong plumes, final check (10 km) | 58 of 126 | 60 of 126 | +2 (−6 to +9) |
-| Plume-free dates, final check (10 km) | 16 of 127 | 14 of 127 | −2 (−6 to +3) |
+| **Strong plumes, final check (5 km)** | **52 of 118** | **52 of 118** | **0 (−8 to +9)** |
+| Plume-free dates, final check (5 km) | 11 of 125 | 12 of 125 | +1 (−2 to +5) |
+| Strong plumes, final check (10 km) | 54 of 118 | 55 of 118 | +1 (−7 to +9) |
+| Plume-free dates, final check (10 km) | 16 of 125 | 14 of 125 | −2 (−5 to +3) |
 
-**Verdict: not adopted.** The gain on the scenes opened before did not repeat. An effect of a few points in either
-direction is not excluded. The single reference stays the automatic choice.
+With the ten scenes, as the check was first run: 56 and 57 of 126 strong plumes at 5 km (−7 to +9 points), 58 and 60 at 10 km.
+
+**Verdict: not adopted.** The gain on the scenes opened before did not repeat. A true effect anywhere between −8 and
++9 points is not excluded. The single reference stays the automatic choice.
 
 **Weaker plumes** were only looked at on scenes opened before: of 129 plumes below 5 t/h the mask finds 34 instead of
 28 (p = 0.26) and the shape test 54 instead of 39 (p = 0.003). The final check held only plumes at ≥ 5 t/h, so for
 weaker ones there is no clean result.
 
-**What limits detection then.** With several references the simulated "visible from" rates halve (6.4 and 12.6 to 3.3
-and 6.6 t/h in the final check), yet the mask rule finds no more. So background noise alone is not what it lacks. In 55 of
-the 69 strong plumes it still misses, it marks another object in the scene instead. The practical limit is unchanged:
-about 45 % of UNEP's plumes at ≥ 5 t/h are found at the source, with about 9 % false hits (13 % on a 10 km area).
+**What limits detection then.** On the final plume scenes the simulated "visible from" rates fall by about a quarter
+(median factor per scene 0.73). That brought the mask rule no measurable gain, but does not show that noise is no limit: these rates describe the shape test, not the mask rule. In 53 of the 66 strong plumes the mask
+rule still misses with several references, it marks another object in the scene instead. The practical limit is unchanged: with one reference
+and a 5 km area, 36 % (64 of 176) and 44 % (52 of 118) of UNEP's plumes at ≥ 5 t/h are found at the source on the two
+sets, with 8 to 9 % false hits (13 % on a 10 km area).
 
-**Seen, but not tested.** These were not pass criteria and need a check of their own. On the 41 plumes both ways hit, the
-rate's log-scatter against UNEP falls from 0.29 to 0.19 (10 km: 0.32 to 0.19), but on the scenes opened before only
-from 0.25 to 0.23. The shape test passes 72 instead of 61 of 126 strong plumes, with 9 false hits on both. The repaired
-composite option (§7.1), run once on the final scenes, hits 64 of 126 strong plumes (16 gained, 8 lost against one reference; +6 points, −1 to +15) and 14 of 127 plume-free
-dates (6 gained, 3 lost). That can be chance, and it was looked at after the result above, so it is no evidence of a gain.
-An unopened spare set of 92 strong plumes at 43 other sources is kept for one such check.
+**Seen, but not tested.** These were not pass criteria and need a check of their own. On the 37 plumes both ways hit
+where several references were used, the rate's log-scatter against UNEP falls from 0.31 to 0.19 (10 km: 0.36 to 0.20),
+but on the scenes opened before only from 0.25 to 0.23. The shape test passes 65 instead of 55 of 118 strong plumes, with
+9 false hits on both. The repaired composite option (§7.1), run once at 5 km, hits 59 of 118 strong plumes (15 gained, 8
+lost against one reference; +6 points, −2 to +15) and 14 of 125 plume-free dates (6 gained, 3 lost). That can be chance,
+and it was looked at after the result above, so it is no evidence of a gain. A spare set at 43 other sources is kept
+unopened for one such check. By its author's count 3 of its 92 strong plumes are calibration events and must be dropped first.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

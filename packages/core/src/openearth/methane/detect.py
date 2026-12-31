@@ -165,33 +165,44 @@ class DetectionResult:
     shape: ShapeEvidence | None = None
 
 
+# Below this share of pixels that every composite member has, a level taken over them is
+# noise, and each member is scaled by its own pixels instead (declared).
+_MIN_SHARED = 0.01
+
+
 def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
     """Per-pixel median across same-orbit reference chips.
 
-    B12 is rebuilt from the median B12/B11 *ratio*. The retrieval reads only that ratio, and
+    B12 is rebuilt from the median B12/B11 *ratio*. The retrieval works on that ratio, and
     separate medians can take B11 from one day and B12 from another: that made the background
     noisier than a single reference (methods §7.1). Each member's ratio is first divided by
-    its own chip median, so a day that is offset as a whole does not stand out.
+    its own level, so a day that is offset as a whole does not stand out. The level is taken
+    over the pixels every member has: over its own ones, a day that covers half the chip would
+    be scaled by the ground of that half, and the composite would get a step at its edge.
 
-    A pixel that is NaN (masked) in some members medians over the rest; NaN in
-    all of them stays NaN. The nearest member (``chips[0]``) is the display
-    anchor — its scene/grid carry through unchanged.
+    A pixel without data in some members (NaN when masked, 0 outside the swath) medians over
+    the rest; without data in all of them it is NaN. The nearest member (``chips[0]``) is the
+    display anchor — its scene + grid are carried on the composite.
     """
     anchor = chips[0]
+    b11 = np.stack([c.bands["B11"] for c in chips]).astype(np.float64)
+    b12 = np.stack([c.bands["B12"] for c in chips]).astype(np.float64)
+    has_data = (b11 > 0) & (b12 > 0)  # False for NaN as well
+    ratio = np.divide(b12, b11, out=np.full(b11.shape, np.nan), where=has_data)
+    shared = has_data.all(axis=0)
     bands: dict[str, NDArray[np.float32]] = {}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN slice → NaN, expected
         for name in anchor.bands:
-            stack = np.stack([c.bands[name] for c in chips], axis=0)
+            stack = np.where(has_data, np.stack([c.bands[name] for c in chips]), np.nan)
             bands[name] = np.nanmedian(stack, axis=0).astype(np.float32)
-
-        b11 = np.stack([c.bands["B11"] for c in chips]).astype(np.float64)
-        b12 = np.stack([c.bands["B12"] for c in chips]).astype(np.float64)
-        # Outside its swath a scene reads 0, which has no ratio.
-        ratio = np.where(b11 > 0, b12 / np.where(b11 > 0, b11, 1.0), np.nan)
-        level = np.nanmedian(ratio, axis=(1, 2), keepdims=True)
+        level = np.nanmedian(
+            np.where(shared, ratio, np.nan) if shared.mean() >= _MIN_SHARED else ratio,
+            axis=(1, 2),
+            keepdims=True,
+        )
         median_ratio = np.nanmedian(ratio / level, axis=0) * np.nanmedian(level)
-        bands["B12"] = (median_ratio * bands["B11"]).astype(np.float32)
+    bands["B12"] = (median_ratio * bands["B11"]).astype(np.float32)
     return RetrievalChip(scene=anchor.scene, grid=anchor.grid, bands=bands)
 
 
