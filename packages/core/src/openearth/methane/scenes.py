@@ -22,6 +22,7 @@ from openearth.analytics.conversions import to_ee_date
 from openearth.catalog.builtin.s2 import S2_COLLECTION_ID
 from openearth.ee.client import ee_call
 from openearth.errors import RetrievalError
+from openearth.methane.constants import SUPPORTED_SPACECRAFT
 
 if TYPE_CHECKING:
     from openearth.geometry import ROI
@@ -41,7 +42,7 @@ class S2Scene:
     time: datetime  # UTC, from system:time_start
     cloud_pct: float  # CLOUDY_PIXEL_PERCENTAGE
     relative_orbit: int  # SENSING_ORBIT_NUMBER
-    spacecraft: str  # SPACECRAFT_NAME: 'Sentinel-2A' | 'Sentinel-2B'
+    spacecraft: str  # SPACECRAFT_NAME: 'Sentinel-2A' | 'Sentinel-2B' | 'Sentinel-2C'
     sun_zenith_deg: float  # MEAN_SOLAR_ZENITH_ANGLE
     view_zenith_deg: float  # MEAN_INCIDENCE_ZENITH_ANGLE_B12
 
@@ -186,6 +187,9 @@ def pick_reference(
     differencing against it would cancel the signal instead of the background.
     Tile copies of one acquisition collapse to a single candidate, preferring
     the target's tile (:func:`dedupe_overpasses`).
+
+    A spacecraft the LUT has no spectral response for (Sentinel-2C) is never
+    picked: its pass cannot be inverted, so it would fail a run whose target is fine.
     """
 
     def score(candidate: S2Scene) -> float:
@@ -198,6 +202,7 @@ def pick_reference(
         c
         for c in dedupe_overpasses(candidates, prefer_tile=mgrs_tile(target.scene_id))
         if c.scene_id != target.scene_id
+        and c.spacecraft in SUPPORTED_SPACECRAFT
         and c.cloud_pct <= max_cloud
         and min_days <= abs((c.time - target.time).total_seconds()) / 86400.0 <= max_days
     ]

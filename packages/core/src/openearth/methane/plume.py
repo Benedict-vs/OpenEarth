@@ -44,6 +44,10 @@ class PlumeMask:
     # False = the source window was empty and the peak-blob fallback chose the mask
     # (it may lie anywhere in the chip), None = no source given or nothing detected.
     source_hit: bool | None = None
+    # True when the anchoring is indirect: the opened plume does not reach the source
+    # window, but both lie on one component of the un-opened threshold field — the
+    # opening cut the plume's neck. Weaker evidence than a direct hit (see detect_plume).
+    source_linked: bool = False
 
 
 def robust_sigma(field: NDArray[np.float64]) -> float:
@@ -64,35 +68,49 @@ def pixel_area_m2(grid: GridSpec) -> float:
     return dx_m * dy_m
 
 
+def _ids_in_source_window(labels: NDArray[np.intp], source_rc: tuple[int, int]) -> list[int]:
+    """Non-background labels inside the 7×7 window around *source_rc*."""
+    r, c = source_rc
+    r0, r1 = max(0, r - _SOURCE_WINDOW), r + _SOURCE_WINDOW + 1
+    c0, c1 = max(0, c - _SOURCE_WINDOW), c + _SOURCE_WINDOW + 1
+    return [int(i) for i in np.unique(labels[r0:r1, c0:c1]) if i != 0]
+
+
 def _select_components(
     labels: NDArray[np.intp],
     field: NDArray[np.float64],
     valid_ids: list[int],
     source_rc: tuple[int, int] | None,
-) -> tuple[list[int], bool | None]:
-    """Pick the label ids that make up the plume, and whether the source anchored them.
+    unopened: NDArray[np.bool_],
+) -> tuple[list[int], bool | None, bool]:
+    """Pick the label ids that make up the plume: ``(ids, source_hit, source_linked)``.
 
-    If *source_rc* is given, keep every valid component intersecting a 7×7
-    window around it; otherwise (or if none intersect) keep the single valid
-    component containing the peak-enhancement pixel. The second value is True
-    for a source-anchored pick, False when a given source's window was empty and
-    the peak fallback chose a component elsewhere, None when no source was given.
+    With a *source_rc*, in order of evidence:
+
+    1. every valid component intersecting the 7×7 window around it (direct hit);
+    2. every valid component that the *unopened* threshold field connects to that
+       window (linked hit — the opening removed the pixels in between);
+    3. the peak fallback: the valid component holding the largest field value,
+       which may lie anywhere in the chip (``source_hit`` False).
+
+    Without a source only the peak rule applies (``source_hit`` None).
     """
     if source_rc is not None:
-        r, c = source_rc
-        r0, r1 = max(0, r - _SOURCE_WINDOW), r + _SOURCE_WINDOW + 1
-        c0, c1 = max(0, c - _SOURCE_WINDOW), c + _SOURCE_WINDOW + 1
-        window = labels[r0:r1, c0:c1]
-        hit = [i for i in np.unique(window) if int(i) in valid_ids]
+        hit = [i for i in _ids_in_source_window(labels, source_rc) if i in valid_ids]
         if hit:
-            return [int(i) for i in hit], True
+            return hit, True, False
+        raw_labels, _ = ndimage.label(unopened, structure=_CONNECTIVITY_8)
+        at_source = np.isin(raw_labels, _ids_in_source_window(raw_labels, source_rc))
+        linked = [int(i) for i in np.unique(labels[at_source]) if int(i) in valid_ids]
+        if linked:
+            return linked, True, True
 
     # Peak-enhancement fallback: the component holding the largest field value
     # among the valid components.
     in_valid = np.isin(labels, valid_ids)
     scored = np.where(in_valid & np.isfinite(field), field, -np.inf)
     peak_label = int(labels[np.unravel_index(int(np.argmax(scored)), scored.shape)])
-    return [peak_label], (False if source_rc is not None else None)
+    return [peak_label], (False if source_rc is not None else None), False
 
 
 def detect_plume(
@@ -108,6 +126,13 @@ def detect_plume(
 
     An empty result (nothing above ``k·σ``, or all components below
     ``min_area_px``) is a valid all-False mask, not an error.
+
+    The opening erases anything narrower than 3 px, which includes the neck of a real
+    plume next to its source. It therefore decides the *footprint* but not, on its own,
+    the *anchoring*: when no opened component reaches the source window, components the
+    un-opened threshold field connects to it are kept and marked ``source_linked``. The
+    mask itself is always made of opened components, so a linked plume may start some
+    way downwind of the source.
     """
     field = np.asarray(field, dtype=np.float64)
     sigma = robust_sigma(field)
@@ -129,6 +154,7 @@ def detect_plume(
     finite = field[np.isfinite(field)]
     median = float(np.median(finite))
     thresh = np.isfinite(field) & (field >= median + k_sigma * sigma)
+    unopened = thresh
     if opening:
         thresh = ndimage.binary_opening(thresh, structure=_CONNECTIVITY_8, iterations=1)
     if not thresh.any():
@@ -142,7 +168,9 @@ def detect_plume(
     if not valid_ids:
         return empty
 
-    keep, source_hit = _select_components(labels, field, valid_ids, source_rc)
+    keep, source_hit, source_linked = _select_components(
+        labels, field, valid_ids, source_rc, unopened
+    )
     mask = np.isin(labels, keep)
     n_pixels = int(mask.sum())
     return PlumeMask(
@@ -152,6 +180,7 @@ def detect_plume(
         n_pixels=n_pixels,
         area_m2=n_pixels * pixel_area_m2(grid),
         source_hit=source_hit,
+        source_linked=source_linked,
     )
 
 

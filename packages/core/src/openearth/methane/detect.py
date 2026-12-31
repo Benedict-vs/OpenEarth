@@ -8,6 +8,7 @@ them and manages progress/cancellation. Offline tests fake ``list_scenes``,
 
 from __future__ import annotations
 
+import math
 import threading
 import warnings
 from collections.abc import Callable
@@ -28,9 +29,11 @@ from openearth.methane.conversion import (
     load_mask_lut,
 )
 from openearth.methane.evidence import (
+    SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
     b12_dimming_ok,
     chip_flags,
+    surface_change,
     surface_correlation,
 )
 from openearth.methane.flare import nhi_hot_mask
@@ -128,6 +131,9 @@ class DetectionResult:
     # no source was given or no plume was found. The flag says *whether* the mask
     # touches the source; this says how far off it is.
     source_distance_m: float | None = None
+    # |Δ ln reflectance| of the methane-blind bands under the mask, reference → target
+    # (evidence.surface_change). None without a reference pass or without a plume.
+    surface_change: float | None = None
 
 
 def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
@@ -155,12 +161,16 @@ def _scene_date(scene_id: str) -> datetime:
 def _resolve_source_rc(
     source_lonlat: tuple[float, float] | None, grid: GridSpec
 ) -> tuple[int, int] | None:
-    """Map a (lon, lat) source hint to a grid (row, col), or None if outside."""
+    """Map a (lon, lat) source hint to the grid (row, col) holding it, or None if outside.
+
+    ``x0``/``y0`` are the outer corner of pixel (0, 0), so the containing pixel is the
+    floor; rounding shifted half of all sources one pixel down/right.
+    """
     if source_lonlat is None:
         return None
     lon, lat = source_lonlat
-    col = round((lon - grid.x0) / grid.xscale)
-    row = round((grid.y0 - lat) / grid.yscale)
+    col = math.floor((lon - grid.x0) / grid.xscale)
+    row = math.floor((grid.y0 - lat) / grid.yscale)
     if 0 <= row < grid.height and 0 <= col < grid.width:
         return (row, col)
     return None
@@ -433,6 +443,7 @@ def analyze(
     # peak blob — e.g. a surface residual 1.4 km away reported as "the" plume.
     if source_lonlat is not None and source_rc is None:
         flags.append("source_outside_chip")
+    ground_change: float | None = None
 
     # Reference-contamination diagnostic (fix 2-flag / Tier 1 F4): a recurrent emitter
     # may have no plume-free reference. Run the same detector on the reference's OWN
@@ -452,7 +463,13 @@ def analyze(
         ref_self = detect_plume(
             mask_d_omega_r, grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=anchor_rc
         )
-        if ref_self.n_pixels > 0 and ref_self.source_hit is not False:
+        # Direct hits only: a linked one is right about half the time (methods §3), and
+        # the firing rates documented for this flag were measured without it.
+        if (
+            ref_self.n_pixels > 0
+            and ref_self.source_hit is not False
+            and not ref_self.source_linked
+        ):
             flags.append("possible_reference_contamination")
 
     if plume.n_pixels == 0:
@@ -460,6 +477,8 @@ def analyze(
     else:
         if plume.source_hit is False:
             flags.append("source_not_in_mask")
+        if plume.source_linked:
+            flags.append("source_linked_mask")
         if bool(np.isnan(delta_omega[plume.mask]).any()):
             flags.append("nan_in_mask")
         # False-positive evidence checks (Phase 9; flag-only). Ehret dimming sign:
@@ -471,6 +490,12 @@ def analyze(
         blind = {b: target_chip.bands[b] for b in ("B4", "B3", "B2")}
         if surface_correlation(plume.mask, blind) > SURFACE_CORRELATION_CUT:
             flags.append("surface_correlated")
+        # Changed ground (soot, burn scar) under the mask: MBMP assumes the reference
+        # shows the same surface, and reads the difference as methane.
+        if ref_chip is not None:
+            ground_change = surface_change(plume.mask, target_chip.bands, ref_chip.bands)
+            if ground_change > SURFACE_CHANGE_CUT:
+                flags.append("surface_change")
 
     # In-mask inversion-range diagnostics (fix 3): fraction of masked pixels on each
     # reporting-LUT grid end, per pass. Replaces the whole-chip clipped_inversion flag;
@@ -517,4 +542,5 @@ def analyze(
             if source_lonlat is not None
             else None
         ),
+        surface_change=ground_change,
     )

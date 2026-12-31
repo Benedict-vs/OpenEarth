@@ -275,3 +275,22 @@ def test_scene_without_zenith_is_never_built() -> None:
     props = _feature("bad", 1_528_000_000_000, 5.0, 50, "Sentinel-2A", 40.0, None)["properties"]
     with pytest.raises(RetrievalError, match="view_zenith"):
         scenes_mod._scene_from_props(props)
+
+
+def test_pick_reference_skips_spacecraft_without_a_lut() -> None:
+    target = _scene("t", 19)
+    nearest_2c = _scene("c", 17, sat="Sentinel-2C")
+    farther_2a = _scene("a", 9)
+    picked = pick_reference(target, [nearest_2c, farther_2a])
+    assert picked is not None
+    assert picked.scene_id == "a"
+    assert pick_reference(target, [nearest_2c]) is None
+
+
+def test_supported_spacecraft_match_the_committed_tables() -> None:
+    from openearth.methane.constants import SUPPORTED_SPACECRAFT
+    from openearth.methane.conversion import load_lut, load_mask_lut
+    from openearth.methane.flare import SOLAR_IRRADIANCE
+
+    assert set(load_lut().m) == set(load_mask_lut().m) == set(SOLAR_IRRADIANCE)
+    assert set(SOLAR_IRRADIANCE) == SUPPORTED_SPACECRAFT

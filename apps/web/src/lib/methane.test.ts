@@ -343,6 +343,18 @@ it("shows the source → mask distance only when a source was given", () => {
   );
 });
 
+it("explains the linked-mask and ground-change flags", () => {
+  expect(FLAG_HINTS.source_linked_mask).toMatch(/chance/);
+  expect(FLAG_HINTS.surface_change).toMatch(/MBMP reads that as methane/);
+});
+
+it("shows the ground change only when it was measured", () => {
+  const base = { result: {}, q_kg_h: 1000, q_sigma_kg_h: 100 } as unknown as DetectionDetail;
+  expect(detectionNumbers(base).some((r) => r.label === "Ground change")).toBe(false);
+  const changed = { ...base, result: { surface_change: 0.31 } } as unknown as DetectionDetail;
+  expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
+});
+
 describe("feed filter", () => {
   const hit = {
     flags: ["possible_reference_contamination"],

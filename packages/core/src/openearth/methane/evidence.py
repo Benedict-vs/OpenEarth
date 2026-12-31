@@ -9,6 +9,9 @@ statistic or a flag; none gates the pipeline this phase (flag-only).
     means the "plume" is driven by something else (Ehret et al. 2022 dimming sign).
   * ``surface_correlation`` — S2 methane plumes are essentially invisible in the
     visible bands; a mask that correlates with B4/B3/B2 tracks a surface feature.
+  * ``surface_change`` — methane leaves B8A untouched and B11 nearly so; a mask over
+    which they changed brightness between reference and target sits on changed ground
+    (soot, a burn scar, water, new construction), which MBMP then reads as methane.
   * ``chip_flags`` — per-chip validity: too few finite pixels, or a bright-blue
     cloud/haze proxy.
 """
@@ -27,12 +30,18 @@ if TYPE_CHECKING:
 # ── Declared modeling constants (see docs/methane_methods.md §7) ──
 # |point-biserial r| above this → the mask tracks a visible-band surface feature.
 SURFACE_CORRELATION_CUT = 0.5
+# |Δ ln reflectance| of B8A or B11 between reference and target, in-mask relative to
+# the surrounding chip, above this → the ground under the mask changed.
+SURFACE_CHANGE_CUT = 0.10
 # Below this finite-pixel fraction a chip is too sparse to trust.
 SPARSE_FINITE_FRACTION = 0.7
 # Mean B2 (blue) TOA reflectance above this is a cloud/haze proxy.
 CLOUDY_B2_MEAN = 0.25
 
 _RING_PX = 3
+# Pixels this close to the mask are left out of the surface-change background.
+_CHANGE_GUARD_PX = 5
+_CHANGE_BANDS = ("B8A", "B11")
 _CONNECTIVITY_8 = np.ones((3, 3), dtype=bool)
 _BLIND_BANDS = ("B4", "B3", "B2")
 
@@ -85,6 +94,33 @@ def surface_correlation(
         indicator = mask[sel].astype(np.float64)
         best = max(best, _point_biserial(indicator, band[sel]))
     return best
+
+
+def surface_change(
+    mask: NDArray[np.bool_],
+    target_bands: Mapping[str, NDArray[Any]],
+    reference_bands: Mapping[str, NDArray[Any]],
+) -> float:
+    """Largest |Δ ln reflectance| (reference → target) under the mask, over B8A and B11.
+
+    Each band's change is the in-mask median of ``ln(target / reference)`` minus the
+    median outside the mask, so a scene-wide difference (sun angle, haze) cancels and
+    0.10 means "≈ 10 % brighter or darker than the surroundings became". Returns 0.0
+    when there is nothing to compare.
+    """
+    outside = ~ndimage.binary_dilation(mask, structure=_CONNECTIVITY_8, iterations=_CHANGE_GUARD_PX)
+    largest = 0.0
+    for name in _CHANGE_BANDS:
+        target = np.asarray(target_bands[name], dtype=np.float64)
+        reference = np.asarray(reference_bands[name], dtype=np.float64)
+        usable = np.isfinite(target) & np.isfinite(reference) & (target > 0) & (reference > 0)
+        inside_px, outside_px = usable & mask, usable & outside
+        if not inside_px.any() or not outside_px.any():
+            continue
+        inside_change = np.median(np.log(target[inside_px] / reference[inside_px]))
+        outside_change = np.median(np.log(target[outside_px] / reference[outside_px]))
+        largest = max(largest, abs(float(inside_change - outside_change)))
+    return largest
 
 
 def chip_flags(bands: Mapping[str, NDArray[Any]]) -> list[str]:

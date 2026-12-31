@@ -616,3 +616,63 @@ def test_median_composite_chip_nan_behaviour() -> None:
     # A pixel NaN in every member stays NaN.
     all_nan = _median_composite_chip([chip(1.0, (1, 1)), chip(2.0, (1, 1)), chip(3.0, (1, 1))])
     assert np.isnan(all_nan.bands["B11"][1, 1])
+
+
+def test_source_pixel_is_the_one_containing_the_point() -> None:
+    grid = _grid()
+    for dx, dy in [(0.01, 0.01), (0.5, 0.5), (0.99, 0.99)]:
+        lon, lat = grid.x0 + (15 + dx) * grid.xscale, grid.y0 - (40 + dy) * grid.yscale
+        assert detect_mod._resolve_source_rc((lon, lat), grid) == (40, 15)
+    # Just outside the north-west corner is outside, not pixel (0, 0).
+    outside = (grid.x0 - 0.3 * grid.xscale, grid.y0 + 0.3 * grid.yscale)
+    assert detect_mod._resolve_source_rc(outside, grid) is None
+
+
+def _necked_delta(neck_amplitude: float = 0.4) -> np.ndarray:
+    """A plume body around (30, 30) reaching a source at (30, 12) only by a 1-px neck."""
+    field = np.random.default_rng(11).normal(0.0, 0.01, _SHAPE)
+    field[27:34, 27:34] = 0.4
+    field[30, 12:27] = neck_amplitude
+    return field
+
+
+def test_linked_mask_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_fakes(monkeypatch, target_delta=_necked_delta())
+    result = analyze(
+        _BBOX, "20180619T074619_x", source_lonlat=_lonlat_of(30, 12), mc=McParams(n=50, seed=1)
+    )
+    assert "source_linked_mask" in result.flags
+    assert "source_not_in_mask" not in result.flags
+    assert result.source_distance_m is not None
+    assert result.source_distance_m > 200
+
+
+def test_linked_enhancement_in_the_reference_is_not_contamination(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _install_fakes(monkeypatch, target_delta=_blob_at(30, 12), ref_delta=_necked_delta())
+    result = analyze(
+        _BBOX, "20180619T074619_x", source_lonlat=_lonlat_of(30, 12), mc=McParams(n=50, seed=1)
+    )
+    assert "possible_reference_contamination" not in result.flags
+
+
+@pytest.mark.parametrize("sooty", [True, False])
+def test_surface_change_flag(monkeypatch: pytest.MonkeyPatch, sooty: bool) -> None:
+    _install_fakes(monkeypatch, target_delta=_blob_at(30, 30))
+    fetch = detect_mod.fetch_chip
+
+    def fetch_with_soot(scene: S2Scene, bbox: BBox, **kwargs: object) -> RetrievalChip:
+        chip = fetch(scene, bbox, **kwargs)  # type: ignore[arg-type]
+        if sooty and scene.scene_id == "20180619T074619_x":
+            chip.bands["B8A"][15:46, 15:46] *= 0.7
+        return chip
+
+    monkeypatch.setattr(detect_mod, "fetch_chip", fetch_with_soot)
+    mbmp = analyze(_BBOX, "20180619T074619_x", mc=McParams(n=50, seed=1))
+    assert ("surface_change" in mbmp.flags) is sooty
+    assert mbmp.surface_change is not None
+    # Single-scene MBSP has no reference to compare with: unknown, not "unchanged".
+    mbsp_run = analyze(_BBOX, "20180619T074619_x", method="mbsp", mc=McParams(n=50, seed=1))
+    assert mbsp_run.surface_change is None
+    assert "surface_change" not in mbsp_run.flags

@@ -97,7 +97,7 @@ export function DetectionDetail() {
         </>
       )}
 
-      {!isMl ? <ReferenceBlock key={detId} detail={detail} /> : null}
+      {!isMl ? <ReferenceBlock key={`reference-${detId}`} detail={detail} /> : null}
 
       <div className="review-row">
         <button
@@ -113,7 +113,7 @@ export function DetectionDetail() {
       </div>
 
       {/* Keyed by detection: a draft never follows you to the next detection. */}
-      <NotesEditor key={detId} detId={detId} saved={detail.notes ?? null} />
+      <NotesEditor key={`notes-${detId}`} detId={detId} saved={detail.notes ?? null} />
 
       <div className="validate-row">
         <span className={badge.className}>{badge.label}</span>

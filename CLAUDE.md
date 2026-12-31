@@ -60,7 +60,9 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `scenes.py` (S2 L1C search + `pick_reference`, excludes the same-overpass tile; Phase 8
     `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite),
     `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips; bands are unpadded B4/B3/B2),
-    `plume.py` (robust-σ threshold + components + outline), `ime.py` (IME + seeded joint MC;
+    `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through
+    the un-opened threshold when nothing solid sits there → flag `source_linked_mask`, weaker
+    evidence than a direct hit), `ime.py` (IME + seeded joint MC;
     `quantify(mask_field=…)` thresholds the frozen-LUT ΔΩ, IME uses reporting ΔΩ),
     `detect.py` (7-step cancellable orchestrator; `analyze(reference_mode="single"|"composite")` —
     Phase 8 opt-in default-off median-composite MBMP reference, k=5, median-AMF + spread flag,
@@ -118,7 +120,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **7**, bumped Phase 9 for the robust-σ refit + NHI flare exclusion); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **8**: source link for plumes the opening cuts, §3 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).
@@ -140,7 +142,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     physics_not_run} + `below_noise_floor` context — no migration), overlay PNG
     (`services/methane_render.py`), `array.npz`, the `methane_screening` job, and the validation
     importer/cross-match. Noise floor: `services/noise_floor.py` loads frozen
-    `data/noise_floor_v1.json` (per-site + pooled floors from identical `analyze` on plume-free
+    `data/noise_floor_v3.json` (per-site + pooled floors from identical `analyze` on plume-free
     pairs), served as static Lab context (`get_site_floor`). `POST /tiles` `methane_ref`
     unlocks the `CH4_ANOMALY` quicklook (builder products still 422 without it);
     `TilesRequest.auto_range` derives the vis range from `compute_vis_range` into the mint + legend.
