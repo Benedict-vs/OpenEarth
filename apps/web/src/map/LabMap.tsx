@@ -6,13 +6,16 @@
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { mintTiles } from "../api/queries";
-import { useDetectionDetail, useEmitPlumes } from "../api/methaneQueries";
+import { useDetectionDetail, useEmitPlumes, useUnepSources } from "../api/methaneQueries";
 import { overlayUrl } from "../api/methaneQueries";
 import type { BBoxIn, EmitPlume, EmitPlumes, Site } from "../api/types";
 import { wrapLon } from "../lib/geo";
 import { analysisAreaToBBox, toImageCoordinates } from "../lib/methane";
+import { UNEP_OUTLINE_LAYERS } from "../lib/unep";
+import { UnepAttribution } from "../features/methane/UnepAttribution";
 import { useMethaneStore } from "../stores/methaneStore";
 import { BASEMAP_STYLES, DEFAULT_BASEMAP } from "./basemap";
+import { UnepLayer } from "./UnepLayer";
 
 const OVERLAY_SRC = "det-overlay";
 const MASK_SRC = "det-mask";
@@ -102,6 +105,9 @@ export function LabMap() {
 
   const emitEnabled = useMethaneStore((s) => s.emitPlumesEnabled);
   const setEmitPlumes = useMethaneStore((s) => s.setEmitPlumes);
+  const unepEnabled = useMethaneStore((s) => s.unepEnabled);
+  const setUnep = useMethaneStore((s) => s.setUnep);
+  const { data: unep, isFetching: unepFetching } = useUnepSources(unepEnabled);
   const dates = useMethaneStore((s) => s.dates);
   const { data: plumes, isFetching: plumesFetching } = useEmitPlumes(
     site,
@@ -329,6 +335,9 @@ export function LabMap() {
       });
     }
 
+    // Otherwise the ΔXCH4 image just added covers UNEP's outline.
+    for (const layer of UNEP_OUTLINE_LAYERS) if (map.getLayer(layer)) map.moveLayer(layer);
+
     const from = detail.wind_from_deg;
     if (coords && typeof from === "number") {
       const [tl, , br] = coords;
@@ -410,6 +419,22 @@ export function LabMap() {
         </label>
         <label
           className="lab-emit-toggle"
+          title="Methane sources UNEP has published plumes for. Click one to use its position. Only the position enters a run. The first use downloads UNEP's table (6 MB)."
+        >
+          <input
+            type="checkbox"
+            checked={unepEnabled}
+            onChange={(e) => setUnep(e.target.checked)}
+          />
+          <span>UNEP sources</span>
+          {unepEnabled ? (
+            <span className="lab-emit-count">
+              {unepFetching ? "…" : (unep?.sources.length ?? "—")}
+            </span>
+          ) : null}
+        </label>
+        <label
+          className="lab-emit-toggle"
           title="EMIT methane plume complexes (independent evidence)"
         >
           <input
@@ -425,16 +450,26 @@ export function LabMap() {
           ) : null}
         </label>
       </div>
-      {emitEnabled ? (
+      {emitEnabled || (unepEnabled && unep) ? (
         <div className="lab-emit-legend">
-          <span>
-            <i style={{ background: PLUME_COLOR_V002 }} /> V002 (live)
-          </span>
-          <span>
-            <i style={{ background: PLUME_COLOR_V001 }} /> V001 (GEE, ≤ Oct 2024)
-          </span>
+          {emitEnabled ? (
+            <>
+              <span>
+                <i style={{ background: PLUME_COLOR_V002 }} /> V002 (live)
+              </span>
+              <span>
+                <i style={{ background: PLUME_COLOR_V001 }} /> V001 (GEE, ≤ Oct 2024)
+              </span>
+            </>
+          ) : null}
+          {unepEnabled && unep ? (
+            <span>
+              <UnepAttribution />
+            </span>
+          ) : null}
         </div>
       ) : null}
+      <UnepLayer mapRef={mapRef} ready={ready} />
     </div>
   );
 }

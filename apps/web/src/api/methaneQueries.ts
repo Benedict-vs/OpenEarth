@@ -20,7 +20,12 @@ import type {
   SitePatch,
   Validation,
   ValidationImport,
+  UnepComparison,
+  UnepSource,
+  UnepSources,
 } from "./types";
+import { siteContains, siteForSource } from "../lib/unep";
+import { useMethaneStore } from "../stores/methaneStore";
 
 const SITES_KEY = ["methane", "sites"] as const;
 const EVENTS_KEY = ["methane", "events"] as const;
@@ -196,6 +201,55 @@ export function useValidateDetection() {
   return useMutation({
     mutationFn: (id: string) => apiPost<Validation>(`/api/methane/detections/${id}/validate`, {}),
     onSuccess: (_data, id) => qc.invalidateQueries({ queryKey: ["methane", "detection", id] }),
+  });
+}
+
+// ── UNEP's published plumes ──
+
+/** The table is a fixed release: once loaded it does not go stale within a session. */
+export function useUnepSources(enabled: boolean) {
+  return useQuery({
+    queryKey: ["methane", "unep", "sources"],
+    enabled,
+    staleTime: Infinity,
+    queryFn: () => apiGet<UnepSources>("/api/methane/unep/sources"),
+  });
+}
+
+export function useUnepComparison(detId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["methane", "unep", "comparison", detId],
+    enabled: enabled && detId != null,
+    staleTime: Infinity,
+    queryFn: () => apiGet<UnepComparison>(`/api/methane/detections/${detId}/unep`),
+  });
+}
+
+/**
+ * Take a UNEP source's position as the source point. Inside the open site only the area
+ * moves; elsewhere its own watch site is opened, or created the first time.
+ */
+export function useOpenUnepSource() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (source: UnepSource): Promise<Site | null> => {
+      const current = useMethaneStore.getState().selectedSite;
+      if (current && siteContains(current, source.lat, source.lon)) return null;
+      const body = siteForSource(source);
+      const sites = await apiGet<Site[]>("/api/methane/sites");
+      const known = sites.find((s) => s.name === body.name);
+      if (known) return known;
+      const created = await apiPost<Site>("/api/methane/sites", body);
+      await qc.invalidateQueries({ queryKey: SITES_KEY });
+      return created;
+    },
+    onSuccess: (site, source) => {
+      const { selectSite, setAnalysisArea, setSourcePoint } = useMethaneStore.getState();
+      const point = { lat: source.lat, lon: source.lon };
+      if (site) selectSite(site);
+      setAnalysisArea(point);
+      setSourcePoint(point);
+    },
   });
 }
 

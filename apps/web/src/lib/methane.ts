@@ -14,7 +14,7 @@ export interface AnalysisArea {
   sizeKm: number;
 }
 
-const KM_PER_DEG = 111.32;
+export const KM_PER_DEG = 111.32;
 
 /** The server refuses chips over 1024 px; at 20 m that is ~20.5 km per side. */
 export const MAX_ANALYSIS_KM = 20;
@@ -321,7 +321,7 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 export const VISIBLE_FROM_TOOLTIP =
-  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: about 8 in 10 of UNEP's strong plumes above the upper rate are found, and 3 in 10 of those below the lower one. So finding nothing does not prove that the source emits less";
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: of UNEP's strong plumes the test found 29 of 36 above the upper rate, and still 9 of 29 below the lower one, partly in scenes that were used to set it up. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =

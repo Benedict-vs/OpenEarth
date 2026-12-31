@@ -77,3 +77,34 @@ test("a pinned clouded reference is used but raises the warning", async ({ app }
   ).toBeVisible();
   await expect(app.getByText("References rejected")).toHaveCount(0);
 });
+
+test("a UNEP source opens as a site, and UNEP's plume is compared on the same image", async ({
+  app,
+}) => {
+  await openView(app, "Methane Lab");
+  await app.getByLabel(/UNEP sources/).check();
+  await expect(app.getByText("CC-BY-NC-SA")).toBeVisible();
+  // Without a site the map is centred on the source.
+  const map = app.getByTestId("lab-map");
+  const card = app.getByRole("dialog", { name: "UNEP source" });
+  await expect(async () => {
+    const box = (await map.boundingBox())!;
+    await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    await expect(card).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await expect(card).toContainText("2 published plumes, 2023-07-20 to 2024-07-20, median 5.5 t/h");
+  await card.getByRole("button", { name: "Use as source point" }).click();
+
+  await expect(app.locator(".site-item.active")).toHaveText(/UNEP source 38.5000, 54.2000/);
+  await expect(app.getByLabel("Source latitude")).toHaveValue(/^38\.50*$/);
+  await scene(app, TARGET).click();
+  await scene(app, CLEAN).getByRole("button", { name: "Pin as reference" }).click();
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+
+  const section = app.getByTestId("unep-section");
+  await expect(section).toContainText("Our mask overlaps the plume UNEP published.");
+  await expect(section).toContainText("6.5 ± 1.5 t/h");
+  await expect(section).toContainText("not independent evidence");
+  await expect(section.getByRole("link", { name: "CC-BY-NC-SA 4.0" })).toBeVisible();
+});

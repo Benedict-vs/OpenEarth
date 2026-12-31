@@ -3763,6 +3763,188 @@
         "title": "TimeseriesResultOut",
         "type": "object"
       },
+      "UnepComparisonOut": {
+        "description": "An empty list is no evidence of a plume-free image: UNEP lists confirmed plumes only.",
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "plumes": {
+            "items": {
+              "$ref": "#/components/schemas/UnepPlumeOut"
+            },
+            "title": "Plumes",
+            "type": "array"
+          },
+          "table_end": {
+            "format": "date",
+            "title": "Table End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plumes",
+          "table_end",
+          "attribution"
+        ],
+        "title": "UnepComparisonOut",
+        "type": "object"
+      },
+      "UnepPlumeOut": {
+        "description": "A plume UNEP published for the same image. The shares are None without a mask of ours.",
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "mask_in_outline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mask In Outline"
+          },
+          "outline": {
+            "additionalProperties": true,
+            "title": "Outline",
+            "type": "object"
+          },
+          "outline_covered": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outline Covered"
+          },
+          "plume_id": {
+            "title": "Plume Id",
+            "type": "string"
+          },
+          "q_kg_h": {
+            "title": "Q Kg H",
+            "type": "number"
+          },
+          "q_sigma_kg_h": {
+            "title": "Q Sigma Kg H",
+            "type": "number"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plume_id",
+          "source_id",
+          "lat",
+          "lon",
+          "q_kg_h",
+          "q_sigma_kg_h",
+          "outline",
+          "mask_in_outline",
+          "outline_covered"
+        ],
+        "title": "UnepPlumeOut",
+        "type": "object"
+      },
+      "UnepSourceOut": {
+        "properties": {
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "last_sentinel2": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sentinel2"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "n_plumes": {
+            "title": "N Plumes",
+            "type": "integer"
+          },
+          "q_median_kg_h": {
+            "title": "Q Median Kg H",
+            "type": "number"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "lat",
+          "lon",
+          "n_plumes",
+          "first",
+          "last",
+          "last_sentinel2",
+          "q_median_kg_h"
+        ],
+        "title": "UnepSourceOut",
+        "type": "object"
+      },
+      "UnepSourcesOut": {
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/UnepSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "table_end": {
+            "format": "date",
+            "title": "Table End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "table_end",
+          "attribution"
+        ],
+        "title": "UnepSourcesOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -5462,6 +5644,48 @@
         ]
       }
     },
+    "/api/methane/detections/{det_id}/unep": {
+      "get": {
+        "operationId": "compare_with_unep_api_methane_detections__det_id__unep_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "det_id",
+            "required": true,
+            "schema": {
+              "title": "Det Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnepComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare With Unep",
+        "tags": [
+          "methane"
+        ]
+      }
+    },
     "/api/methane/detections/{det_id}/validate": {
       "post": {
         "operationId": "validate_detection_api_methane_detections__det_id__validate_post",
@@ -6040,6 +6264,27 @@
           }
         },
         "summary": "List Site Scenes",
+        "tags": [
+          "methane"
+        ]
+      }
+    },
+    "/api/methane/unep/sources": {
+      "get": {
+        "operationId": "list_unep_sources_api_methane_unep_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnepSourcesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Unep Sources",
         "tags": [
           "methane"
         ]

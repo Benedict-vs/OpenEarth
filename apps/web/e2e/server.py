@@ -41,7 +41,7 @@ from openearth.methane.wind import ERA5_LAND_HOURLY_ID, WindSample
 from openearth.settings import Settings
 from openearth_api.app import create_app
 from openearth_api.deps import ensure_ee
-from openearth_api.services import embeddings, export, inspect, thumbnails, tiles, timeseries
+from openearth_api.services import embeddings, export, inspect, thumbnails, tiles, timeseries, unep
 
 # ── Methane scenes over the seeded Korpezhe site (default Lab search period) ──
 # date → (metadata complete, plume strength as peak ΔΩ in mol/m²)
@@ -104,6 +104,22 @@ def _fetch_chip(scene: scenes.S2Scene, bbox: Any, **_kwargs: object) -> Retrieva
 
 def _wind(_roi: object, when: datetime, **_kwargs: object) -> WindSample:
     return WindSample.from_uv(when, 3.5, 0.0, ERA5_LAND_HOURLY_ID)
+
+
+def _unep_table(dest: Path) -> None:
+    """Invented rows in UNEP's format: the plume of the target scene, and an older one."""
+    outline = "54.199 38.498, 54.206 38.498, 54.206 38.502, 54.199 38.502, 54.199 38.498"
+    header = (
+        "id_plume,id_source,tile,tile_date,satellite,lat,lon,ch4_fluxrate,ch4_fluxrate_std,geometry"
+    )
+    rows = [
+        f"{plume},source-1,S2A_MSIL1C_{day}T071631_N0510_R106_T39SYC_{day}T090000,"
+        f"{day[:4]}-{day[4:6]}-{day[6:]} 07:16:31+00:00,S2A,{SOURCE_LAT},{SOURCE_LON},{rate},1500,"
+        f'"MULTIPOLYGON ((({outline})))"'
+        for plume, day, rate in (("plume-1", "20240720", 6500), ("plume-2", "20230720", 4500))
+    ]
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text("\n".join([header, *rows]) + "\n")
 
 
 def _daily(*_args: object, **_kwargs: object) -> pd.DataFrame:
@@ -184,6 +200,7 @@ def install_fakes(origin: str) -> None:
     _replace([ee_client], ["ee_call"], lambda fn, *a, **k: fn(*a, **k))
     _replace([scenes], ["_fetch_scene_features"], _scene_features)
     _replace([detect], ["fetch_chip"], _fetch_chip)
+    _replace([unep], ["_download"], _unep_table)  # not Earth Engine, but the internet as well
     _replace([detect], ["sample_wind_at"], _wind)
 
 

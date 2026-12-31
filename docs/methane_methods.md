@@ -258,6 +258,25 @@ distance and time:
 `contradicted` is never assigned automatically (event lists prove presence, not absence — that
 is a human PATCH only).
 
+**UNEP's published plumes in the Lab (`unep.py`, 2026-12-31).** UNEP-IMEO's MARS-S2L table lists 5964 plumes
+that its analysts confirmed in single Sentinel-2 or Landsat images, from 439 sources. The Lab uses it in two places:
+
+- **Source positions.** A source picked on the map becomes the source point of a run, exactly as if it had
+  been typed in. Nothing else from the table enters a run: a test forbids every other methane module to import
+  `unep.py`.
+- **The same image, side by side.** For a finished run the Lab looks up UNEP's plumes for the same datatake whose
+  source lies in the analysed area. It draws the outline and shows both rates and the two overlaps used in the
+  calibration (§8 item 7). With no overlap, the two rates are not about the same object, and the Lab says so.
+
+This is a second analysis of the same image, so it is not independent evidence as EMIT is (§10), and it
+sets no verdict. The table lists confirmed plumes only, does not say which images were looked at without
+finding one, and its Sentinel-2 images end on 2024-12-30: no entry never means "no plume". For four calibration events the overlaps shown equal the frozen baseline v5.4.
+
+The data is CC-BY-NC-SA 4.0 ([dataset](https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L), described in
+[arXiv:2511.21777](https://arxiv.org/abs/2511.21777)). The table and its outlines are downloaded to `data_dir/mars_s2l/`
+when the layer is first switched on, and are never committed. Position, time and rate of sixteen of its plumes
+are in this repository as calibration events (§8.2).
+
 ## 7. Limitations
 
 - **No scattering / single-scene surface heterogeneity** — MBSP has no reference to cancel
@@ -980,8 +999,10 @@ nothing tuned. Of 626 scenes it changed the hint in three, none of them in the i
 **What a scene can show at all.** The test's own noise gives a limit for each scene. For 1500 synthetic plumes added to
 plume-free fields, half are seen at 3.2 · noise · U10 and nine in ten at 6.4 · noise · U10 (Lab: "Visible from (simulated)").
 In UNEP's plume scenes with a limit the medians are 4.4 and 8.7 t/h. That leaves out strong wind and blind ground, and
-with them 56 of 149 strong plumes. Of the other 93, 39 % are above the upper rate of their scene, and 81 % of
-those are found (29 of 36); between the two rates 54 %; below, 31 %. So real plumes do worse than synthetic
+with them 56 of 149 strong plumes. Of the other 93, the test finds 29 of the 36 above the upper rate of their
+scene (81 %), 15 of the 28 between the two rates (54 %) and 9 of the 29 below the lower one (31 %).
+This is not an independent check: the 93 come from the scenes used to choose the cut and from the 128 above.
+Real plumes do worse than synthetic
 ones, which would give 66 % found overall against 57 %. The synthetic plumes had winds of 2.7 to 3.8 m/s. For real
 ones the scaling holds up to 6 m/s (33 of 43 above the upper rate found, all rates) and fails beyond (1 of 6),
 so no limit is given there. None is given either where the

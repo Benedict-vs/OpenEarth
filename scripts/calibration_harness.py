@@ -54,11 +54,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
-from rasterio.features import rasterize
-from rasterio.transform import Affine
 
 from openearth.ee.client import initialize
-from openearth.ee.pixels import GridSpec
 from openearth.geometry import BBox
 from openearth.methane.conversion import load_lut
 from openearth.methane.detect import DetectionResult, analyze
@@ -70,17 +67,14 @@ from openearth.methane.metrics import (
     spearman,
     theil_sen_slope,
 )
+from openearth.methane.unep import TABLE_NAME, TABLE_URL, Outline, outline_overlap, parse_outline
 from openearth_api.cache import ALGO_VERSION
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _EVENTS_PATH = _REPO_ROOT / "scripts" / "data" / "calibration_events.json"
 
-_OUTLINES_URL = (
-    "https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L/resolve/main/validated_images_plumes.csv"
-)
-_OUTLINES_PATH = _REPO_ROOT / "data" / "mars_s2l" / "validated_images_plumes.csv"
+_OUTLINES_PATH = _REPO_ROOT / "data" / "mars_s2l" / TABLE_NAME
 _PLUME_ID_RE = re.compile(r"id_plume=([0-9a-f-]+)")
-_WKT_RING_RE = re.compile(r"\(([^()]+)\)")
 
 _MC = McParams(n=500, seed=0)
 _MIN_QUANTIFIED = 10
@@ -136,15 +130,7 @@ def _git_hash() -> str:
         return "unknown"
 
 
-def _parse_outline(wkt: str) -> list[list[tuple[float, float]]]:
-    """Rings (lon, lat) of a WKT (MULTI)POLYGON. The few holes in MARS-S2L count as filled."""
-    return [
-        [(float(x), float(y)) for x, y in (point.split()[:2] for point in ring.split(","))]
-        for ring in _WKT_RING_RE.findall(wkt)
-    ]
-
-
-def load_outlines(events: list[dict[str, object]]) -> dict[str, list[list[tuple[float, float]]]]:
+def load_outlines(events: list[dict[str, object]]) -> dict[str, Outline]:
     """Published plume outlines by event id; an event without a MARS-S2L id has none."""
     plume_ids = {
         match.group(1): str(e["id"])
@@ -154,12 +140,12 @@ def load_outlines(events: list[dict[str, object]]) -> dict[str, list[list[tuple[
     if not _OUTLINES_PATH.exists():
         _OUTLINES_PATH.parent.mkdir(parents=True, exist_ok=True)
         partial = _OUTLINES_PATH.with_suffix(".part")
-        urllib.request.urlretrieve(_OUTLINES_URL, partial)
+        urllib.request.urlretrieve(TABLE_URL, partial)
         partial.rename(_OUTLINES_PATH)
     csv.field_size_limit(sys.maxsize)
     with open(_OUTLINES_PATH, newline="") as fh:
         outlines = {
-            plume_ids[line["id_plume"]]: _parse_outline(line["geometry"])
+            plume_ids[line["id_plume"]]: parse_outline(line["geometry"])
             for line in csv.DictReader(fh)
             if line["id_plume"] in plume_ids
         }
@@ -167,21 +153,6 @@ def load_outlines(events: list[dict[str, object]]) -> dict[str, list[list[tuple[
     if missing:
         raise RuntimeError(f"no published outline found for {sorted(missing)}")
     return outlines
-
-
-def outline_overlap(
-    mask: np.ndarray, grid: GridSpec, outline: list[list[tuple[float, float]]]
-) -> tuple[float, float]:
-    """``(share of our mask inside the outline, share of the outline our mask covers)``."""
-    # all_touched: an outline narrower than a pixel must not vanish.
-    inside = rasterize(
-        [{"type": "Polygon", "coordinates": [ring]} for ring in outline],
-        out_shape=mask.shape,
-        transform=Affine(*grid.affine),
-        all_touched=True,
-    ).astype(bool)
-    shared = int((mask & inside).sum())
-    return shared / max(int(mask.sum()), 1), shared / max(int(inside.sum()), 1)
 
 
 def _inversion_validity_fraction(result: DetectionResult) -> float:
