@@ -22,7 +22,13 @@ from openearth.ee.render import compute_vis_range, mint_tile_url
 from openearth.errors import validate_date_range
 from openearth.geometry import BBox
 from openearth.providers import get_compare_image
-from openearth_api.schemas import TileResponse, TilesRequest, VizOverrides
+from openearth_api.schemas import (
+    ExportGeotiffRequest,
+    InspectRequest,
+    TileResponse,
+    TilesRequest,
+    VizOverrides,
+)
 from openearth_api.services.legend import legend_for
 
 if TYPE_CHECKING:
@@ -34,14 +40,18 @@ if TYPE_CHECKING:
 GLOBAL_BBOX = BBox(-180.0, -90.0, 180.0, 90.0)
 
 
-def resolve_catalog(dataset_id: str, product_key: str) -> tuple[DatasetSpec, ProductSpec]:
-    """Resolve catalog specs; 404 on unknown ids, 422 on builder products."""
+def _lookup(dataset_id: str, product_key: str) -> tuple[DatasetSpec, ProductSpec]:
     try:
         dataset = get_dataset(dataset_id)
         spec = dataset.get(product_key)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc.args[0])) from exc
+    return dataset, spec
 
+
+def resolve_catalog(dataset_id: str, product_key: str) -> tuple[DatasetSpec, ProductSpec]:
+    """Resolve catalog specs; 404 on unknown ids, 422 on builder products."""
+    dataset, spec = _lookup(dataset_id, product_key)
     if spec.builder is not None:
         raise HTTPException(
             status_code=422,
@@ -59,12 +69,7 @@ def resolve_request(req: TilesRequest) -> tuple[DatasetSpec, ProductSpec, ROI]:
     Builder products still 422 — except ``methane_anomaly`` when a
     ``methane_ref`` window is supplied (the quicklook unlock).
     """
-    try:
-        dataset = get_dataset(req.dataset)
-        spec = dataset.get(req.product)
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc.args[0])) from exc
-
+    dataset, spec = _lookup(req.dataset, req.product)
     if spec.builder is not None and not (
         spec.builder == "methane_anomaly" and req.methane_ref is not None
     ):
@@ -89,6 +94,22 @@ def require_single_window(spec: ProductSpec) -> None:
                 "window; it is only available as a map layer, export or point value."
             ),
         )
+
+
+def as_tiles_request(req: ExportGeotiffRequest | InspectRequest) -> TilesRequest:
+    """The composite half of *req* — ``build_image`` takes a ``TilesRequest``."""
+    return TilesRequest(
+        dataset=req.dataset,
+        product=req.product,
+        roi=req.roi,
+        composite=req.composite,
+        dates=req.dates,
+        target_date=req.target_date,
+        half_window_days=req.half_window_days,
+        timestamp_ms=req.timestamp_ms,
+        methane_ref=req.methane_ref,
+        ref=req.ref,
+    )
 
 
 def build_image(req: TilesRequest, roi: ROI, spec: ProductSpec) -> ee.Image:

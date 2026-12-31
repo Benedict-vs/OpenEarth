@@ -62,14 +62,6 @@ _MATCH_MAX_KM = 5.0
 _MATCH_MAX_DAYS = 3.0
 
 
-def _as_date(value: str | date | datetime) -> date:
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    return datetime.fromisoformat(str(value).replace("Z", "+00:00")).date()
-
-
 # ── Plume <-> schema conversion (cache stores plain JSON dicts, not dataclasses) ──
 
 
@@ -152,7 +144,7 @@ def _fetch_v002_plumes(bbox: BBox, start: str, end: str) -> list[EmitPlume]:
 
 def _compute_plumes(bbox: BBox, start: str, end: str) -> tuple[list[EmitPlume], list[str]]:
     """Query GEE for the frozen part, V002 for the live part; dedup the overlap."""
-    start_d, end_d = _as_date(start), _as_date(end)
+    start_d, end_d = date.fromisoformat(start), date.fromisoformat(end)
     plumes: list[EmitPlume] = []
     paths: list[str] = []
 

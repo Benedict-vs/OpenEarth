@@ -12,10 +12,11 @@ from openearth_api.schemas.common import DateRangeIn, RoiIn, VizOverrides
 CompositeMode = Literal["mean", "date_window", "single_scene"]
 
 
-class TilesRequest(BaseModel):
-    """Per-mode requirements (enforced in the service, 422 on violation):
-    mean → ``dates``; date_window → ``target_date`` (± ``half_window_days``);
-    single_scene → ``timestamp_ms``.
+class _CompositeFields(BaseModel):
+    """What selects one composite image; the requests below add their own fields.
+
+    The reference windows are declared by each of them, not here: a 422 lists its
+    errors in field order, and this block comes first.
     """
 
     dataset: str
@@ -26,6 +27,14 @@ class TilesRequest(BaseModel):
     target_date: date | None = None
     half_window_days: int = Field(default=3, ge=0, le=30)
     timestamp_ms: int | None = None
+
+
+class TilesRequest(_CompositeFields):
+    """Per-mode requirements (enforced in the service, 422 on violation):
+    mean → ``dates``; date_window → ``target_date`` (± ``half_window_days``);
+    single_scene → ``timestamp_ms``.
+    """
+
     viz_overrides: VizOverrides | None = None
     # Data-adaptive vis range: compute the scale from the composite's own
     # percentiles (``compute_vis_range``) instead of the catalog default. Ignored
@@ -73,21 +82,14 @@ class SceneOut(BaseModel):
     datetime_utc: datetime
 
 
-class ExportGeotiffRequest(BaseModel):
+class ExportGeotiffRequest(_CompositeFields):
     """A GeoTIFF export of the current composite. Composite fields mirror
     ``TilesRequest`` (minus ``viz_overrides`` — raw values, no colour scaling);
     ``scale_m`` overrides the dataset's native metres-per-pixel. ``roi`` is
     required — a global native-resolution export is unbounded compute.
     """
 
-    dataset: str
-    product: str
     roi: RoiIn
-    composite: CompositeMode = "mean"
-    dates: DateRangeIn | None = None
-    target_date: date | None = None
-    half_window_days: int = Field(default=3, ge=0, le=30)
-    timestamp_ms: int | None = None
     scale_m: int | None = Field(default=None, ge=1)
     # Reference windows, as on ``TilesRequest``: ``ref`` for two-window compare
     # products, ``methane_ref`` for the CH4_ANOMALY quicklook. 422 when missing.
@@ -95,21 +97,13 @@ class ExportGeotiffRequest(BaseModel):
     ref: DateRangeIn | None = None
 
 
-class InspectRequest(BaseModel):
+class InspectRequest(_CompositeFields):
     """One point sample of the current composite. The composite fields mirror
     ``TilesRequest`` (minus ``viz_overrides`` — a single pixel value has no
     colour scaling); ``lon``/``lat`` are the sample point in EPSG:4326 degrees.
     The ``roi`` still governs how the composite is built, not where it is read.
     """
 
-    dataset: str
-    product: str
-    roi: RoiIn | None = None
-    composite: CompositeMode = "mean"
-    dates: DateRangeIn | None = None
-    target_date: date | None = None
-    half_window_days: int = Field(default=3, ge=0, le=30)
-    timestamp_ms: int | None = None
     # Reference windows, as on ``TilesRequest``: ``ref`` for two-window compare
     # products, ``methane_ref`` for the CH4_ANOMALY quicklook. 422 when missing.
     methane_ref: DateRangeIn | None = None
