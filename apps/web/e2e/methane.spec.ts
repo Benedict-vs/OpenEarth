@@ -5,6 +5,7 @@ import { expect, openView, test } from "./fixtures";
 const TARGET = "2024-07-20";
 const CLEAN = "2024-07-10";
 const CONTAMINATED = "2024-07-15";
+const CLOUDED = "2024-07-18";
 const NO_METADATA = "2024-07-05";
 const HINT = /reference itself shows an enhancement/;
 
@@ -16,16 +17,16 @@ async function openSite(app: Page): Promise<void> {
   await expect(scene(app, TARGET)).toBeVisible();
 }
 
-async function analyze(app: Page, reference: string): Promise<void> {
+async function analyze(app: Page, used: string, pin = true): Promise<void> {
   await scene(app, TARGET).click();
-  await scene(app, reference).getByRole("button", { name: "Pin as reference" }).click();
+  if (pin) await scene(app, used).getByRole("button", { name: "Pin as reference" }).click();
   await app.getByLabel("Source latitude").fill("38.5");
   await app.getByLabel("Source longitude").fill("54.2");
   await app.getByLabel("Source longitude").press("Enter");
   await app.getByRole("button", { name: "Run analysis" }).click();
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
   await expect(app.locator(".detection-card.active")).toContainText("t/h");
-  await expect(app.getByText(new RegExp(`${reference.replaceAll("-", "")}T`))).toBeVisible();
+  await expect(app.getByText(new RegExp(`${used.replaceAll("-", "")}T`))).toBeVisible();
 }
 
 test("scene search skips a scene without metadata and lists the rest", async ({ app }) => {
@@ -48,4 +49,18 @@ test("a reference with its own plume at the source raises the warning", async ({
   await openSite(app);
   await analyze(app, CONTAMINATED);
   await expect(app.getByText(HINT)).toBeVisible();
+});
+
+test("the automatic choice passes over a clouded reference", async ({ app }) => {
+  await openSite(app);
+  // The clouded day is nearer, so its metadata ranks it first.
+  await analyze(app, CONTAMINATED, false);
+  await expect(app.getByText("References rejected")).toBeVisible();
+});
+
+test("a pinned clouded reference is used but raises the warning", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, CLOUDED);
+  await expect(app.getByTitle(/looks different in the reference and the target/)).toBeVisible();
+  await expect(app.getByText("References rejected")).toHaveCount(0);
 });
