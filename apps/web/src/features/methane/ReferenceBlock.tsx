@@ -13,8 +13,7 @@ interface ReferenceMemberView {
 /**
  * The MBMP reference block: single scene id, or the composite's medianed members
  * (date, Δt, AMF). When the reference itself is contaminated, a single-mode run
- * offers "Retry with composite reference"; a composite that is *still*
- * contaminated escalates the hint to "treat this source as continuously emitting".
+ * offers "Retry with composite reference"; a composite run says what it can mean.
  */
 export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
   const startAnalysis = useStartAnalysis();
@@ -85,8 +84,9 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
         <div className="contamination-hint">
           {refMode === "composite" ? (
             <p className="muted small">
-              Even a {members.length}-scene composite reference shows an enhancement — treat this
-              source as continuously emitting; MBSP is the honest mode here.
+              The composite of {members.length} scenes shows an enhancement here too. Either gas was
+              there on many of these days, or the ground only looks like methane. MBSP, which uses
+              no reference, can help to tell.
             </p>
           ) : (
             <>

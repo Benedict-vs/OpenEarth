@@ -116,12 +116,12 @@ class AnalyzeRequest(BaseModel):
 
     @model_validator(mode="after")
     def _composite_excludes_explicit_reference(self) -> AnalyzeRequest:
-        # An explicit reference scene IS single mode. Asking for both is contradictory;
-        # leaving the mode out is not, and the stored request then says what ran.
-        if self.reference_mode == "composite" and self.reference_scene_id is not None:
-            if "reference_mode" not in self.model_fields_set:
+        # An explicit reference scene IS single mode, and MBSP has no reference to combine.
+        # A request that leaves the mode out is stored as what runs.
+        if "reference_mode" not in self.model_fields_set:
+            if self.reference_scene_id is not None or self.method == "mbsp":
                 self.reference_mode = "single"
-                return self
+        elif self.reference_mode == "composite" and self.reference_scene_id is not None:
             raise ValueError(
                 "reference_mode='composite' cannot be combined with an explicit "
                 "reference_scene_id (pick one: a chosen scene is single-reference mode)."
