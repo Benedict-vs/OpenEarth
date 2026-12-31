@@ -168,12 +168,9 @@ def test_render_timelapse_two_frames_over_heidelberg(tmp_path: object) -> None:
     from PIL import Image
 
     from openearth.catalog.presets import ROI_PRESETS
-    from openearth.timelapse import (
-        AnnotationOptions,
-        encode_movie,
-        frame_windows,
-        render_frames,
-    )
+    from openearth.timelapse import AnnotationOptions, render_frames
+    from openearth.timelapse_movie import encode_movie
+    from openearth.timelapse_windows import frame_windows
 
     roi = ROI_PRESETS["Heidelberg (Germany)"].bbox
     # Two monthly windows over a small ROI → two real EE thumb fetches.

@@ -15,6 +15,10 @@ import ee
 
 from openearth.errors import InvalidROIError, validate_roi_bbox
 
+# One degree of latitude in metres (WGS84 mean). Longitude shrinks by cos(lat);
+# the same constant backs the web-side pixel box in apps/web/src/lib/geo.ts.
+M_PER_DEG = 111_320.0
+
 
 @dataclass(frozen=True)
 class BBox:
