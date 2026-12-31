@@ -75,6 +75,12 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
+}
+/* A scene id has no spaces: without this it pushes the status out of the panel. */
+.detail-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .detail-date {
   font-size: 15px;

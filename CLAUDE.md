@@ -63,8 +63,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     walks `rank_references` until one passes the pixel check `evidence.reference_quality`),
     `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips; bands are unpadded B4/B3/B2),
     `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through
-    the un-opened threshold when nothing solid sits there → flag `source_linked_mask`, weaker
-    evidence than a direct hit), `ime.py` (IME + seeded joint MC;
+    the un-opened threshold when nothing solid sits there → `source_linked`), `ime.py` (IME + seeded joint MC;
     `quantify(mask_field=…)` thresholds the frozen-LUT ΔΩ, IME uses reporting ΔΩ),
     `detect.py` (7-step cancellable orchestrator; `analyze(reference_mode="single"|"composite")` —
     Phase 8 opt-in default-off median-composite MBMP reference, k=5, median-AMF + spread flag,
@@ -125,7 +124,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **13**: the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` still gives the stored score and the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **14**: only flags that passed the test on UNEP's images are left, §8.7, and the Lab shows them as five plain warnings, `apps/web/src/lib/warnings.ts`; 13 = the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` still gives the stored score and the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).
@@ -145,8 +144,8 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   - **Methane routes** (`routers/methane.py`, `services/methane_{sites,analyze,detections,screening,
     validation}.py`): sites CRUD (7 seeded in the lifespan), scene search, the `methane_analyze` job (SSE progress → `{detection_id}`;
     runner writes the detection row + npz artifact off-loop), detection feed/detail (`source`
-    filter param; Phase 7 read-derived `physics_agreement` tri-state {agree/physics_no_plume/
-    physics_not_run} + `below_noise_floor` context — no migration), overlay PNG
+    filter param; read-derived `physics_agreement` {agree/physics_elsewhere/physics_no_plume/
+    physics_not_run}, compared by place — no migration; `_RETIRED_FLAGS` hides flags of old rows), overlay PNG
     (`services/methane_render.py`), `array.npz`, the `methane_screening` job, and the validation
     importer/cross-match. Noise floor: `services/noise_floor.py` loads frozen
     `data/noise_floor_v4.json` (per-site + pooled floors from identical `analyze` on plume-free

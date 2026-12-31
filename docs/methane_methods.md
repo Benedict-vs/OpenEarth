@@ -59,9 +59,9 @@ essentially the same ground pixels and any residual half-pixel offset is common-
 target and reference; a **cross-orbit** reference incurs sub-pixel shifts from the differing
 view angle; a reference from a **different UTM zone** can shift up to half a 20 m pixel per
 band, because the two native grids are not co-registered before reprojection and each band's
-NN choice can land on a different source pixel. The last case is now flagged on the detection
-(`cross_tile_reference`, §7/§8) so a wide MBMP residual traceable to tile mismatch is visible
-rather than folded silently into the retrieval.
+NN choice can land on a different source pixel. The details of a detection say when its reference
+comes from another orbit or tile. It is no warning any more (ALGO 14): such pairs are only 2 and
+6 % noisier (§8.7).
 
 ## 2. Column conversion — the CH4 absorption LUT
 
@@ -160,9 +160,10 @@ the opening; afterwards the nearest piece is 200 m away, and ALGO 7 reported a b
 instead. So when no opened component meets the source window, the selection now keeps the opened
 components that the *un-opened* threshold field (8-connected) joins to that window, and only then
 falls back to the peak blob. The footprint stays the opened one, so the thin trail itself adds no
-mass. Such a mask is flagged `source_linked_mask`. Runs without a source point are unaffected.
+mass. Runs without a source point are unaffected. Up to ALGO 13 such a mask was flagged
+`source_linked_mask`; on real scenes links turned out as good as direct hits (§8.7).
 
-A link is weaker evidence than a direct hit. With WRF-LES plumes (§8.3) injected into real plume-free
+On synthetic plumes a link is weaker evidence than a direct hit. With WRF-LES plumes (§8.3) injected into real plume-free
 pairs (1,305 placements per rate):
 
 | injected rate (t/h) | 0 | 3 | 5 | 8 | 12 | 20 |
@@ -296,7 +297,8 @@ are in this repository as calibration events (§8.2).
   Upper Silesia produced nothing on all five pairs; **27 of 35 plume-free pairs (~77 %) yielded
   a quantifiable component** at default settings — i.e. a "detection" near the floor is as
   likely to be retrieval noise as signal. Frozen at `packages/api/.../data/noise_floor_v1.json`
-  and surfaced as the feed's floor context (`below_noise_floor`, §9.5). At recurrent emitters
+  and shown for the site before a run. Up to ALGO 13 every detection below it was also marked
+  `below_noise_floor`; that said nothing about the detection (§8.7). At recurrent emitters
   the floor also absorbs real residual emission, so it is an **upper bound** on trustworthiness
   (the conservative direction).
   *Update (2026-12-30), v3 (`noise_floor_v3.json`, 26 of 35 pairs, pooled floor
@@ -343,6 +345,8 @@ are in this repository as calibration events (§8.2).
   (Permian) of the time. Rates and masks are unaffected; flags stored in the frozen baselines,
   the noise-floor files and existing detections predate the change. A reference whose enhancement is
   only *linked* to the source (§3) does not set the flag.
+  *Since ALGO 14* it is raised only without a source point, where it means a lookalike more often than a
+  recurrent plume. At a given source it came up as often with a clean reference as with a plume in it (§8.7).
 - **A bad reference spoils the run (`incomplete_reference`, `reference_mismatch`, ALGO 9).** The
   picker knew a scene only by its metadata: the cloud percentage of the whole 110 km tile, and no
   word on whether the tile covers the chip. Three calibration events were pinned to such scenes
@@ -440,7 +444,7 @@ are in this repository as calibration events (§8.2).
   the ρ8A/ρ11 entering the sign conditions to be **non-negative** (reflectance is physically ≥ 0;
   negative numerical artifacts — L1C DN offsets in dark pixels, simulation noise — would satisfy a
   sign condition trivially), and dilate the hot set 1 px. The hot pixels are dropped from the calibration (`exclude` + robust-σ refit) and
-  NaN-ed before inversion (`flare_lit_target` / `flare_lit_reference`, `n_hot_*`). The audit's
+  NaN-ed before inversion (`n_hot_*`; since ALGO 14 the flag is `flare_at_source`, §8.7). The audit's
   reflectance shorthand "(B12−B11)/(B12+B11) > 0" is **wrong** (it fires on ordinary bright soil) and
   is not implemented.
 - **B11/B12 are spectrally aliased, and ratios amplify it** *(deferred)*. The two SWIR bands overlap,
@@ -1099,6 +1103,44 @@ lost against one reference; +6 points, −2 to +15) and 14 of 125 plume-free dat
 and it was looked at after the result above, so it is no evidence of a gain. A spare set at 43 other sources is kept
 unopened for one such check. By its author's count 3 of its 92 strong plumes are calibration events and must be dropped first.
 
+### 8.7 Which warnings mean something (2026-12-31, ALGO 14)
+
+**Question.** The Lab had grown about 20 flags. 135 of 139 right detections at a source carried at least one, so a
+flag said nothing. Which of them tell a right detection from a false one?
+
+**Method.** Every flag on 860 scenes from UNEP's table (5 km area, all opened in earlier tests): 302 plumes of 5 t/h or more,
+129 weaker ones and 429 plume-free days. *Right* is a mark on a plume day that touches UNEP's outline, and is at the source where
+one is given: 139 with a source, 106 without. *False* is a mark on a plume-free day (at the source: 36), without a source also one off UNEP's
+outline (548). Each flag is counted only where it can appear. The comparisons were written down first.
+
+| Flag up to ALGO 13 | False marks flagged | Right marks flagged | Now |
+|---|---|---|---|
+| `source_not_in_mask` | marks over 1 km off: 0 of 137 touch UNEP's plume | | "Not at your source" |
+| `reference_mismatch`, `incomplete_reference` | 15 of 17 bad days, 0 good ones (§7); 3.6 × the noise | | "Comparison day unusable" |
+| `blind_ground` | strong plumes found: 10 of 40 with it, 101 of 262 without | | "Ground too bright to tell" |
+| `surface_change`, no source | 253 of 548 | 7 of 106 | "Looks like ground, not gas" |
+| `surface_correlated`, no source | 116 of 548 | 3 of 106 | same |
+| `lut_hi_clipped_mask`, no source | 85 of 548 | 4 of 106 | same |
+| `possible_reference_contamination`, no source | 247 of 548 | 11 of 106 | same |
+| `possible_reference_contamination`, at the source | on 24 of 121 days with a plume in the reference | on 86 of 459 without | gone |
+| `flare_lit_*` | strong plumes found: 20 of 49 with a flare on the target day, 91 of 253 without | | only a flare within 300 m: "Flare at the source" |
+| `below_noise_floor` | 28 of 36 | 116 of 139 | gone |
+| `unstable_mask` | 19 of 36 | 46 of 139; 43 of those 46 rates are within 3 × UNEP's | gone |
+| `source_linked_mask` | 13 of 36 | 43 of 139 | gone |
+| `not_b12_dimming` | 2 of 36 | 10 of 139 | gone |
+| `cloudy_chip` | 235 of 253 flagged images are clear (bright desert) | | gone |
+| `different_orbit_reference`, `cross_tile_reference` | noise × 1.02 (163 pairs) and × 1.06 (8 pairs) | | a line in the details |
+| `nan_in_mask` | cannot fire: NaN never passes the threshold | | gone |
+| `net_negative_ime` (ML) | 5 of 89 on plume-free days | 0 of 57 | "ML footprint is negative" |
+| ML "physics agrees" | 77 of 89 | 51 of 57 | compares the places: 10 of 89 against 22 of 57 |
+
+`sparse_chip`, the wind and composite fallbacks and `source_outside_chip` are facts about a run and are shown as notes. Flags of
+older runs stay in the database and are hidden when they are read.
+
+@@FRESH@@
+
+**Not tested:** TROPOMI screening and the composite reference's own notes.
+
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 
 The ML tier is a **candidate ranker that feeds the human-review detection feed, never an
@@ -1284,25 +1326,23 @@ it enters the *same* feed as physics detections, carrying a `score` (max candida
 a **single-pass Q**: the ΔR→ΔΩ→XCH₄ inversion and IME are run once over the ML footprint
 (`ime.emission_over_mask`, no Monte-Carlo), so `q_kg_h` is magnitude-comparable in the feed while
 `q_sigma_kg_h` is deliberately null — the full MC uncertainty budget stays a physics-tier feature.
-Because that Q is a bare point estimate, the UI **marks it as such** (a `~` prefix, no ± band) and
-shows the site's **noise-floor context** next to it (§7): a candidate whose single-pass Q is below
-the site floor is annotated `below_noise_floor`, so a sub-floor rate is never read as a confident
-measurement. The npz artifact carries `xch4_ppb`/`mask`/`prob`/`rgb`/`grid`, so the existing overlay
+Because that Q is a bare point estimate, the UI **marks it as such** (a `~` prefix, no ± band). The npz artifact carries `xch4_ppb`/`mask`/`prob`/`rgb`/`grid`, so the existing overlay
 and `array.npz` routes serve ML rows unchanged.
 
-**Physics-agreement flag (tri-state, read-derived).** Each ML row exposes
-`physics_agreement ∈ {agree, physics_no_plume, physics_not_run}`, computed at feed/detail read time
-by matching the row's scene against physics detections — **no stored column, no migration** (fix 8 /
-Tier 2 F5), so pre-existing rows read correctly: `agree` if a physics row for the same site + scene
-carries a non-empty plume; `physics_no_plume` if physics ran there but found nothing (the genuine
-*ML-only* signal worth a look); `physics_not_run` if no physics row exists yet — agreement is simply
-**undetermined**, deliberately *not* collapsed into "disagree". The earlier binary `{agree, ml_only}`
-conflated the last two, reading "physics hasn't run" as if the model contradicted physics; the
-tri-state fixes that. The match is row-level (same scene), not geometric footprint overlap — a later
-refinement. The scan still snapshots the state into the result JSON (`disagreement`) at run time for
-history, but the read-time field is the source of truth. In the Lab the flag surfaces as a chip on
-the detection detail next to the model version and score, under the fixed caption **"ML candidate —
-requires review; not an autonomous detection."**
+**Physics agreement (read-derived).** Each ML row exposes `physics_agreement`, computed at feed/detail
+read time from the physics rows of the same site and scene, so there is no stored column and old rows
+read correctly:
+
+- `agree`: a physics run marks some of the same ground (`plume.outlines_overlap` of the stored outlines).
+- `physics_elsewhere`: it marks another place in the scene.
+- `physics_no_plume`: it ran and found nothing, the genuine *ML-only* signal worth a look.
+- `physics_not_run`: there is no physics row, so agreement is undetermined.
+
+Up to ALGO 13 any physics mark on the same scene counted as `agree`. That was no evidence: a physics run
+finds something in most plume-free scenes too (§8.7). The scan still snapshots the state into the result
+JSON (`disagreement`) at run time for history, but the read-time field is the source of truth. In the Lab
+it is a chip next to the model version and score, under the fixed caption **"ML candidate — requires
+review; not an autonomous detection."**
 
 **License / ND consequence (restated because it binds deployment).** The trained weights are a
 CH4Net derivative. CC-BY-NC-ND's **ND** term forbids redistributing them, so — like the chips and

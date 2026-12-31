@@ -705,7 +705,7 @@ def analyze(
     else:
         flags.extend(_plume_flags(plume, target_chip, ground_change))
     clip_fractions = _clip_fractions(plume, t_pass, r_pass, lut)
-    # A strong high-clip biases the reported column low.
+    # The conversion ends there. On real scenes this is mostly ground, not gas (methods §8.7).
     if clip_fractions["target_hi"] > _LUT_HI_CLIP_FLAG_FRACTION:
         flags.append("lut_hi_clipped_mask")
     flare_distance_m: float | None = None
