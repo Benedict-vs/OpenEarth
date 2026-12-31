@@ -607,7 +607,7 @@ def test_insert_detection_unlinks_a_site_deleted_mid_job(tmp_path: Path) -> None
     assert _site_ids_of(engine) == {"late": None}
 
 
-@pytest.mark.parametrize("fails", ["array", "row"])
+@pytest.mark.parametrize("fails", ["array", "payload", "row"])
 def test_failed_detection_leaves_no_array_file(
     client: TestClient,
     analyze_ready: None,
@@ -625,6 +625,8 @@ def test_failed_detection_leaves_no_array_file(
 
     if fails == "array":
         monkeypatch.setattr(svc_detections.np, "savez_compressed", write_half_then_fail)
+    elif fails == "payload":
+        monkeypatch.setattr(svc_analyze, "_result_payload", lambda *_a: 1 / 0)
     else:
         monkeypatch.setattr(svc_detections, "Session", RefusingSession)
     body = {
@@ -634,7 +636,7 @@ def test_failed_detection_leaves_no_array_file(
     }
     job = client.post("/api/methane/analyze", json=body).json()
     _wait_status(client, job["job_id"], "failed")
-    assert list((test_settings.data_dir / "detections").iterdir()) == []
+    assert list(test_settings.data_dir.glob("detections/*")) == []
 
 
 def test_migration6_clears_existing_dangling_site_ids(tmp_path: Path) -> None:

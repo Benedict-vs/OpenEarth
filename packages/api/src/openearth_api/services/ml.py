@@ -12,6 +12,7 @@ feeding human review — never an autonomous detector.
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from dataclasses import dataclass
 from datetime import timedelta
@@ -38,7 +39,13 @@ from openearth.methane.conversion import (
 from openearth.methane.ime import emission_over_mask
 from openearth.methane.plume import mask_outline_geojson
 from openearth.methane.retrieval import RetrievalChip, fetch_chip
-from openearth.methane.scenes import S2Scene, dedupe_overpasses, list_scenes, pick_reference
+from openearth.methane.scenes import (
+    S2Scene,
+    dedupe_overpasses,
+    list_scenes,
+    pick_reference,
+    require_supported,
+)
 from openearth.methane.wind import GLOBAL_ERA5_HOURLY_ID, sample_wind_at
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.schemas import JobCreated, MlScanRequest, MlStatusOut
@@ -65,6 +72,8 @@ if TYPE_CHECKING:
 # point estimate (only the MC budget, a physics-tier feature, consumes it).
 _SIGMA_U10 = 1.5
 
+logger = logging.getLogger(__name__)
+
 _lock = threading.Lock()
 _cache: dict[str, Any] = {}
 
@@ -78,12 +87,13 @@ def load_model(settings: Settings) -> dict[str, Any]:
     """Lazy singleton ORT session + manifest + stats. 503 if the model is absent or damaged."""
     onnx, manifest_path = _model_paths(settings)
     if not onnx.exists() or not manifest_path.exists():
-        raise HTTPException(503, "ML model not installed — see docs/phase5-stage4b-handoff.md")
+        raise HTTPException(503, "ML model not installed — see docs/methane_methods.md §9")
     with _lock:
         if not _cache:
             try:
                 _cache.update(_read_model(onnx, manifest_path))
             except Exception as exc:  # onnxruntime's own errors share no narrower base
+                logger.warning("The ML model or its manifest is unreadable: %r", exc)
                 raise HTTPException(
                     503, f"The ML model or its manifest is unreadable: {exc!r}"
                 ) from exc
@@ -98,10 +108,21 @@ def _read_model(onnx: Path, manifest_path: Path) -> dict[str, Any]:
     if missing:
         raise ValueError(f"manifest without {sorted(missing)}")
     cs = manifest["channel_stats"]
+    latency = manifest.get("latency_ms_p50")
     return {
         "session": ort.InferenceSession(str(onnx), providers=["CPUExecutionProvider"]),
-        "manifest": manifest,
-        "stats": ChannelStats(tuple(cs["channels"]), tuple(cs["median"]), tuple(cs["mad"])),
+        # Converted here, so that a wrong type fails now and not in the middle of a scan.
+        "manifest": {
+            "model_version": str(manifest["model_version"]),
+            "threshold": float(manifest["threshold"]),
+            "min_px": int(manifest["min_px"]),
+            "latency_ms_p50": None if latency is None else float(latency),
+        },
+        "stats": ChannelStats(
+            tuple(cs["channels"]),
+            tuple(float(v) for v in cs["median"]),
+            tuple(float(v) for v in cs["mad"]),
+        ),
     }
 
 
@@ -114,7 +135,7 @@ def ml_status(settings: Settings) -> MlStatusOut:
     return MlStatusOut(
         model_loaded=True,
         model_version=manifest["model_version"],
-        latency_ms_p50=manifest.get("latency_ms_p50"),
+        latency_ms_p50=manifest["latency_ms_p50"],
     )
 
 
@@ -156,6 +177,7 @@ def _scan_scene(
     # against single-reference channels (Phase 7 aligned the serve pool to
     # training), so a composite reference would break channel parity. The
     # composite mode is a physics-analyze option only — do not thread it here.
+    require_supported(scene)
     reference = pick_reference(scene, ref_pool)
     if reference is None:
         return None
@@ -214,17 +236,6 @@ def _persist_candidate(
         # validation cross-match can locate the candidate (same key physics writes).
         "overlay_bounds": overlay_bounds(target.grid),
     }
-    array_path = write_arrays(
-        settings,
-        det_id,
-        delta_r=cand.delta_r.astype(np.float32),
-        delta_omega=cand.delta_omega.astype(np.float32),
-        xch4_ppb=cand.xch4.astype(np.float32),
-        mask=mask.astype(np.uint8),
-        prob=cand.prob.astype(np.float32),
-        rgb=np.stack([target.bands[b] for b in ("B4", "B3", "B2")], axis=-1).astype(np.float32),
-        grid=grid_json(target.grid),
-    )
     now = utcnow_iso()
     row = Detection(
         id=det_id,
@@ -244,11 +255,23 @@ def _persist_candidate(
         params_json=json.dumps({"model_version": model_version}),
         result_json=json.dumps(result_json),
         mask_geojson=json.dumps(mask_outline_geojson(mask, target.grid)),
-        array_path=array_path,
+        array_path="",  # set below
         notes=None,
         validation_json=None,
         created_at=now,
         updated_at=now,
+    )
+    # Written last: a failure while building the row must not leave the file behind.
+    row.array_path = write_arrays(
+        settings,
+        det_id,
+        delta_r=cand.delta_r.astype(np.float32),
+        delta_omega=cand.delta_omega.astype(np.float32),
+        xch4_ppb=cand.xch4.astype(np.float32),
+        mask=mask.astype(np.uint8),
+        prob=cand.prob.astype(np.float32),
+        rgb=np.stack([target.bands[b] for b in ("B4", "B3", "B2")], axis=-1).astype(np.float32),
+        grid=grid_json(target.grid),
     )
     insert_detection(engine, settings, row)
     return det_id

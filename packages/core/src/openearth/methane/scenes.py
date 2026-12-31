@@ -141,6 +141,15 @@ def mgrs_tile(scene_id: str) -> str | None:
     return match.group(1) if match else None
 
 
+def require_supported(scene: S2Scene) -> None:
+    """Refuse a scene the LUTs cannot invert before anything is fetched for it."""
+    if scene.spacecraft not in SUPPORTED_SPACECRAFT:
+        raise RetrievalError(
+            f"Scene {scene.scene_id!r} is from {scene.spacecraft}, which the methane retrieval "
+            f"does not support yet; pick one from {' or '.join(sorted(SUPPORTED_SPACECRAFT))}."
+        )
+
+
 def dedupe_overpasses(candidates: list[S2Scene], *, prefer_tile: str | None) -> list[S2Scene]:
     """Keep ONE product per acquisition. Pure and unit-tested.
 

@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { useSiteNoiseFloor } from "../../api/methaneQueries";
 import type { AnalyzeRequest } from "../../api/types";
 import { analysisAreaToBBox } from "../../lib/analysisArea";
-import { describeApiError } from "../../lib/apiError";
 import { NOISE_FLOOR_TOOLTIP, formatFloorTh } from "../../lib/methane";
 import { isIntInRange, parseNumberInput } from "../../lib/numberInput";
 import { referenceDeltaDays } from "../../lib/referenceScene";
@@ -28,14 +26,11 @@ export function RunPanel() {
   const params = useMethaneStore((s) => s.params);
   const setParams = useMethaneStore((s) => s.setParams);
   const job = useMethaneStore((s) => s.job);
-  const setJob = useMethaneStore((s) => s.setJob);
   const area = useMethaneStore((s) => s.analysisArea);
   const sourcePoint = useMethaneStore((s) => s.sourcePoint);
   const floor = useSiteNoiseFloor(site?.id ?? null);
 
-  // Closes the gap until the POST returns, in which a second click started a second job.
-  const [submitting, setSubmitting] = useState(false);
-  const running = submitting || job?.status === "running";
+  const running = job?.status === "running";
   // Blank/invalid number boxes block the run here instead of reaching the API as
   // 0 (→ 422, previously swallowed) or a negative seed (→ fails after the EE work).
   const paramsError = !isIntInRange(params.minAreaPx, 1)
@@ -64,15 +59,7 @@ export function RunPanel() {
       // Anchors plume selection to a known emitter; unset → the strongest blob in the chip.
       source_lonlat: sourcePoint ? [sourcePoint.lon, sourcePoint.lat] : null,
     };
-    setSubmitting(true);
-    try {
-      await startAnalysis(body, "Queued");
-    } catch (err) {
-      const detail = describeApiError(err);
-      setJob({ jobId: "", step: 0, total: 7, message: detail, status: "error", detail });
-    } finally {
-      setSubmitting(false);
-    }
+    await startAnalysis(body, "Queued").catch(() => undefined); // shown in the job line
   };
 
   return (

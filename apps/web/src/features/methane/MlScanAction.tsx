@@ -110,13 +110,13 @@ export function MlScanAction() {
       <button
         className="ghost ml-scan-button"
         disabled={!site || !area || !modelReady || running || !maxScenesValid}
-        title={modelReady ? undefined : "ML model not installed — see Settings"}
+        title={modelReady ? undefined : "ML model not available — see Settings"}
         onClick={run}
       >
         {running ? "Scanning…" : "Run ML scan"}
       </button>
       {!modelReady && status ? (
-        <p className="muted ml-scan-window">Model not installed — see Settings.</p>
+        <p className="muted ml-scan-window">Model not available — see Settings.</p>
       ) : null}
       {scan ? (
         <div className={`run-progress ${scan.status}`}>

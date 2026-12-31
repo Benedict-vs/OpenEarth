@@ -831,6 +831,27 @@ def test_failed_encode_leaves_no_partial_movie(tmp_path: Path, fmt: MovieFormat)
     assert list(out.iterdir()) == []
 
 
+@pytest.mark.parametrize("fmt", ["mp4", "webm"])
+def test_cut_off_movie_is_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fmt: MovieFormat
+) -> None:
+    """ffmpeg stops early (as on a full disk), and imageio-ffmpeg says nothing about it."""
+    import imageio_ffmpeg
+
+    real = imageio_ffmpeg.write_frames
+
+    def stops_early(*args: Any, output_params: list[str], **kwargs: Any) -> Any:
+        return real(*args, output_params=[*output_params, "-frames:v", "3"], **kwargs)
+
+    frames = _make_frames(tmp_path, 6, size=(64, 48))
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(imageio_ffmpeg, "write_frames", stops_early)
+    with pytest.raises(JobError, match="Movie encoding failed"):
+        encode_movie(frames, out / f"movie.{fmt}", fmt=fmt, fps=4)
+    assert list(out.iterdir()) == []
+
+
 def test_encode_empty_raises(tmp_path: Path) -> None:
     with pytest.raises(JobError, match="no frames"):
         encode_movie([], tmp_path / "x.mp4", fmt="mp4", fps=6)

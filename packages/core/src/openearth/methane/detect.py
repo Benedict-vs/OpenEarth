@@ -20,7 +20,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openearth.errors import JobError, RetrievalError
-from openearth.methane.constants import SIGMA_U10_FLOOR_MS, SUPPORTED_SPACECRAFT
+from openearth.methane.constants import SIGMA_U10_FLOOR_MS
 from openearth.methane.conversion import (
     CH4Lut,
     delta_omega_to_xch4_ppb,
@@ -51,6 +51,7 @@ from openearth.methane.scenes import (
     list_scenes,
     pick_reference_set,
     rank_references,
+    require_supported,
 )
 from openearth.methane.scenes import mgrs_tile as _mgrs_tile
 from openearth.methane.shape import ShapeEvidence, shape_evidence
@@ -303,7 +304,7 @@ class _Steps:
 def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S2Scene]]:
     """The target, and all scenes around it by id: itself, and cloudy ones too.
 
-    The automatic reference choice narrows them down; a given reference may be any."""
+    The automatic reference choice narrows them down; a given reference may be cloudy."""
     target_day = _scene_date(target_scene_id)
     start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
@@ -316,17 +317,8 @@ def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S
             f"Target scene {target_scene_id!r} not found over this ROI, "
             "or its metadata is incomplete."
         )
-    _require_supported(target)
+    require_supported(target)
     return target, by_id
-
-
-def _require_supported(scene: S2Scene) -> None:
-    """Refuse a scene the LUTs cannot invert before anything is fetched for it."""
-    if scene.spacecraft not in SUPPORTED_SPACECRAFT:
-        raise RetrievalError(
-            f"Scene {scene.scene_id!r} is from {scene.spacecraft}, which the methane retrieval "
-            f"does not support yet; pick one from {' or '.join(sorted(SUPPORTED_SPACECRAFT))}."
-        )
 
 
 @dataclass(frozen=True)
@@ -352,12 +344,12 @@ def _given_reference(
     bbox: BBox,
     source_rc: tuple[int, int] | None,
 ) -> _Reference:
-    """The scene the caller asked for: always used, whatever its pixels look like."""
+    """The scene the caller asked for: used whatever its pixels look like."""
     if scene is None:
         raise RetrievalError(
             f"Reference scene {scene_id!r} not found, or its metadata is incomplete."
         )
-    _require_supported(scene)
+    require_supported(scene)
     chip = fetch_chip(scene, bbox)
     quality = reference_quality(target.bands, chip.bands, source_rc)
     return _Reference(scene, chip, scene.amf, quality)
@@ -622,7 +614,8 @@ def analyze(
     ``method='mbmp'`` (default) differences a reference scene (auto-selected
     unless *reference_scene_id* is given); ``'mbsp'`` skips the reference pass.
     The automatic choice looks at each candidate's pixels and passes over one that is
-    cloudy here or does not cover the chip; a given scene is always used, but flagged.
+    cloudy here or does not cover the chip; a given scene is used as it is, but flagged.
+    A target or given reference from an unsupported spacecraft is refused.
     ``reference_mode='composite'`` (opt-in, MBMP only, ignored when an explicit
     *reference_scene_id* is given) replaces the single reference with a per-pixel
     median over up to ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes — a

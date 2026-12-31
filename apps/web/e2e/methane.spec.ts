@@ -123,6 +123,27 @@ test("a double click on Run analysis starts one job", async ({ app }) => {
   expect(runs).toHaveLength(1);
 });
 
+test("leaving the Lab while a run is being submitted does not allow a second one", async ({
+  app,
+}) => {
+  const runs = recordPosts(app, "/api/methane/analyze");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await app.route("**/api/methane/analyze", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openSite(app);
+  await scene(app, TARGET).click();
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await openView(app, "Explore");
+  await openView(app, "Methane Lab");
+  await expect(app.getByRole("button", { name: "Running…" })).toBeDisabled();
+  release();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  expect(runs).toHaveLength(1);
+});
+
 /** The centre of the Lab map, where the fake plume and UNEP source lie, and a spot beside them. */
 async function mapSpots(app: Page) {
   const map = app.getByTestId("lab-map");
@@ -175,6 +196,13 @@ for (const [overlay, card] of [
   });
 }
 
+/** By its flag: the feed has no fixed order for runs that finish within one second. */
+const otherDetection = (app: Page) =>
+  app
+    .locator(".detection-card:not(.active)")
+    .filter({ hasText: "possible_reference_contamination" })
+    .first();
+
 test.describe("when a check of one detection fails", () => {
   test.use({ allowedApiError: /^502 POST .*\/(emit-match|validate)$/ });
 
@@ -192,8 +220,28 @@ test.describe("when a check of one detection fails", () => {
     await expect(app.getByText("check unavailable")).toHaveCount(2);
 
     // The other detection is already loaded, so the panel stays mounted.
-    await app.locator(".detection-card:not(.active)").first().click();
+    await otherDetection(app).click();
     await expect(app.getByText(HINT)).toBeVisible();
     await expect(app.getByText("check unavailable")).toHaveCount(0);
+  });
+
+  test("its waiting state does not follow either", async ({ app }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await app.route(/\/api\/methane\/detections\/[^/]+\/validate$/, async (route) => {
+      await held;
+      await route.fulfill({ status: 502, json: { detail: "check unavailable" } });
+    });
+    await openSite(app);
+    await analyze(app, CONTAMINATED);
+    await expect(app.getByText(HINT)).toBeVisible();
+    await analyze(app, CLEAN);
+    await expect(app.getByText(HINT)).toHaveCount(0);
+    await app.getByRole("button", { name: "Validate", exact: true }).click();
+    await expect(app.getByRole("button", { name: "Matching…" })).toBeDisabled();
+    await otherDetection(app).click();
+    await expect(app.getByText(HINT)).toBeVisible();
+    await expect(app.getByRole("button", { name: "Validate", exact: true })).toBeEnabled();
+    release();
   });
 });

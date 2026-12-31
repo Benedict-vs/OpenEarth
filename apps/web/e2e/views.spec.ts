@@ -85,5 +85,5 @@ test("Embeddings draws change and clusters", async ({ app }) => {
 test("Settings reports the API and model state", async ({ app }) => {
   await openView(app, "Settings");
   await expect(app.getByText("API version")).toBeVisible();
-  await expect(app.getByText("not installed", { exact: true })).toBeVisible();
+  await expect(app.getByText("not available", { exact: true })).toBeVisible();
 });

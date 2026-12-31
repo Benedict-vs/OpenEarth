@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import time
 import weakref
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -131,6 +133,46 @@ def test_ml_damaged_manifest_is_unavailable_not_an_error(
     )
     assert scan.status_code == 503
     assert "unreadable" in scan.json()["detail"]
+
+
+GOOD_MANIFEST: dict[str, Any] = {
+    "model_version": "v1",
+    "threshold": 0.5,
+    "min_px": 5,
+    "latency_ms_p50": 15.6,
+    "channel_stats": {"channels": list(CHANNELS), "median": [0.0] * 5, "mad": [1.0] * 5},
+}
+
+
+@pytest.mark.parametrize(
+    ("change", "loaded"),
+    [
+        ({}, True),
+        ({"latency_ms_p50": None}, True),
+        ({"latency_ms_p50": "fast"}, False),
+        ({"threshold": None}, False),
+        ({"min_px": "x"}, False),
+        ({"channel_stats": GOOD_MANIFEST["channel_stats"] | {"mad": ["a"] * 5}}, False),
+    ],
+)
+def test_ml_manifest_values_are_checked_when_loaded(
+    client: TestClient,
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    change: dict[str, Any],
+    loaded: bool,
+) -> None:
+    import onnxruntime
+
+    monkeypatch.setattr(svc_ml, "_cache", {})
+    monkeypatch.setattr(onnxruntime, "InferenceSession", lambda *_a, **_k: _FakeSession())
+    models = test_settings.data_dir / "ml" / "models"
+    models.mkdir(parents=True)
+    (models / "plume_unet_v1.onnx").write_bytes(b"a model")
+    (models / "plume_unet_v1.json").write_text(json.dumps(GOOD_MANIFEST | change))
+    status = client.get("/api/methane/ml/status")
+    assert status.status_code == 200
+    assert status.json()["model_loaded"] is loaded
 
 
 # A chip-sized sub-area — seeded site ROIs are browse-scale and exceed the 20 m limit.
@@ -268,6 +310,57 @@ def test_ml_scan_frees_a_scene_before_fetching_the_next(
     result = _wait_succeeded(client, resp.json()["job_id"])["result"]
     assert len(result["detection_ids"]) == 2
     assert alive_at_fetch == [0, 0]
+
+
+def test_ml_scan_refuses_sentinel_2c_without_fetching_it(
+    client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched: list[str] = []
+
+    def fetch(scene: S2Scene, bbox: Any, **_k: Any) -> RetrievalChip:
+        fetched.append(scene.scene_id)
+        return _chip(scene)
+
+    scenes = [_scene("A"), replace(_scene("C"), spacecraft="Sentinel-2C")]
+    monkeypatch.setattr(svc_ml, "list_scenes", lambda *a, **k: scenes)
+    monkeypatch.setattr(svc_ml, "fetch_chip", fetch)
+    site_id = client.get("/api/methane/sites").json()[0]["id"]
+    resp = client.post(
+        "/api/methane/ml/scan",
+        json={"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"},
+    )
+    result = _wait_succeeded(client, resp.json()["job_id"])["result"]
+    assert len(result["detection_ids"]) == 1
+    (failed,) = result["failed_scenes"]
+    assert failed["scene_id"] == "C"
+    assert "does not support yet" in failed["error"]
+    assert fetched == ["A", "REF"]
+
+
+def test_ml_scan_failed_hit_leaves_no_array_file(
+    client: TestClient,
+    scan_ready: None,
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real, calls = svc_ml.mask_outline_geojson, []
+
+    def second_fails(*args: Any) -> Any:
+        calls.append(1)
+        if len(calls) == 2:
+            raise ValueError("no outline")
+        return real(*args)
+
+    monkeypatch.setattr(svc_ml, "mask_outline_geojson", second_fails)
+    site_id = client.get("/api/methane/sites").json()[0]["id"]
+    resp = client.post(
+        "/api/methane/ml/scan",
+        json={"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"},
+    )
+    result = _wait_succeeded(client, resp.json()["job_id"])["result"]
+    (det_id,) = result["detection_ids"]
+    files = [f.name for f in test_settings.data_dir.glob("detections/*")]
+    assert files == [f"{det_id}.npz"]
 
 
 def test_ml_scan_fails_when_every_scene_fails(

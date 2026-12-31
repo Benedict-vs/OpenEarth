@@ -399,7 +399,7 @@ are in this repository as calibration events (§8.2).
     unflagged.
   - It also fires on 15 of 26 plume-free "detections", which is useful but was not its purpose.
 - **Sentinel-2C is not supported.** The LUT holds the S2A and S2B band responses only. Reference
-  selection skips other spacecraft (ALGO 8); a Sentinel-2C *target*, or one given as the reference, is refused with an error.
+  selection skips other spacecraft (ALGO 8); a Sentinel-2C *target*, or one given as the reference, is refused with an error, and the ML scan lists such a scene as failed.
 - **ERA5 vs local wind** — reanalysis 10 m wind is coarse (~11 km, hourly); U_eff error
   dominates the budget for slow, well-defined plumes.
 - **LUT physics, and the ~25 % Varon-anchor offset (still a hypothesis).** The forward model is

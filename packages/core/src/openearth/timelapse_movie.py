@@ -153,6 +153,10 @@ def _encode_video(plan: list[BlendStep], dest: Path, *, fmt: MovieFormat, fps: i
             writer.send(None)  # prime the generator
             for step in plan:
                 writer.send(_plan_frame(step).tobytes())
+        # imageio-ffmpeg ignores ffmpeg's exit code: a full disk leaves a cut-off file.
+        written, _ = imageio_ffmpeg.count_frames_and_secs(str(dest))
+        if written != len(plan):
+            raise JobError(f"only {written} of {len(plan)} frames were written; is the disk full?")
     except Exception as exc:  # surface ffmpeg's own stderr
         raise JobError(f"Movie encoding failed ({codec}): {exc}") from exc
 

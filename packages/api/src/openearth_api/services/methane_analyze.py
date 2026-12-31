@@ -159,19 +159,6 @@ def persist_detection(
     det_id = uuid4().hex
     params = req.model_dump()
     params["mask_domain"] = "frozen_lut_delta_omega"  # footprint from the frozen mask LUT
-    array_path = write_arrays(
-        settings,
-        det_id,
-        delta_r=result.delta_r.astype(np.float32),
-        delta_omega=result.delta_omega.astype(np.float32),
-        xch4_ppb=result.xch4_ppb.astype(np.float32),
-        mask=result.plume.mask.astype(np.uint8),
-        rgb=result.rgb.astype(np.float32),
-        grid=grid_json(result.grid),
-        lut_version=load_lut().version,
-        params=json.dumps(params, default=str),
-    )
-
     xch4_max = _xch4_max(result)
     mask_geojson = (
         json.dumps(mask_outline_geojson(result.plume.mask, result.grid))
@@ -197,11 +184,24 @@ def persist_detection(
         params_json=json.dumps(params, default=str),
         result_json=json.dumps(_result_payload(result, xch4_max)),
         mask_geojson=mask_geojson,
-        array_path=array_path,
+        array_path="",  # set below
         notes=None,
         validation_json=None,
         created_at=now,
         updated_at=now,
+    )
+    # Written last: a failure while building the row must not leave the file behind.
+    row.array_path = write_arrays(
+        settings,
+        det_id,
+        delta_r=result.delta_r.astype(np.float32),
+        delta_omega=result.delta_omega.astype(np.float32),
+        xch4_ppb=result.xch4_ppb.astype(np.float32),
+        mask=result.plume.mask.astype(np.uint8),
+        rgb=result.rgb.astype(np.float32),
+        grid=grid_json(result.grid),
+        lut_version=load_lut().version,
+        params=json.dumps(params, default=str),
     )
     insert_detection(engine, settings, row)
     return det_id
