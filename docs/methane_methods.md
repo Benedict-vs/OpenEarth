@@ -953,7 +953,7 @@ which version each value was checked against.
 
 **Status.** The Lab shows no verdict of this test. As the hint `possible_plume` it was in the app for a day (ALGO 11 and
 12) and was taken out again (ALGO 13): it missed most plumes and, at the default area, came up almost as often without
-one. The numbers are below. It may come back if it passes a test on new scenes, across all sources and not half of
+one. The numbers are below. It may come back if it passes a test on new scenes, across all sources and not only some of
 them. The score is still stored with each run (`shape_score`), and the rate from which simulated plumes would pass is
 still shown.
 
@@ -1013,6 +1013,9 @@ removes none (p = 0.008). A likely reason is that the score itself rises on the 
 earlier scenes) while the cut stays; not checked further. These p-values treat scenes as independent, though many share
 a source. The shape test alone is still no measurable gain over the mask rule: 15 plumes gained and 12 lost at 5 km
 (p = 0.70), 15 and 11 at 10 km (p = 0.56). That is too little for a hint in the app, so it was removed.
+Counted only over the scenes where it could appear at all, those with nothing at the source by the mask rule, the 10 km
+figures are 15 of 64 against 13 of 109 (23 % and 12 %, p = 0.056; looked at afterwards). A new test may
+still find something in it, but about half of the hints on these scenes were wrong.
 
 `possible_plume` was set only where the mask rule had nothing at the source. It carried no mask and no rate, and needed
 a source and a reference pass. An earlier comparison of the two area sizes on 28 strong plumes and 28 plume-free dates

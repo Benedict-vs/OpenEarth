@@ -555,15 +555,17 @@ def test_a_flag_the_app_no_longer_shows_is_dropped_from_stored_runs(tmp_path: Pa
     engine = create_db_engine(tmp_path / "retired.db")
     migrate(engine)
     row = _detection_row("old", None)
-    row.result_json = json.dumps({"flags": ["no_plume", "possible_plume", "blind_ground"]})
+    kept = ["source_not_in_mask", "net_negative_ime", "no_plume", "blind_ground"]
+    row.result_json = json.dumps({"flags": [*kept[:3], "possible_plume", kept[3]], "l_m": 1.0})
     with Session(engine) as session:
         session.add(row)
         session.commit()
 
-    shown = ["no_plume", "blind_ground"]
-    assert svc_detections.get_detection_detail(engine, "old").flags == shown
+    detail = svc_detections.get_detection_detail(engine, "old")
+    assert detail.flags == kept
+    assert detail.result == {"flags": kept, "l_m": 1.0}  # nor in the raw result beside it
     feed = svc_detections.list_detections(engine, None, None, None, limit=10, offset=0)
-    assert [d.flags for d in feed] == [shown]
+    assert [d.flags for d in feed] == [kept]
 
 
 # ── deleted sites never leave dangling detection site_ids (ids are reused) ──

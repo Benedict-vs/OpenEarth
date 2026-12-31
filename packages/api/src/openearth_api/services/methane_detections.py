@@ -276,6 +276,8 @@ def get_detection_detail(engine: Engine, det_id: str) -> DetectionDetailOut:
     with Session(engine) as session:
         row = require_detection(session, det_id)
         result = json.loads(row.result_json)
+        if "flags" in result:
+            result["flags"] = _flags_of(row.result_json)  # same list as the row's own `flags`
         agreement = (
             _physics_agreement_for_pairs(session, {(row.site_id, row.scene_id)}).get(
                 (row.site_id, row.scene_id)
