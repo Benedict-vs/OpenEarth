@@ -20,7 +20,7 @@ from rasterio.features import shapes
 from rasterio.transform import Affine
 from scipy import ndimage
 
-from openearth.ee.pixels import _M_PER_DEG
+from openearth.geometry import M_PER_DEG
 
 if TYPE_CHECKING:
     from openearth.ee.pixels import GridSpec
@@ -63,8 +63,8 @@ def robust_sigma(field: NDArray[np.float64]) -> float:
 def pixel_area_m2(grid: GridSpec) -> float:
     """Ground area of one pixel (m²), cosine-corrected at the grid's center latitude."""
     center_lat = grid.y0 - 0.5 * grid.height * grid.yscale
-    dx_m = grid.xscale * _M_PER_DEG * float(np.cos(np.radians(center_lat)))
-    dy_m = grid.yscale * _M_PER_DEG
+    dx_m = grid.xscale * M_PER_DEG * float(np.cos(np.radians(center_lat)))
+    dy_m = grid.yscale * M_PER_DEG
     return dx_m * dy_m
 
 
@@ -281,6 +281,6 @@ def distance_to_mask_m(
         return None
     px_lon = grid.x0 + (cols + 0.5) * grid.xscale
     px_lat = grid.y0 - (rows + 0.5) * grid.yscale
-    dx = (px_lon - lon) * _M_PER_DEG * np.cos(np.radians(lat))
-    dy = (px_lat - lat) * _M_PER_DEG
+    dx = (px_lon - lon) * M_PER_DEG * np.cos(np.radians(lat))
+    dy = (px_lat - lat) * M_PER_DEG
     return float(np.hypot(dx, dy).min())

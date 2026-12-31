@@ -10,14 +10,8 @@ import pytest
 from PIL import Image
 
 from openearth.geometry import BBox
-from openearth.timelapse import (
-    MAX_FRAMES,
-    FrameWindow,
-    annotate_frame,
-    frame_windows,
-    render_colorbar,
-    scale_bar_spec,
-)
+from openearth.timelapse_annotate import annotate_frame, render_colorbar, scale_bar_spec
+from openearth.timelapse_windows import MAX_FRAMES, FrameWindow, frame_windows
 
 # ── frame_windows: interval ──────────────────────────────────────
 

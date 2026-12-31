@@ -23,13 +23,18 @@ if TYPE_CHECKING:
     from openearth.geometry import ROI
 
 
-def _compute_product(image: ee.Image, config: ProductSpec) -> ee.Image:
-    """Select or compute *config* from one image, preserving its timestamp."""
+def refuse_builder(config: ProductSpec) -> None:
+    """Fail loudly on a product that only its dedicated builder can compute."""
     if config.builder is not None:
         raise ValueError(
             f"Product {config.key!r} requires the dedicated builder "
             f"{config.builder!r} and cannot be computed generically."
         )
+
+
+def _compute_product(image: ee.Image, config: ProductSpec) -> ee.Image:
+    """Select or compute *config* from one image, preserving its timestamp."""
+    refuse_builder(config)
 
     if config.is_rgb:
         return image.select(config.bands)
@@ -86,11 +91,7 @@ def get_generic_collection(
     """Return the filtered ImageCollection for any catalog dataset/product."""
     dataset = get_dataset(dataset_id)
     config = dataset.get(product_key)
-    if config.builder is not None:
-        raise ValueError(
-            f"Product {config.key!r} requires the dedicated builder "
-            f"{config.builder!r} and cannot be computed generically."
-        )
+    refuse_builder(config)
 
     collection = (
         ee.ImageCollection(config.collection_id or dataset.collection_id)

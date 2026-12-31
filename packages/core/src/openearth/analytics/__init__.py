@@ -1,1 +1,1 @@
-"""Client-side analytics: smoothing, conversions, source classification."""
+"""Analytics helpers: conversions, source classification."""

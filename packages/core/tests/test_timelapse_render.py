@@ -14,16 +14,10 @@ from PIL import Image
 import openearth.timelapse as tl
 from openearth.errors import EmptyCollectionError, JobError
 from openearth.geometry import BBox
-from openearth.timelapse import (
-    AnnotationOptions,
-    FrameWindow,
-    PostOptions,
-    _frame_dimensions,
-    encode_movie,
-    expand_frames,
-    render_frames,
-)
+from openearth.timelapse import AnnotationOptions, PostOptions, _frame_dimensions, render_frames
+from openearth.timelapse_movie import encode_movie, expand_frames
 from openearth.timelapse_post import GradeOptions, NonDisplayFrameError
+from openearth.timelapse_windows import FrameWindow
 
 BBOX = BBox(0.0, 0.0, 1.0, 1.0)
 

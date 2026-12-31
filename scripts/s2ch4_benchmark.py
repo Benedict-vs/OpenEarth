@@ -43,7 +43,8 @@ import h5py
 import numpy as np
 from numpy.typing import NDArray
 
-from openearth.ee.pixels import _M_PER_DEG, GridSpec
+from openearth.ee.pixels import GridSpec
+from openearth.geometry import M_PER_DEG
 from openearth.methane.conversion import (
     delta_omega_to_xch4_ppb,
     invert_fractional_signal,
@@ -157,7 +158,7 @@ def _grid_from_latlon(lat: NDArray[np.float64], lon: NDArray[np.float64]) -> Gri
     seeds the plume with a truth-field ``source_rc``, so orientation is
     immaterial — only the per-pixel ground area (via ``GridSpec``) matters, and
     that comes from the measured sampling distance along each axis. Distances use
-    the library's own ``_M_PER_DEG`` equirectangular convention (as
+    the library's own ``M_PER_DEG`` equirectangular convention (as
     ``plume.pixel_area_m2`` does), so ``pixel_area_m2`` returns the true ~400 m².
     """
     h, w = lat.shape
@@ -171,14 +172,10 @@ def _grid_from_latlon(lat: NDArray[np.float64], lon: NDArray[np.float64]) -> Gri
 
     # Row axis (north-south component dominated by lon here) and column axis: the
     # per-pixel ground step is the hypotenuse of the lat/lon components.
-    drow_m = math.hypot(
-        _mean_step_m(lat, 0, _M_PER_DEG), _mean_step_m(lon, 0, _M_PER_DEG * cos_lat)
-    )
-    dcol_m = math.hypot(
-        _mean_step_m(lat, 1, _M_PER_DEG), _mean_step_m(lon, 1, _M_PER_DEG * cos_lat)
-    )
-    yscale = drow_m / _M_PER_DEG
-    xscale = dcol_m / (_M_PER_DEG * cos_lat)
+    drow_m = math.hypot(_mean_step_m(lat, 0, M_PER_DEG), _mean_step_m(lon, 0, M_PER_DEG * cos_lat))
+    dcol_m = math.hypot(_mean_step_m(lat, 1, M_PER_DEG), _mean_step_m(lon, 1, M_PER_DEG * cos_lat))
+    yscale = drow_m / M_PER_DEG
+    xscale = dcol_m / (M_PER_DEG * cos_lat)
     return GridSpec(
         x0=center_lon - 0.5 * w * xscale,
         y0=center_lat + 0.5 * h * yscale,

@@ -7,13 +7,11 @@ from pathlib import Path
 from PIL import Image
 
 from openearth.geometry import BBox
-from openearth.timelapse import (
-    MAX_DIM_4K,
+from openearth.timelapse import MAX_DIM_4K, native_max_dim, native_pixels
+from openearth.timelapse_movie import (
     center_crop_to_ratio,
     compose_extra_frames,
     make_card,
-    native_max_dim,
-    native_pixels,
     plan_fps,
     watermark_frame,
 )

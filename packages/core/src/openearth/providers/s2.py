@@ -9,10 +9,6 @@ v2 changes vs the v1 provider:
 - **s2cloudless null-guard.** The v1 join assumed every S2 granule had a
   matching cloud-probability image; a missing match crashed tile rendering.
   Scenes without a match are now kept unmasked instead.
-- **Missing-scene guard.** The single-scene anomaly raises
-  :class:`~openearth.errors.EmptyCollectionError` with a clear message when
-  the requested timestamp has no acquisition, instead of failing deep inside
-  Earth Engine at render time.
 - Products whose catalog entry carries ``builder=`` (``CH4_ANOMALY``) are
   refused by the generic pipeline instead of silently rendering the wrong
   band math.
@@ -20,7 +16,7 @@ v2 changes vs the v1 provider:
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import ee
@@ -28,8 +24,7 @@ import ee
 from openearth.analytics.conversions import to_ee_date
 from openearth.catalog.builtin.s2 import S2_COLLECTION_ID, S2_SR_COLLECTION_ID
 from openearth.catalog.registry import get_product
-from openearth.ee.client import ee_call
-from openearth.errors import EmptyCollectionError
+from openearth.providers.generic import refuse_builder
 
 if TYPE_CHECKING:
     from openearth.catalog.models import ProductSpec
@@ -37,6 +32,28 @@ if TYPE_CHECKING:
 
 S2_CLOUD_PROB_ID = "COPERNICUS/S2_CLOUD_PROBABILITY"
 DEFAULT_CLOUD_PROB_THRESH = 50
+
+
+def _scenes_with_cloud_prob(
+    roi: ROI,
+    start_date: str | date | datetime,
+    end_date: str | date | datetime,
+    cloud_max: int,
+    collection_id: str,
+) -> ee.ImageCollection:
+    """The S2 scenes over *roi*, each carrying its s2cloudless image if there is one."""
+    start = to_ee_date(start_date)
+    end = to_ee_date(end_date)
+    geometry = roi.to_ee_geometry()
+
+    s2 = (
+        ee.ImageCollection(collection_id)
+        .filterDate(start, end)
+        .filterBounds(geometry)
+        .filter(ee.Filter.lte("CLOUDY_PIXEL_PERCENTAGE", cloud_max))
+    )
+    cloud_prob = ee.ImageCollection(S2_CLOUD_PROB_ID).filterDate(start, end).filterBounds(geometry)
+    return _join_cloud_prob(s2, cloud_prob)
 
 
 def _join_cloud_prob(
@@ -87,11 +104,7 @@ def _compute_index(image: ee.Image, config: ProductSpec) -> ee.Image:
     Preserves ``system:time_start`` so that downstream ``filterDate`` calls
     still work.
     """
-    if config.builder is not None:
-        raise ValueError(
-            f"Product {config.key!r} requires the dedicated builder "
-            f"{config.builder!r} and cannot be computed generically."
-        )
+    refuse_builder(config)
 
     if config.is_rgb:
         return image.select(config.bands)
@@ -132,23 +145,8 @@ def get_s2_base_collection(
     anomaly, masking, and source classification. *collection_id* selects
     L2A SR (default) or L1C TOA (``S2_COLLECTION_ID``).
     """
-    start = to_ee_date(start_date)
-    end = to_ee_date(end_date)
-    geometry = roi.to_ee_geometry()
-
-    s2 = (
-        ee.ImageCollection(collection_id)
-        .filterDate(start, end)
-        .filterBounds(geometry)
-        .filter(ee.Filter.lte("CLOUDY_PIXEL_PERCENTAGE", cloud_max))
-    )
-
-    cloud_prob = ee.ImageCollection(S2_CLOUD_PROB_ID).filterDate(start, end).filterBounds(geometry)
-
-    joined = _join_cloud_prob(s2, cloud_prob)
-    thresh = cloud_prob_thresh
-
-    return joined.map(lambda img: _mask_clouds(img, thresh)).map(_to_reflectance)
+    scenes = _scenes_with_cloud_prob(roi, start_date, end_date, cloud_max, collection_id)
+    return scenes.map(lambda img: _mask_clouds(img, cloud_prob_thresh)).map(_to_reflectance)
 
 
 def get_s2_collection(
@@ -200,19 +198,9 @@ def get_s2_clearest_image(
     masked median (their cloud products are binary).
     """
     config = get_product("s2", index_key)
-    collection_id = config.collection_id or S2_SR_COLLECTION_ID
-    start = to_ee_date(start_date)
-    end = to_ee_date(end_date)
-    geometry = roi.to_ee_geometry()
-
-    s2 = (
-        ee.ImageCollection(collection_id)
-        .filterDate(start, end)
-        .filterBounds(geometry)
-        .filter(ee.Filter.lte("CLOUDY_PIXEL_PERCENTAGE", cloud_max))
+    scenes = _scenes_with_cloud_prob(
+        roi, start_date, end_date, cloud_max, config.collection_id or S2_SR_COLLECTION_ID
     )
-    cloud_prob = ee.ImageCollection(S2_CLOUD_PROB_ID).filterDate(start, end).filterBounds(geometry)
-    joined = _join_cloud_prob(s2, cloud_prob)
 
     def _with_quality(image: ee.Image) -> ee.Image:
         prepared = _to_reflectance(_mask_clouds(image, cloud_prob_thresh))
@@ -230,7 +218,7 @@ def get_s2_clearest_image(
         valid = product.mask().reduce(ee.Reducer.min())
         return product.addBands(score.updateMask(valid).rename("cloudless"))
 
-    mosaic = joined.map(_with_quality).qualityMosaic("cloudless")
+    mosaic = scenes.map(_with_quality).qualityMosaic("cloudless")
     if config.is_rgb:
         return mosaic.select(config.bands)
     return mosaic.select(config.band)
@@ -289,53 +277,3 @@ def compute_methane_anomaly(
     target_ratio = target_base.map(_b12_over_b11).mean()
 
     return target_ratio.subtract(ref_ratio).rename("CH4_ANOMALY")
-
-
-def compute_methane_anomaly_single_scene(
-    roi: ROI,
-    timestamp_ms: int,
-    ref_start: str | date | datetime,
-    ref_end: str | date | datetime,
-    *,
-    cloud_max: int = 65,
-    cloud_prob_thresh: int = DEFAULT_CLOUD_PROB_THRESH,
-) -> ee.Image:
-    """Methane anomaly from a single S2 scene vs reference mean.
-
-    Like :func:`compute_methane_anomaly` but the target is one acquisition
-    identified by *timestamp_ms*. Raises :class:`EmptyCollectionError` when
-    no scene exists at that timestamp (v1 failed opaquely at render time).
-    """
-    centre = datetime.fromtimestamp(timestamp_ms / 1000, tz=UTC)
-    t_start = centre - timedelta(hours=12)
-    t_end = centre + timedelta(hours=12)
-
-    ref_base = get_s2_base_collection(
-        roi,
-        ref_start,
-        ref_end,
-        cloud_max=cloud_max,
-        cloud_prob_thresh=cloud_prob_thresh,
-        collection_id=S2_COLLECTION_ID,
-    )
-    ref_ratio = ref_base.map(_b12_over_b11).mean()
-
-    target_base = get_s2_base_collection(
-        roi,
-        t_start.isoformat(),
-        t_end.isoformat(),
-        cloud_max=cloud_max,
-        cloud_prob_thresh=cloud_prob_thresh,
-        collection_id=S2_COLLECTION_ID,
-    )
-    matches = target_base.filter(ee.Filter.eq("system:time_start", timestamp_ms))
-    n_matches = int(ee_call(matches.size().getInfo) or 0)
-    if n_matches == 0:
-        raise EmptyCollectionError(
-            f"No Sentinel-2 scene found at timestamp {timestamp_ms} "
-            f"({centre.isoformat()}) for this ROI — it may have been dropped "
-            f"by the cloud filters. Pick a different acquisition."
-        )
-    target_ratio = _b12_over_b11(matches.first())
-
-    return ee.Image(target_ratio).subtract(ref_ratio).rename("CH4_ANOMALY")

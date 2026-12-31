@@ -13,7 +13,8 @@ from fastapi import HTTPException
 
 from openearth.catalog import get_product
 from openearth.geometry import BBox
-from openearth.timelapse import frame_windows, native_max_dim
+from openearth.timelapse import native_max_dim
+from openearth.timelapse_windows import frame_windows
 from openearth_api.cache import cache_key, recipe_key_part, roi_key_part
 from openearth_api.schemas import (
     PreflightOut,
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 
     from openearth.catalog.models import DatasetSpec, ProductSpec
     from openearth.geometry import ROI
-    from openearth.timelapse import FrameWindow
+    from openearth.timelapse_windows import FrameWindow
 
 
 def resolve_windows(

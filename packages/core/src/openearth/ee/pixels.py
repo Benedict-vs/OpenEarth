@@ -23,13 +23,10 @@ import ee
 import numpy as np
 
 from openearth.ee.client import ee_call
+from openearth.geometry import M_PER_DEG
 
 if TYPE_CHECKING:
     from openearth.geometry import BBox
-
-# One degree of latitude in metres (WGS84 mean). Longitude shrinks by cos(lat);
-# the same constant backs the web-side pixel box in apps/web/src/lib/geo.ts.
-_M_PER_DEG = 111_320.0
 
 # computePixels returns float bands as float32; used to estimate payload size.
 _BYTES_PER_VALUE = 4
@@ -102,8 +99,8 @@ def grid_for(bbox: BBox, scale_m: int) -> GridSpec:
         raise ValueError(f"scale_m must be positive; got {scale_m}.")
 
     center_lat, _ = bbox.center
-    yscale = scale_m / _M_PER_DEG
-    xscale = scale_m / (_M_PER_DEG * math.cos(math.radians(center_lat)))
+    yscale = scale_m / M_PER_DEG
+    xscale = scale_m / (M_PER_DEG * math.cos(math.radians(center_lat)))
 
     width = max(1, math.ceil(bbox.width_deg / xscale))
     height = max(1, math.ceil(bbox.height_deg / yscale))

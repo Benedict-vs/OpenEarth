@@ -241,11 +241,6 @@ def band_fractional_signal(
     )
 
 
-def mbsp_fractional_signal(m_b11: float, m_b12: float) -> float:
-    """Combine the two per-band signals into the MBSP fractional signal."""
-    return (1.0 + m_b12) / (1.0 + m_b11) - 1.0
-
-
 # ── SRF loading + resampling (pure) ──
 
 

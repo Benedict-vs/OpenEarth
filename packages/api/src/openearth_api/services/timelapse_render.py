@@ -23,15 +23,17 @@ from openearth.timelapse import (
     DEFAULT_DEFLICKER_STRENGTH,
     DRAFT_MAX_DIM,
     MAX_DIM_4K,
-    MAX_DIM_GIF,
     AnnotationOptions,
+    PostOptions,
+    render_frames,
+)
+from openearth.timelapse_movie import (
+    MAX_DIM_GIF,
     CropRatio,
     MovieFormat,
-    PostOptions,
     compose_extra_frames,
     encode_movie,
     plan_fps,
-    render_frames,
 )
 from openearth.timelapse_post import GradeOptions
 from openearth_api.models import Render, utcnow_iso
@@ -46,7 +48,7 @@ if TYPE_CHECKING:
 
     from openearth.geometry import ROI
     from openearth.settings import Settings
-    from openearth.timelapse import FrameWindow
+    from openearth.timelapse_windows import FrameWindow
     from openearth_api.jobs import JobContext, JobManager
 
 # A GIF holds every frame in RAM at encode time; cap the frame count so a long

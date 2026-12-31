@@ -24,13 +24,9 @@ from openearth.geometry import BBox
 from openearth.methane.ime import McParams, quantify
 from openearth.methane.wind import WindSample
 from openearth.providers import get_compare_image
-from openearth.timelapse import (
-    AnnotationOptions,
-    FrameWindow,
-    PostOptions,
-    encode_movie,
-    render_frames,
-)
+from openearth.timelapse import AnnotationOptions, PostOptions, render_frames
+from openearth.timelapse_movie import encode_movie
+from openearth.timelapse_windows import FrameWindow
 
 BBOX = BBox(0.0, 0.0, 1.0, 1.0)
 
