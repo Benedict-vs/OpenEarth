@@ -1,11 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  submitAnalyze,
-  submitMlScan,
-  useMlStatus,
-  useSiteNoiseFloor,
-} from "../../api/methaneQueries";
+import { submitMlScan, useMlStatus, useSiteNoiseFloor } from "../../api/methaneQueries";
 import { subscribeJob } from "../../api/sse";
 import type { AnalyzeRequest } from "../../api/types";
 import {
@@ -23,6 +18,7 @@ import {
 } from "../../lib/methane";
 import { isStillOnSite, useMethaneStore } from "../../stores/methaneStore";
 import { CoordFields } from "./CoordFields";
+import { useStartAnalysis } from "./useStartAnalysis";
 
 /** One-line method digests (full theory in docs/methane_methods.md §1). */
 const METHOD_TIPS = {
@@ -31,7 +27,7 @@ const METHOD_TIPS = {
 } as const;
 
 export function RunPanel() {
-  const qc = useQueryClient();
+  const startAnalysis = useStartAnalysis();
   const site = useMethaneStore((s) => s.selectedSite);
   const target = useMethaneStore((s) => s.targetSceneId);
   const targetTime = useMethaneStore((s) => s.targetSceneTime);
@@ -42,7 +38,6 @@ export function RunPanel() {
   const setParams = useMethaneStore((s) => s.setParams);
   const job = useMethaneStore((s) => s.job);
   const setJob = useMethaneStore((s) => s.setJob);
-  const selectDetection = useMethaneStore((s) => s.selectDetection);
   const area = useMethaneStore((s) => s.analysisArea);
   const sourcePoint = useMethaneStore((s) => s.sourcePoint);
   const floor = useSiteNoiseFloor(site?.id ?? null);
@@ -58,7 +53,6 @@ export function RunPanel() {
 
   const run = async () => {
     if (!site || !target || !area || paramsError) return;
-    const siteAtSubmit = site.id;
     const body: AnalyzeRequest = {
       site_id: site.id,
       roi: analysisAreaToBBox(area),
@@ -77,40 +71,12 @@ export function RunPanel() {
       // Anchors plume selection to a known emitter; unset → the strongest blob in the chip.
       source_lonlat: sourcePoint ? [sourcePoint.lon, sourcePoint.lat] : null,
     };
-    let job_id: string;
     try {
-      ({ job_id } = await submitAnalyze(body));
+      await startAnalysis(body, "Queued");
     } catch (err) {
       const detail = describeApiError(err);
       setJob({ jobId: "", step: 0, total: 7, message: detail, status: "error", detail });
-      return;
     }
-    setJob({ jobId: job_id, step: 0, total: 7, message: "Queued", status: "running" });
-    subscribeJob(job_id, {
-      onProgress: (d) =>
-        setJob({
-          jobId: job_id,
-          step: d.done,
-          total: d.total,
-          message: d.message,
-          status: "running",
-        }),
-      onDone: (d) => {
-        setJob({ jobId: job_id, step: 7, total: 7, message: "Done", status: "done" });
-        const detId = (d.result as { detection_id?: string }).detection_id;
-        if (detId && isStillOnSite(siteAtSubmit)) selectDetection(detId);
-        void qc.invalidateQueries({ queryKey: ["methane", "detections"] });
-      },
-      onError: (d) =>
-        setJob({
-          jobId: job_id,
-          step: 0,
-          total: 7,
-          message: d.detail,
-          status: "error",
-          detail: d.detail,
-        }),
-    });
   };
 
   return (

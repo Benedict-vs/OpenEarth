@@ -1,13 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
-  submitAnalyze,
   useDetectionDetail,
   useEmitMatch,
   usePatchDetection,
   useValidateDetection,
 } from "../../api/methaneQueries";
-import { subscribeJob } from "../../api/sse";
 import type {
   AnalyzeRequest,
   DetectionDetail as DetectionDetailT,
@@ -27,9 +24,10 @@ import {
   verdictBadge,
   visibleFromRows,
 } from "../../lib/methane";
-import { isStillOnSite, useMethaneStore } from "../../stores/methaneStore";
+import { useMethaneStore } from "../../stores/methaneStore";
 import { McHistogram } from "./McHistogram";
 import { UnepSection } from "./UnepSection";
+import { useStartAnalysis } from "./useStartAnalysis";
 import { ValidationPanel } from "./ValidationPanel";
 
 /** Fixed caption — the ML tier is a candidate ranker, never an autonomous detector. */
@@ -302,9 +300,7 @@ interface ReferenceMemberView {
  * contaminated escalates the hint to "treat this source as continuously emitting".
  */
 function ReferenceBlock({ detail }: { detail: DetectionDetailT }) {
-  const qc = useQueryClient();
-  const selectDetection = useMethaneStore((s) => s.selectDetection);
-  const setJob = useMethaneStore((s) => s.setJob);
+  const startAnalysis = useStartAnalysis();
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
 
@@ -319,7 +315,6 @@ function ReferenceBlock({ detail }: { detail: DetectionDetailT }) {
 
   const retryComposite = async () => {
     const p = (detail.params ?? {}) as Record<string, unknown>;
-    const siteAtSubmit = useMethaneStore.getState().selectedSite?.id ?? null;
     setRetrying(true);
     setRetryError(null);
     const body: AnalyzeRequest = {
@@ -334,42 +329,7 @@ function ReferenceBlock({ detail }: { detail: DetectionDetailT }) {
       source_lonlat: (p.source_lonlat as AnalyzeRequest["source_lonlat"]) ?? null,
     };
     try {
-      const { job_id } = await submitAnalyze(body);
-      setJob({
-        jobId: job_id,
-        step: 0,
-        total: 7,
-        message: "Retry (composite)…",
-        status: "running",
-      });
-      subscribeJob(job_id, {
-        onProgress: (d) =>
-          setJob({
-            jobId: job_id,
-            step: d.done,
-            total: d.total,
-            message: d.message,
-            status: "running",
-          }),
-        onDone: (d) => {
-          setJob({ jobId: job_id, step: 7, total: 7, message: "Done", status: "done" });
-          const detId = (d.result as { detection_id?: string }).detection_id;
-          if (detId && isStillOnSite(siteAtSubmit)) selectDetection(detId);
-          void qc.invalidateQueries({ queryKey: ["methane", "detections"] });
-          setRetrying(false);
-        },
-        onError: (d) => {
-          setJob({
-            jobId: job_id,
-            step: 0,
-            total: 7,
-            message: d.detail,
-            status: "error",
-            detail: d.detail,
-          });
-          setRetrying(false);
-        },
-      });
+      await startAnalysis(body, "Retry (composite)…", () => setRetrying(false));
     } catch (err) {
       setRetryError(describeApiError(err));
       setRetrying(false);
