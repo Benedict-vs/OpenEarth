@@ -166,7 +166,12 @@ class DetectionResult:
 
 
 def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
-    """Per-band, per-pixel median across same-orbit reference chips.
+    """Per-pixel median across same-orbit reference chips.
+
+    B12 is rebuilt from the median B12/B11 *ratio*. The retrieval reads only that ratio, and
+    separate medians can take B11 from one day and B12 from another: that made the background
+    noisier than a single reference (methods §7.1). Each member's ratio is first divided by
+    its own chip median, so a day that is offset as a whole does not stand out.
 
     A pixel that is NaN (masked) in some members medians over the rest; NaN in
     all of them stays NaN. The nearest member (``chips[0]``) is the display
@@ -174,11 +179,19 @@ def _median_composite_chip(chips: list[RetrievalChip]) -> RetrievalChip:
     """
     anchor = chips[0]
     bands: dict[str, NDArray[np.float32]] = {}
-    for name in anchor.bands:
-        stack = np.stack([c.bands[name] for c in chips], axis=0)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN slice → NaN, expected
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN slice → NaN, expected
+        for name in anchor.bands:
+            stack = np.stack([c.bands[name] for c in chips], axis=0)
             bands[name] = np.nanmedian(stack, axis=0).astype(np.float32)
+
+        b11 = np.stack([c.bands["B11"] for c in chips]).astype(np.float64)
+        b12 = np.stack([c.bands["B12"] for c in chips]).astype(np.float64)
+        # Outside its swath a scene reads 0, which has no ratio.
+        ratio = np.where(b11 > 0, b12 / np.where(b11 > 0, b11, 1.0), np.nan)
+        level = np.nanmedian(ratio, axis=(1, 2), keepdims=True)
+        median_ratio = np.nanmedian(ratio / level, axis=0) * np.nanmedian(level)
+        bands["B12"] = (median_ratio * bands["B11"]).astype(np.float32)
     return RetrievalChip(scene=anchor.scene, grid=anchor.grid, bands=bands)
 
 

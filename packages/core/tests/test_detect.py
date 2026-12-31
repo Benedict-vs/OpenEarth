@@ -620,6 +620,43 @@ def test_median_composite_chip_nan_behaviour() -> None:
     assert np.isnan(all_nan.bands["B11"][1, 1])
 
 
+def test_median_composite_keeps_the_band_ratio() -> None:
+    """Brightness that changes from day to day must not leak into B12/B11: with a median per
+    band, B11 came from one day and B12 from another."""
+    from openearth.methane.detect import _median_composite_chip
+
+    rng = np.random.default_rng(3)
+    surface_ratio = 0.8 + 0.1 * rng.random(_SHAPE)  # the same ground on every day
+
+    def chip(day_factor: float) -> RetrievalChip:
+        b11 = rng.uniform(0.2, 0.6, _SHAPE)
+        bands = {b: b11.astype(np.float32) for b in CHIP_BANDS}
+        # Real days also differ in the ratio, by a factor and a little noise.
+        noise = rng.normal(1.0, 0.01, _SHAPE)
+        bands["B12"] = (b11 * surface_ratio * day_factor * noise).astype(np.float32)
+        return RetrievalChip(scene=_member("m", 9), grid=_grid(), bands=bands)
+
+    composite = _median_composite_chip([chip(f) for f in (0.95, 1.0, 1.02, 1.05, 0.98)])
+    found = composite.bands["B12"] / composite.bands["B11"] / surface_ratio
+    assert np.median(found) == pytest.approx(1.0, abs=0.01)
+    assert np.std(found) < 0.01  # below one day's own noise
+
+
+def test_median_composite_ignores_a_member_outside_its_swath() -> None:
+    from openearth.methane.detect import _median_composite_chip
+
+    def chip(b12: float, empty: bool = False) -> RetrievalChip:
+        bands = {b: np.full(_SHAPE, 0.4, dtype=np.float32) for b in CHIP_BANDS}
+        bands["B12"] = np.full(_SHAPE, b12, dtype=np.float32)
+        if empty:  # outside its swath a scene reads 0, not NaN
+            for b in CHIP_BANDS:
+                bands[b][:5] = 0.0
+        return RetrievalChip(scene=_member("m", 9), grid=_grid(), bands=bands)
+
+    composite = _median_composite_chip([chip(0.3), chip(0.3, empty=True), chip(0.3)])
+    assert composite.bands["B12"] == pytest.approx(0.3)
+
+
 def test_source_pixel_is_the_one_containing_the_point() -> None:
     grid = _grid()
     for dx, dy in [(0.01, 0.01), (0.5, 0.5), (0.99, 0.99)]:

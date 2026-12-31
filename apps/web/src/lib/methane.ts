@@ -321,7 +321,7 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 export const VISIBLE_FROM_TOOLTIP =
-  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: of UNEP's strong plumes the test found 29 of 36 above the upper rate, and still 9 of 29 below the lower one, partly in scenes that were used to set it up. So finding nothing does not prove that the source emits less";
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: of UNEP's strong plumes on fresh scenes the test found 27 of 33 above the upper rate, and still 3 of 27 below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
@@ -371,7 +371,7 @@ export const FLAG_HINTS: Record<string, string> = {
   incomplete_reference:
     "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
   possible_plume:
-    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than most places in this scene. A reason to look closer, not evidence. No rate is given for it; a Q shown here belongs to another object. It was checked on few scenes: it came up on 6 of 35 days with a strong plume (5 t/h or more) and on 3 of 64 days without one, so the true shares may be anywhere from 7 to 34 % and from 1 to 13 %. No hint does not mean no plume",
+    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than most places in this scene. A reason to look closer, not evidence. No rate is given for it; a Q shown here belongs to another object. On fresh scenes with a 5 km area it came up on 17 of 126 days with a strong plume (5 t/h or more) and on 5 of 127 days without one. With a 10 km area it was 17 of 126 and 13 of 127, so there it says almost nothing: run it again on a 5 km area. No hint does not mean no plume",
   blind_ground:
     'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there, or there is no usable data at all. A plume over it is weakened or vanishes: "no plume" is not an answer here, and a rate can be too low',
   reference_mismatch:

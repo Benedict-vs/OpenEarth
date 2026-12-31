@@ -152,8 +152,8 @@ export function RunPanel() {
             </label>
             {params.referenceMode === "composite" ? (
               <p className="muted small">
-                Robust background for recurrent emitters — an intermittent plume must appear in half
-                the scenes to contaminate it.
+                Quieter background for recurrent emitters: an intermittent plume must appear in half
+                the scenes to contaminate it. Combining days was not shown to find more plumes.
               </p>
             ) : reference === "auto" ? (
               <p className="muted small">
