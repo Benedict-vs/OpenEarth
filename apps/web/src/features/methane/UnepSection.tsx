@@ -3,6 +3,7 @@ import type { DetectionDetail } from "../../api/types";
 import { describeApiError } from "../../lib/apiError";
 import { comparisonRows, comparisonVerdict, noPlumeText } from "../../lib/unep";
 import { useMethaneStore } from "../../stores/methaneStore";
+import { NumbersTable } from "./NumbersTable";
 import { UnepAttribution } from "./UnepAttribution";
 
 /** What UNEP published for the same image. A comparison only: it changes nothing of ours. */
@@ -37,16 +38,7 @@ export function UnepSection({ detId, detail }: { detId: string; detail: Detectio
             data.plumes.map((plume) => (
               <div key={plume.plume_id}>
                 <p className="emit-note">{comparisonVerdict(plume)}</p>
-                <table className="numbers-table">
-                  <tbody>
-                    {comparisonRows(plume, detail).map((row) => (
-                      <tr key={row.label}>
-                        <th>{row.label}</th>
-                        <td>{row.value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <NumbersTable rows={comparisonRows(plume, detail)} />
               </div>
             ))
           )}
