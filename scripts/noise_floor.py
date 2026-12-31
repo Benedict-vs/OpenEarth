@@ -10,18 +10,19 @@ the floor is an *upper bound on trustworthiness*, the conservative direction).
 Live EE, run manually with real auth (never in CI):
 
     OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py            # print only
-    OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py --freeze   # write v3 JSON
+    OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py --freeze   # write v4 JSON
 
-``--freeze`` writes ``packages/api/src/openearth_api/data/noise_floor_v3.json``
+``--freeze`` writes ``packages/api/src/openearth_api/data/noise_floor_v4.json``
 (packaged, served by the API without scripts/ at runtime). The floor is versioned
-and append-only: v1 is ALGO 6, v2 is ALGO 7, and **v3** is ALGO 8. ALGO 8 itself does
+and append-only: v1 is ALGO 6, v2 is ALGO 7, v3 is ALGO 8, and **v4** is ALGO 9. ALGO 8 itself does
 not move these runs (they give no source point, and it only changes source anchoring);
 v3 exists because the automatic reference picker has collapsed tile copies of one
 overpass since v2 was frozen, so many pairs now difference against another product.
+ALGO 9 moves a pair only where the automatic reference was cloudy or incomplete here.
 Schema:
 
     {
-      "version": 3,
+      "version": 4,
       "provenance": {git_hash, lut_version, run_utc, window, n_targets_per_site},
       "detect_params": {k_sigma, min_area_px, mc_seed, mc_n},
       "method_note": "...", "honesty_note": "...",
@@ -56,8 +57,8 @@ from openearth.methane.ime import McParams
 from openearth.methane.scenes import S2Scene, list_scenes
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-# ALGO-8 re-freeze: v3 beside the untouched v1/v2 (append-only lineage).
-_FLOOR_VERSION = 3
+# ALGO-9 re-freeze: v4 beside the untouched v1-v3 (append-only lineage).
+_FLOOR_VERSION = 4
 _OUT_PATH = (
     _REPO_ROOT
     / "packages"
