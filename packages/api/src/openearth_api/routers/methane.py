@@ -47,12 +47,15 @@ from openearth_api.schemas import (
     SiteIn,
     SiteOut,
     SitePatch,
+    UnepComparisonOut,
+    UnepSourcesOut,
     ValidationImportOut,
     ValidationOut,
 )
 from openearth_api.services import emit as svc_emit
 from openearth_api.services import methane as svc
 from openearth_api.services import ml as svc_ml
+from openearth_api.services import unep as svc_unep
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -216,6 +219,19 @@ def list_emit_plumes(
 @router.post("/methane/detections/{det_id}/emit-match", dependencies=[Depends(ensure_ee)])
 def emit_match_detection(det_id: str, engine: EngineDep, cache: CacheDep) -> DetectionDetailOut:
     return svc_emit.match_detection(engine, cache, det_id)
+
+
+# ── UNEP's published plumes (read-only; never an input to a run) ──
+
+
+@router.get("/methane/unep/sources")
+def list_unep_sources(settings: SettingsDep) -> UnepSourcesOut:
+    return svc_unep.sources_out(settings)
+
+
+@router.get("/methane/detections/{det_id}/unep")
+def compare_with_unep(det_id: str, engine: EngineDep, settings: SettingsDep) -> UnepComparisonOut:
+    return svc_unep.compare_detection(engine, settings, det_id)
 
 
 # ── Screening ──

@@ -433,6 +433,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/methane/detections/{det_id}/unep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Compare With Unep */
+    get: operations["compare_with_unep_api_methane_detections__det_id__unep_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/methane/detections/{det_id}/validate": {
     parameters: {
       query?: never;
@@ -580,6 +597,23 @@ export interface paths {
     };
     /** List Site Scenes */
     get: operations["list_site_scenes_api_methane_sites__site_id__scenes_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/methane/unep/sources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Unep Sources */
+    get: operations["list_unep_sources_api_methane_unep_sources_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2210,6 +2244,84 @@ export interface components {
       /** Unit */
       unit: string;
     };
+    /**
+     * UnepComparisonOut
+     * @description An empty list is no evidence of a plume-free image: UNEP lists confirmed plumes only.
+     */
+    UnepComparisonOut: {
+      /** Attribution */
+      attribution: string;
+      /** Plumes */
+      plumes: components["schemas"]["UnepPlumeOut"][];
+      /**
+       * Table End
+       * Format: date
+       */
+      table_end: string;
+    };
+    /**
+     * UnepPlumeOut
+     * @description A plume UNEP published for the same image. The shares are None without a mask of ours.
+     */
+    UnepPlumeOut: {
+      /** Lat */
+      lat: number;
+      /** Lon */
+      lon: number;
+      /** Mask In Outline */
+      mask_in_outline: number | null;
+      /** Outline */
+      outline: {
+        [key: string]: unknown;
+      };
+      /** Outline Covered */
+      outline_covered: number | null;
+      /** Plume Id */
+      plume_id: string;
+      /** Q Kg H */
+      q_kg_h: number;
+      /** Q Sigma Kg H */
+      q_sigma_kg_h: number;
+      /** Source Id */
+      source_id: string;
+    };
+    /** UnepSourceOut */
+    UnepSourceOut: {
+      /**
+       * First
+       * Format: date
+       */
+      first: string;
+      /**
+       * Last
+       * Format: date
+       */
+      last: string;
+      /** Last Sentinel2 */
+      last_sentinel2: string | null;
+      /** Lat */
+      lat: number;
+      /** Lon */
+      lon: number;
+      /** N Plumes */
+      n_plumes: number;
+      /** Q Median Kg H */
+      q_median_kg_h: number;
+      /** Source Id */
+      source_id: string;
+    };
+    /** UnepSourcesOut */
+    UnepSourcesOut: {
+      /** Attribution */
+      attribution: string;
+      /** Sources */
+      sources: components["schemas"]["UnepSourceOut"][];
+      /**
+       * Table End
+       * Format: date
+       */
+      table_end: string;
+    };
     /** ValidationError */
     ValidationError: {
       /** Context */
@@ -3283,6 +3395,37 @@ export interface operations {
       };
     };
   };
+  compare_with_unep_api_methane_detections__det_id__unep_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        det_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnepComparisonOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   validate_detection_api_methane_detections__det_id__validate_post: {
     parameters: {
       query?: never;
@@ -3619,6 +3762,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_unep_sources_api_methane_unep_sources_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnepSourcesOut"];
         };
       };
     };

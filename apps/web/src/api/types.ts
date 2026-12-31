@@ -51,6 +51,12 @@ export type MlStatus = components["schemas"]["MlStatusOut"];
 export type NoiseFloor = components["schemas"]["NoiseFloorOut"];
 export type ReferenceEvent = components["schemas"]["ReferenceEventOut"];
 
+// ── UNEP's published plumes ────────────────────────────────
+export type UnepSource = components["schemas"]["UnepSourceOut"];
+export type UnepSources = components["schemas"]["UnepSourcesOut"];
+export type UnepPlume = components["schemas"]["UnepPlumeOut"];
+export type UnepComparison = components["schemas"]["UnepComparisonOut"];
+
 // ── EMIT plumes (Phase 6) ──────────────────────────────────
 export type EmitPlume = components["schemas"]["EmitPlumeOut"];
 export type EmitPlumes = components["schemas"]["EmitPlumesOut"];

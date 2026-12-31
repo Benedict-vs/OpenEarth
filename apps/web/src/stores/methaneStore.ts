@@ -40,6 +40,8 @@ interface MethaneState {
   job: JobProgress | null;
   /** EMIT plume overlay on the Lab map (independent evidence, not our detections). */
   emitPlumesEnabled: boolean;
+  /** UNEP's known sources on the map and its result beside ours (never an input to a run). */
+  unepEnabled: boolean;
   /** The chip-sized sub-area analyzed within the site (site ROIs are browse-scale). */
   analysisArea: AnalysisArea | null;
   /** True while the next Lab-map click recentres the analysis area. */
@@ -66,6 +68,7 @@ interface MethaneState {
   selectDetection(id: string | null): void;
   setJob(job: JobProgress | null): void;
   setEmitPlumes(enabled: boolean): void;
+  setUnep(enabled: boolean): void;
   setAnalysisArea(area: Partial<AnalysisArea>): void;
   setPlacingArea(placing: boolean): void;
   setSourcePoint(point: { lat: number; lon: number } | null): void;
@@ -106,6 +109,7 @@ export const useMethaneStore = create<MethaneState>()((set) => ({
   selectedDetectionId: null,
   job: null,
   emitPlumesEnabled: false,
+  unepEnabled: false,
   analysisArea: null,
   placingArea: false,
   sourcePoint: null,
@@ -160,6 +164,7 @@ export const useMethaneStore = create<MethaneState>()((set) => ({
   selectDetection: (id) => set({ selectedDetectionId: id }),
   setJob: (job) => set({ job }),
   setEmitPlumes: (enabled) => set({ emitPlumesEnabled: enabled }),
+  setUnep: (enabled) => set({ unepEnabled: enabled }),
   setAnalysisArea: (area) =>
     set((s) => (s.analysisArea ? { analysisArea: { ...s.analysisArea, ...area } } : s)),
   // One map-click mode at a time: arming one disarms the other.

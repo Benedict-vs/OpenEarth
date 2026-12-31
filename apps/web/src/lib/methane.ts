@@ -14,7 +14,7 @@ export interface AnalysisArea {
   sizeKm: number;
 }
 
-const KM_PER_DEG = 111.32;
+export const KM_PER_DEG = 111.32;
 
 /** The server refuses chips over 1024 px; at 20 m that is ~20.5 km per side. */
 export const MAX_ANALYSIS_KM = 20;

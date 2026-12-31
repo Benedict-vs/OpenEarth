@@ -27,6 +27,7 @@ import {
 } from "../../lib/methane";
 import { isStillOnSite, useMethaneStore } from "../../stores/methaneStore";
 import { McHistogram } from "./McHistogram";
+import { UnepSection } from "./UnepSection";
 import { ValidationPanel } from "./ValidationPanel";
 
 /** Fixed caption — the ML tier is a candidate ranker, never an autonomous detector. */
@@ -146,6 +147,8 @@ export function DetectionDetail() {
       {validate.isError ? <p className="error-text">{describeApiError(validate.error)}</p> : null}
 
       <ValidationPanel />
+
+      <UnepSection detId={detId} detail={detail} />
 
       <EmitSection detId={detId} detail={detail} />
     </div>

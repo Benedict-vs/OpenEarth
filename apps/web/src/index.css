@@ -1796,6 +1796,33 @@ button.link-button {
   font-size: 11px;
 }
 
+/* A picked UNEP source: what is known about it, and the way to use it */
+.unep-card {
+  position: absolute;
+  bottom: 34px;
+  left: 10px;
+  z-index: 2;
+  width: 260px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text);
+  background: rgba(16, 18, 24, 0.92);
+  border: 1px solid var(--border, #2a2f3a);
+  border-radius: var(--radius);
+}
+.unep-card p {
+  margin: 4px 0;
+}
+.unep-card .primary {
+  width: 100%;
+  margin-top: 6px;
+}
+.unep-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* EMIT match evidence — feed chip + detail section */
 .emit-tag {
   font-size: 10px;

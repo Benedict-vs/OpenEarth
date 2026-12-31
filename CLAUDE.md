@@ -72,7 +72,9 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     Phase 8 A/B is VOID (duplicate overpasses in the member sets), never cite it as evidence;
     see the correction in `docs/methane_methods.md` §7.1), `tropomi.py` (S5P screening),
     `validation.py` (IMEO/SRON parse + cross-match; Phase 7 unit-safe importer — explicit
-    `rate_unit` + per-alias scaling, no unit guessing, `rates_dropped` for out-of-range), `channels.py` (Phase 5 ML input stack:
+    `rate_unit` + per-alias scaling, no unit guessing, `rates_dropped` for out-of-range),
+    `unep.py` (UNEP MARS-S2L table: known sources + same-image comparison; CC-BY-NC-SA, downloaded at run
+    time, never committed; **no retrieval/mask/rate module may import it** — tested), `channels.py` (Phase 5 ML input stack:
     5 physics channels — MBMP/MBSP ΔR + B12/B11 ratio + SWIR — via `build_channels`/`normalize`/
     `pad_to_multiple`/`candidates_from_prob`; pure NumPy, byte-identical for training and serving),
     `ime.emission_over_mask` (single-pass IME over a given mask, no MC — used by the ML scan's Q).
@@ -157,6 +159,9 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `emit_matches`). EMIT is **independent evidence on a detection, not a `source`** — decoupled
     from the physics/ML feed. V002 fetch downloads only the `CH4PLMMETA` asset; missing Earthdata
     creds → 502.
+  - **UNEP layer** (`services/unep.py`): `GET /methane/unep/sources` and `GET /methane/detections/{id}/unep`
+    (their outline + rate for the same datatake, computed on read, nothing stored). A comparison, not
+    evidence: it sets no verdict, and an empty list never means plume-free.
   - **Embeddings** (`routers/embeddings.py`, `services/embeddings.py`): `POST /embeddings/{similarity,
     change,cluster}` → `TileRef` (+ `seed_norm` / `n_clusters`) and `GET /embeddings/years`. All
     `ensure_ee`; seed vectors cached, tile URLs not; years validated against the live collection.

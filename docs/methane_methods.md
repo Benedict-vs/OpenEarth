@@ -258,6 +258,23 @@ distance and time:
 `contradicted` is never assigned automatically (event lists prove presence, not absence — that
 is a human PATCH only).
 
+**UNEP's published plumes in the Lab (`unep.py`, 2026-12-31).** UNEP-IMEO's MARS-S2L table lists 5964 plumes
+that its analysts confirmed in single Sentinel-2 or Landsat images, from 439 sources. The Lab uses it in two places:
+
+- **Source positions.** A source picked on the map becomes the source point of a run, exactly as if it had
+  been typed in. Nothing else from the table enters a run: a test forbids every other methane module to import
+  `unep.py`.
+- **The same image, side by side.** For a finished run the Lab looks up UNEP's plumes for the same datatake whose
+  source lies in the analysed area. It draws the outline and shows both rates and the two overlaps used in the
+  calibration (§8 item 7). With no overlap, the two rates are not about the same object, and the Lab says so.
+
+This is a second analysis of the same image, so it is not independent evidence as EMIT is (§10), and it
+sets no verdict. The table lists confirmed plumes only and its Sentinel-2 images end on 2024-12-30: no entry
+never means "no plume". For four calibration events the overlaps shown equal the frozen baseline v5.4.
+
+The data is CC-BY-NC-SA 4.0. It is downloaded to `data_dir/mars_s2l/` when the layer is first switched on, and
+is never part of this repository.
+
 ## 7. Limitations
 
 - **No scattering / single-scene surface heterogeneity** — MBSP has no reference to cancel

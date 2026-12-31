@@ -40,6 +40,10 @@ gracefully.
 The frozen GEE V001 EMIT mirror (windows ≤ 2024-10-26) needs **no** Earthdata token —
 only V002 does.
 
+**UNEP's plume table is non-commercial.** The Lab's "UNEP sources" layer downloads UNEP-IMEO's MARS-S2L table
+(6 MB from Hugging Face, no login) to `data/mars_s2l/` when it is first switched on. Its licence is CC-BY-NC-SA 4.0:
+keep the attribution shown in the Lab, and do not offer the layer in a commercial deployment.
+
 ## Earth Engine authentication in containers
 
 `ee.Initialize(project=OPENEARTH_EE_PROJECT)` uses the standard Google credential

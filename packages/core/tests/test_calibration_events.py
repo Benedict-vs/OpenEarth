@@ -180,7 +180,7 @@ def _overlap_case() -> tuple[object, object, str]:
 
 def test_outline_overlap_measures_both_shares() -> None:
     harness, grid, wkt = _overlap_case()
-    outline = harness._parse_outline(wkt)  # type: ignore[attr-defined]
+    outline = harness.parse_outline(wkt)  # type: ignore[attr-defined]
     mask = np.zeros((10, 10), dtype=bool)
     mask[2, 4:8] = True  # two of four pixels inside, two of the outline's eight covered
     inside, covered = harness.outline_overlap(mask, grid, outline)  # type: ignore[attr-defined]
@@ -190,7 +190,7 @@ def test_outline_overlap_measures_both_shares() -> None:
 
 def test_outline_parser_reads_every_polygon() -> None:
     harness, _grid, _wkt = _overlap_case()
-    rings = harness._parse_outline(  # type: ignore[attr-defined]
+    rings = harness.parse_outline(  # type: ignore[attr-defined]
         "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)), ((5 5, 6 5, 6 6, 5 5)))"
     )
     assert [ring[0] for ring in rings] == [(0.0, 0.0), (5.0, 5.0)]
@@ -236,7 +236,7 @@ def test_run_event_counts_only_masks_on_the_plume(
         "target_scene_id": "T",
         "source_lonlat": [0.5, 0.5],
     }
-    outline = harness._parse_outline(wkt) if has_outline else None  # type: ignore[attr-defined]
+    outline = harness.parse_outline(wkt) if has_outline else None  # type: ignore[attr-defined]
     row = harness.run_event(event, outline=outline)  # type: ignore[attr-defined]
     assert row["excluded"] is not counted
     if counted:

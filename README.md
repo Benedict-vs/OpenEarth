@@ -41,7 +41,8 @@ Three layers, one workspace:
   side carries its own window width (the presets are the temporal smoothing).
 - **Methane Lab** — calibrated MBSP/MBMP retrieval on Sentinel-2, robust plume masking, and
   Integrated Mass Enhancement quantification with Monte-Carlo uncertainty, cross-matched against
-  IMEO/SRON reference events. The methods, constants, and their citations are written up in
+  IMEO/SRON reference events. UNEP's 439 published sources can be picked on the map, and its result for the
+  same image is shown beside ours. The methods, constants, and their citations are written up in
   [`docs/methane_methods.md`](docs/methane_methods.md).
 - **ML tier (candidate ranker)** — an optional U-Net (resnet18, five physics-informed input
   channels built from the same retrieval code the physics tier uses) scans a site's scenes and
