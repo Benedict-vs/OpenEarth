@@ -36,7 +36,8 @@ if TYPE_CHECKING:
 # 7: retrieval-robustness bundle (Phase 9) — analyze opts into robust-σ refit + NHI flare
 #    exclusion, shifting every ΔR calibration (and thus ΔΩ/IME/masks) slightly.
 # 8: source anchoring — plumes cut from their source by the opening are linked back, the
-#    k-sweep stays on the object the reported mask shows, and the source pixel is the containing one.
+#    k-sweep stays on the object the reported mask shows, and the source pixel is the
+#    containing one.
 ALGO_VERSION = 8
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
