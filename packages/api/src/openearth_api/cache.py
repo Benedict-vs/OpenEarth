@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 # 12: the opt-in composite reference takes the median of the B12/B11 ratio instead of each
 #    band's own (single-reference results do not change).
 # 13: flag possible_plume removed (no change to masks or rates).
+# 15: the automatic reference is the composite (an explicit reference_mode gives the same
+#    result as before).
 # 16: only the flags that held up on UNEP's images are left (methods §8.8; no change
 #    to masks or rates).
 ALGO_VERSION = 16

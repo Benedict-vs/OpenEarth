@@ -388,7 +388,9 @@ def test_reference_from_another_tile_or_orbit_is_no_warning(
         target=target,
         reference=reference,
     )
-    result = analyze(_BBOX, target.scene_id, method="mbmp", mc=McParams(n=50, seed=1))
+    result = analyze(
+        _BBOX, target.scene_id, method="mbmp", reference_mode="single", mc=McParams(n=50, seed=1)
+    )
     assert result.reference is not None
     assert result.flags == []
 
@@ -520,6 +522,14 @@ def _install_composite_fakes(
     monkeypatch.setattr(detect_mod, "fetch_chip", fake_fetch_chip)
     monkeypatch.setattr(detect_mod, "sample_wind_at", fake_wind)
     return counts
+
+
+def test_composite_is_the_automatic_reference(monkeypatch: pytest.MonkeyPatch) -> None:
+    members = [_member(f"2018060{d}T074619_x", d) for d in (9, 6, 4, 2)]
+    _install_composite_fakes(monkeypatch, target_delta=_truth_delta_omega(), members=members)
+    result = analyze(_BBOX, "20180619T074619_x", mc=McParams(n=50, seed=1))
+    assert result.reference_mode == "composite"
+    assert len(result.reference_members) == 4
 
 
 def test_composite_reference_medians_members(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -688,7 +698,11 @@ def _necked_delta(neck_amplitude: float = 0.4) -> np.ndarray:
 def test_linked_mask_counts_as_at_the_source(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_fakes(monkeypatch, target_delta=_necked_delta())
     result = analyze(
-        _BBOX, "20180619T074619_x", source_lonlat=_lonlat_of(30, 12), mc=McParams(n=50, seed=1)
+        _BBOX,
+        "20180619T074619_x",
+        source_lonlat=_lonlat_of(30, 12),
+        reference_mode="single",
+        mc=McParams(n=50, seed=1),
     )
     assert result.plume.source_linked
     assert result.flags == []  # as often right as a direct hit (methods §8.8)
@@ -764,7 +778,7 @@ def test_automatic_reference_passes_over_cloudy_and_incomplete_scenes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _refs, fetched = _install_reference_series(monkeypatch, {"R1": "0.5", "R2": "half"})
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    result = analyze(_BBOX, _target_scene().scene_id, reference_mode="single", mc=McParams(n=50))
     assert result.reference is not None
     assert result.reference.scene_id == "R3"
     assert [s.scene_id for s in result.skipped_references] == ["R1", "R2"]
@@ -780,7 +794,7 @@ def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
 ) -> None:
     spoil = {"R1": "half", "R2": "0.9", "R3": "0.4", "R4": "0.6", "R5": "0.8"}
     _refs, fetched = _install_reference_series(monkeypatch, spoil)
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    result = analyze(_BBOX, _target_scene().scene_id, reference_mode="single", mc=McParams(n=50))
     assert result.reference is not None
     assert result.reference.scene_id == "R3"
     assert "reference_mismatch" in result.flags
@@ -794,7 +808,7 @@ def test_a_clear_reference_with_a_gap_beats_a_complete_clouded_one(
 ) -> None:
     spoil = {"R1": "0.9", "R2": "half"}
     _install_reference_series(monkeypatch, spoil, n_candidates=2)
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    result = analyze(_BBOX, _target_scene().scene_id, reference_mode="single", mc=McParams(n=50))
     assert result.reference is not None
     assert result.reference.scene_id == "R2"
     assert "incomplete_reference" in result.flags

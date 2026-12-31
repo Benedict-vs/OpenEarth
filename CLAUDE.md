@@ -66,10 +66,10 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     the un-opened threshold when nothing solid sits there → `source_linked`), `ime.py` (IME + seeded joint MC;
     `quantify(mask_field=…)` thresholds the frozen-LUT ΔΩ, IME uses reporting ΔΩ),
     `detect.py` (7-step cancellable orchestrator; `analyze(reference_mode="single"|"composite")` —
-    Phase 8 opt-in default-off median-composite MBMP reference, k=5, median-AMF + spread flag,
-    single fallback below 3 members; stays default-off because no gain in plumes found was shown (§8.6) — the
-    Phase 8 A/B is VOID (duplicate overpasses in the member sets), never cite it as evidence;
-    see the correction in `docs/methane_methods.md` §7.1), `tropomi.py` (S5P screening),
+    default `"composite"` since ALGO 15: median-composite MBMP reference, k=5, median-AMF + spread flag,
+    single fallback below 3 members; a pinned `reference_scene_id` always runs alone. The evidence is the
+    pre-registered test in `docs/methane_methods.md` §8.7 — the Phase 8 A/B is VOID (duplicate overpasses
+    in the member sets), never cite it. Scripts that freeze numbers name their mode explicitly), `tropomi.py` (S5P screening),
     `validation.py` (IMEO/SRON parse + cross-match; Phase 7 unit-safe importer — explicit
     `rate_unit` + per-alias scaling, no unit guessing, `rates_dropped` for out-of-range),
     `unep.py` (UNEP MARS-S2L table: known sources + same-image comparison; CC-BY-NC-SA, downloaded at run
@@ -124,7 +124,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **16**: only flags that held up on UNEP's images are left, §8.8, and the Lab shows them as three plain warnings, `apps/web/src/lib/warnings.ts`; 13 = the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` still gives the stored score and the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **16**: only flags that held up on UNEP's images are left, §8.8, and the Lab shows them as three plain warnings, `apps/web/src/lib/warnings.ts`; 15 = the automatic reference is the composite, §8.7; 13 = the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` still gives the stored score and the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).
@@ -148,8 +148,9 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     physics_not_run}, compared by place — no migration; `_RETIRED_FLAGS` hides flags of old rows), overlay PNG
     (`services/methane_render.py`), `array.npz`, the `methane_screening` job, and the validation
     importer/cross-match. Noise floor: `services/noise_floor.py` loads frozen
-    `data/noise_floor_v4.json` (per-site + pooled floors from identical `analyze` on plume-free
-    pairs), served as static Lab context (`get_site_floor`). `POST /tiles` `methane_ref`
+    `data/noise_floor_v4.json` (one reference) and `noise_floor_v5.json` (composite): per-site + pooled floors
+    from identical `analyze` on plume-free scenes, served as static Lab context (`get_site_floor`) for the
+    kind of reference a run will use, never as a verdict on a result. `POST /tiles` `methane_ref`
     unlocks the `CH4_ANOMALY` quicklook (builder products still 422 without it);
     `TilesRequest.auto_range` derives the vis range from `compute_vis_range` into the mint + legend.
     `TilesRequest.ref` (a `DateRangeIn`, distinct from `methane_ref`) drives `needs_ref` compare

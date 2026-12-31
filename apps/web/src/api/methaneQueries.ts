@@ -104,13 +104,16 @@ export function useMlStatus() {
   });
 }
 
-/** The site's empirical noise floor — static Lab context before a run (fix 1). */
-export function useSiteNoiseFloor(siteId: number | null) {
+/** The site's empirical noise floor for the kind of reference the run will use (fix 1). */
+export function useSiteNoiseFloor(siteId: number | null, referenceMode: "single" | "composite") {
   return useQuery({
-    queryKey: ["methane", "noise-floor", siteId],
+    queryKey: ["methane", "noise-floor", siteId, referenceMode],
     enabled: siteId != null,
     staleTime: 5 * 60_000,
-    queryFn: () => apiGet<NoiseFloor>(`/api/methane/sites/${siteId}/noise-floor`),
+    queryFn: () =>
+      apiGet<NoiseFloor>(
+        `/api/methane/sites/${siteId}/noise-floor?reference_mode=${referenceMode}`,
+      ),
   });
 }
 

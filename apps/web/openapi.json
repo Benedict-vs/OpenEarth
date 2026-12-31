@@ -28,7 +28,7 @@
             "type": "integer"
           },
           "reference_mode": {
-            "default": "single",
+            "default": "composite",
             "enum": [
               "single",
               "composite"
@@ -6028,6 +6028,20 @@
             "schema": {
               "title": "Site Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reference_mode",
+            "required": false,
+            "schema": {
+              "default": "composite",
+              "enum": [
+                "single",
+                "composite"
+              ],
+              "title": "Reference Mode",
+              "type": "string"
             }
           }
         ],

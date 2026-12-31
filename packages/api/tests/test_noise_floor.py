@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from openearth_api.services.noise_floor import load_floor, resolve_floor
+from openearth_api.services.noise_floor import ReferenceMode, load_floor, resolve_floor
 
 _FLOOR = {
     "version": 1,
@@ -39,17 +39,16 @@ def test_resolve_floor(floor: Any, site: str | None, expected: tuple[float | Non
 def test_load_floor_reads_file_and_handles_absence(tmp_path: Path) -> None:
     path = tmp_path / "noise_floor_v1.json"
     path.write_text(json.dumps(_FLOOR))
-    assert load_floor(path)["version"] == 1
+    assert load_floor("single", path)["version"] == 1
     # A missing floor (not frozen yet) loads as empty context, never an error.
-    assert load_floor(tmp_path / "missing.json") == {}
+    assert load_floor("single", tmp_path / "missing.json") == {}
 
 
-def test_packaged_floor_schema_when_present() -> None:
-    """If the packaged floor (v4 under ALGO 9) has been frozen, pin its shape."""
-    floor = load_floor()  # packaged
-    if not floor:
-        return  # not frozen yet — covered by the loader tests above
-    assert floor["version"] == 4
+@pytest.mark.parametrize(("mode", "version"), [("single", 4), ("composite", 5)])
+def test_packaged_floor_schema(mode: ReferenceMode, version: int) -> None:
+    floor = load_floor(mode)  # packaged
+    assert floor["version"] == version
+    assert floor["detect_params"].get("reference_mode", "single") == mode
     assert set(floor["provenance"]) >= {"git_hash", "lut_version", "run_utc", "window"}
     assert "floor_kg_h" in floor["global"]
     for entry in floor["sites"].values():
@@ -64,7 +63,7 @@ def test_site_noise_floor_route(client: TestClient, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(
         svc,
         "load_floor",
-        lambda: {
+        lambda _mode: {
             "sites": {name: {"floor_kg_h": 6300.0, "detect_rate": 0.8, "n_pairs": 5}},
             "global": {"floor_kg_h": 5000.0},
         },
@@ -82,8 +81,25 @@ def test_site_noise_floor_route_global_fallback(
     from openearth_api.services import methane_sites as svc
 
     sid = client.get("/api/methane/sites").json()[0]["id"]
-    monkeypatch.setattr(svc, "load_floor", lambda: {"sites": {}, "global": {"floor_kg_h": 5000.0}})
+    monkeypatch.setattr(
+        svc, "load_floor", lambda _mode: {"sites": {}, "global": {"floor_kg_h": 5000.0}}
+    )
     body = client.get(f"/api/methane/sites/{sid}/noise-floor").json()
     assert body["floor_kg_h"] == 5000.0
     assert body["floor_source"] == "global"
     assert body["n_pairs"] is None
+
+
+def test_the_site_floor_is_the_one_of_the_reference_a_run_will_use(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from openearth_api.services import methane_sites as svc
+
+    floors = {"single": 5000.0, "composite": 2000.0}
+    monkeypatch.setattr(
+        svc, "load_floor", lambda mode: {"sites": {}, "global": {"floor_kg_h": floors[mode]}}
+    )
+    sid = client.get("/api/methane/sites").json()[0]["id"]
+    url = f"/api/methane/sites/{sid}/noise-floor"
+    assert client.get(url).json()["floor_kg_h"] == 2000.0  # what an automatic run uses
+    assert client.get(url, params={"reference_mode": "single"}).json()["floor_kg_h"] == 5000.0

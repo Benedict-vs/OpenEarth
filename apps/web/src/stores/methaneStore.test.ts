@@ -22,7 +22,7 @@ describe("methaneStore", () => {
       referenceSceneTime: null,
       params: {
         method: "mbmp",
-        referenceMode: "single",
+        referenceMode: "composite",
         kSigma: 2,
         minAreaPx: 5,
         seed: 0,
@@ -103,6 +103,30 @@ describe("methaneStore", () => {
     next.setReference("ref-1", "2018-06-24T07:13:59Z");
     next.setParams({ kSigma: 2.5 });
     expect(useMethaneStore.getState().referenceSceneId).toBe("ref-1");
+  });
+
+  it("every way of unpinning goes back to the automatic composite", () => {
+    const mode = () => useMethaneStore.getState().params.referenceMode;
+    const { setReference, setTarget, selectSite, setParams } = useMethaneStore.getState();
+
+    setReference("ref-1");
+    expect(mode()).toBe("single");
+    setReference("auto");
+    expect(mode()).toBe("composite");
+
+    setReference("ref-1");
+    setTarget("ref-1");
+    expect(mode()).toBe("composite");
+
+    setReference("ref-2");
+    selectSite(SITE);
+    expect(mode()).toBe("composite");
+
+    // Single chosen by hand, without a pin, is the user's setting and stays.
+    setParams({ referenceMode: "single" });
+    selectSite({ ...SITE, id: 2 });
+    setReference("auto");
+    expect(mode()).toBe("single");
   });
 
   it("promoting the pinned reference to target unpins it", () => {

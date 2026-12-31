@@ -28,7 +28,9 @@ export function RunPanel() {
   const job = useMethaneStore((s) => s.job);
   const area = useMethaneStore((s) => s.analysisArea);
   const sourcePoint = useMethaneStore((s) => s.sourcePoint);
-  const floor = useSiteNoiseFloor(site?.id ?? null);
+  // Composite reference is an MBMP-only option; MBSP has no reference pass.
+  const referenceMode = params.method === "mbmp" ? params.referenceMode : "single";
+  const floor = useSiteNoiseFloor(site?.id ?? null, referenceMode);
 
   const running = job?.status === "running";
   // Blank/invalid number boxes block the run here instead of reaching the API as
@@ -46,8 +48,7 @@ export function RunPanel() {
       roi: analysisAreaToBBox(area),
       target_scene_id: target,
       method: params.method,
-      // Composite reference is an MBMP-only option; MBSP has no reference pass.
-      reference_mode: params.method === "mbmp" ? params.referenceMode : "single",
+      reference_mode: referenceMode,
       // The store clears the pin on composite, so this never trips the API's 422.
       reference_scene_id:
         params.method === "mbmp" && params.referenceMode === "single" && reference !== "auto"
@@ -85,29 +86,30 @@ export function RunPanel() {
               <input
                 type="radio"
                 name="reference-mode"
-                checked={params.referenceMode === "single"}
-                onChange={() => setParams({ referenceMode: "single" })}
-              />
-              Single scene
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="reference-mode"
                 checked={params.referenceMode === "composite"}
                 onChange={() => setParams({ referenceMode: "composite" })}
               />
               Composite — median of up to 5 same-orbit scenes
             </label>
+            <label>
+              <input
+                type="radio"
+                name="reference-mode"
+                checked={params.referenceMode === "single"}
+                onChange={() => setParams({ referenceMode: "single" })}
+              />
+              Single scene
+            </label>
             {params.referenceMode === "composite" ? (
               <p className="muted small">
-                Quieter background for recurrent emitters: an intermittent plume must appear in half
-                the scenes to contaminate it. Combining days was not shown to find more plumes.
+                Automatic choice. In a test on new images it found a third more known plumes at the
+                source than a single scene, with about as many false hits. A run takes about three
+                times as long.
               </p>
             ) : reference === "auto" ? (
               <p className="muted small">
-                Auto: the nearest clear pass, preferring the same orbit and spacecraft. To choose
-                one yourself, click its ● in the Scenes table.
+                The nearest clear pass, preferring the same orbit and spacecraft. To choose one
+                yourself, click its ● in the Scenes table.
               </p>
             ) : (
               <p className="small ref-pinned-note">

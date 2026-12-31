@@ -84,9 +84,9 @@ class AnalyzeRequest(BaseModel):
     roi: BBoxIn | None = None
     target_scene_id: str = Field(min_length=1)
     reference_scene_id: str | None = None
-    # Opt-in composite reference (MBMP only): a median over up to 5 same-orbit
-    # scenes, robust against an intermittent plume contaminating the background.
-    reference_mode: Literal["single", "composite"] = "single"
+    # The automatic reference (MBMP only): a median over up to 5 same-orbit scenes, or the
+    # best-ranked single scene. A given reference_scene_id is single mode.
+    reference_mode: Literal["single", "composite"] = "composite"
     method: Literal["mbmp", "mbsp"] = "mbmp"
     k_sigma: float = Field(default=2.0, ge=0.5, le=5.0)
     min_area_px: int = Field(default=5, ge=1, le=100000)
@@ -116,8 +116,12 @@ class AnalyzeRequest(BaseModel):
 
     @model_validator(mode="after")
     def _composite_excludes_explicit_reference(self) -> AnalyzeRequest:
-        # An explicit reference scene IS single mode — the two are contradictory.
+        # An explicit reference scene IS single mode. Asking for both is contradictory;
+        # leaving the mode out is not, and the stored request then says what ran.
         if self.reference_mode == "composite" and self.reference_scene_id is not None:
+            if "reference_mode" not in self.model_fields_set:
+                self.reference_mode = "single"
+                return self
             raise ValueError(
                 "reference_mode='composite' cannot be combined with an explicit "
                 "reference_scene_id (pick one: a chosen scene is single-reference mode)."

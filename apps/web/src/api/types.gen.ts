@@ -968,7 +968,7 @@ export interface components {
       min_area_px: number;
       /**
        * Reference Mode
-       * @default single
+       * @default composite
        * @enum {string}
        */
       reference_mode: "single" | "composite";
@@ -3682,7 +3682,9 @@ export interface operations {
   };
   get_site_noise_floor_api_methane_sites__site_id__noise_floor_get: {
     parameters: {
-      query?: never;
+      query?: {
+        reference_mode?: "single" | "composite";
+      };
       header?: never;
       path: {
         site_id: number;
