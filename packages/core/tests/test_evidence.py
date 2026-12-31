@@ -9,6 +9,7 @@ from openearth.methane.evidence import (
     SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
     b12_dimming_ok,
+    blind_fraction,
     chip_flags,
     reference_quality,
     surface_change,
@@ -191,3 +192,16 @@ def test_chip_flags_counts_zeros_outside_the_swath_as_missing() -> None:
     b12 = np.full((10, 10), 0.3)
     b12[:, 5:] = 0.0
     assert "sparse_chip" in chip_flags({"B12": b12, "B2": np.full((10, 10), 0.1)})
+
+
+def test_blind_fraction_counts_pixels_on_the_same_grid_end() -> None:
+    target = np.array([[-0.5, -0.5, 0.1, 3.0, np.nan]])
+    reference = np.array([[-0.5, 0.2, 0.1, 3.0, -0.5]])  # equal but inside the grid is not blind
+    assert blind_fraction(target, reference, (-0.5, 3.0)) == pytest.approx(0.5)
+
+
+def test_blind_fraction_looks_around_the_source() -> None:
+    target = np.zeros((200, 200))
+    target[:, :60] = -0.5
+    assert blind_fraction(target, target, (-0.5, 3.0), (100, 150)) == 0.0
+    assert blind_fraction(target, target, (-0.5, 3.0), (100, 20)) > 0.8

@@ -29,10 +29,12 @@ from openearth.methane.conversion import (
     load_mask_lut,
 )
 from openearth.methane.evidence import (
+    BLIND_FRACTION_MAX,
     SURFACE_CHANGE_CUT,
     SURFACE_CORRELATION_CUT,
     ReferenceQuality,
     b12_dimming_ok,
+    blind_fraction,
     chip_flags,
     reference_quality,
     surface_change,
@@ -536,6 +538,12 @@ def analyze(
             and not ref_self.source_linked
         ):
             flags.append("possible_reference_contamination")
+
+    if mask_d_omega_r is not None:
+        mask_ends = (float(mask_lut.delta_omega[0]), float(mask_lut.delta_omega[-1]))
+        blind_share = blind_fraction(mask_d_omega_t, mask_d_omega_r, mask_ends, source_rc)
+        if blind_share > BLIND_FRACTION_MAX:
+            flags.append("blind_ground")
 
     if plume.n_pixels == 0:
         flags.append("no_plume")
