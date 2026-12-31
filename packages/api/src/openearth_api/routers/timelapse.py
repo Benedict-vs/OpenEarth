@@ -24,7 +24,9 @@ from openearth_api.schemas import (
     TimelapseCreated,
     TimelapseRequest,
 )
-from openearth_api.services import timelapse as svc
+from openearth_api.services import timelapse_gallery as svc_gallery
+from openearth_api.services import timelapse_preflight as svc_preflight
+from openearth_api.services import timelapse_render as svc_render
 
 if TYPE_CHECKING:
     import diskcache
@@ -42,27 +44,27 @@ CacheDep = Annotated["diskcache.Cache", Depends(get_cache)]
 async def submit_timelapse(
     body: TimelapseRequest, jobs: JobsDep, engine: EngineDep, settings: SettingsDep
 ) -> TimelapseCreated:
-    return await svc.submit_timelapse(body, jobs, engine, settings)
+    return await svc_render.submit_timelapse(body, jobs, engine, settings)
 
 
 @router.post("/timelapse/preflight", dependencies=[Depends(ensure_ee)])
 def preflight(body: PreflightRequest, cache: CacheDep) -> PreflightOut:
-    return svc.preflight(body, cache)
+    return svc_preflight.preflight(body, cache)
 
 
 @router.get("/timelapse")
 def list_renders(engine: EngineDep) -> list[RenderOut]:
-    return svc.list_renders(engine)
+    return svc_gallery.list_renders(engine)
 
 
 @router.get("/timelapse/{render_id}")
 def get_render(render_id: str, engine: EngineDep, settings: SettingsDep) -> RenderDetailOut:
-    return svc.get_render_detail(engine, settings, render_id)
+    return svc_gallery.get_render_detail(engine, settings, render_id)
 
 
 @router.patch("/timelapse/{render_id}")
 def update_render(render_id: str, body: RenderUpdateIn, engine: EngineDep) -> RenderOut:
-    return svc.update_render(engine, render_id, body.title)
+    return svc_gallery.update_render(engine, render_id, body.title)
 
 
 @router.get(
@@ -70,7 +72,7 @@ def update_render(render_id: str, body: RenderUpdateIn, engine: EngineDep) -> Re
     responses={200: {"content": {"image/png": {}}}},
 )
 def get_frame(render_id: str, index: int, settings: SettingsDep) -> FileResponse:
-    return svc.frame_response(settings, render_id, index)
+    return svc_gallery.frame_response(settings, render_id, index)
 
 
 @router.get(
@@ -78,7 +80,7 @@ def get_frame(render_id: str, index: int, settings: SettingsDep) -> FileResponse
     responses={200: {"content": {"image/png": {}}}},
 )
 def get_still(render_id: str, index: int, settings: SettingsDep) -> FileResponse:
-    return svc.still_response(settings, render_id, index)
+    return svc_gallery.still_response(settings, render_id, index)
 
 
 @router.get(
@@ -91,9 +93,9 @@ def download_movie(
     settings: SettingsDep,
     variant: Annotated[str | None, Query(pattern="^(1:1|9:16)$")] = None,
 ) -> FileResponse:
-    return svc.download_response(engine, settings, render_id, variant)
+    return svc_gallery.download_response(engine, settings, render_id, variant)
 
 
 @router.delete("/timelapse/{render_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_render(render_id: str, engine: EngineDep, settings: SettingsDep) -> None:
-    svc.delete_render(engine, settings, render_id)
+    svc_gallery.delete_render(engine, settings, render_id)

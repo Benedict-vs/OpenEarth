@@ -40,6 +40,13 @@ def _to_out(row: Workspace) -> WorkspaceOut:
     )
 
 
+def _require(session: Session, workspace_id: int) -> Workspace:
+    row = session.get(Workspace, workspace_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"No workspace {workspace_id}.")
+    return row
+
+
 @router.get("/workspaces")
 def list_workspaces(engine: EngineDep) -> list[WorkspaceOut]:
     with Session(engine) as session:
@@ -71,9 +78,7 @@ def create_workspace(body: WorkspaceIn, engine: EngineDep) -> WorkspaceOut:
 @router.get("/workspaces/{workspace_id}")
 def get_workspace(workspace_id: int, engine: EngineDep) -> WorkspaceOut:
     with Session(engine) as session:
-        row = session.get(Workspace, workspace_id)
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"No workspace {workspace_id}.")
+        row = _require(session, workspace_id)
         return _to_out(row)
 
 
@@ -82,9 +87,7 @@ def update_workspace(workspace_id: int, body: WorkspaceIn, engine: EngineDep) ->
     """Replace a workspace's name and state (the header 'Update' action);
     ``created_at`` is preserved. Renaming onto another workspace's name → 409."""
     with Session(engine) as session:
-        row = session.get(Workspace, workspace_id)
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"No workspace {workspace_id}.")
+        row = _require(session, workspace_id)
         row.name = body.name
         row.state_json = body.state.model_dump_json()
         row.updated_at = utcnow_iso()
@@ -102,9 +105,7 @@ def update_workspace(workspace_id: int, body: WorkspaceIn, engine: EngineDep) ->
 @router.delete("/workspaces/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_workspace(workspace_id: int, engine: EngineDep) -> Response:
     with Session(engine) as session:
-        row = session.get(Workspace, workspace_id)
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"No workspace {workspace_id}.")
+        row = _require(session, workspace_id)
         session.delete(row)
         session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

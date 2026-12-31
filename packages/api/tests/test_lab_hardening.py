@@ -21,7 +21,7 @@ from openearth.methane.plume import mask_outline_geojson
 from openearth_api.deps import ensure_ee
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.services import emit as svc_emit
-from openearth_api.services import methane as svc
+from openearth_api.services import methane_sites as svc
 
 if TYPE_CHECKING:
     from fastapi import FastAPI

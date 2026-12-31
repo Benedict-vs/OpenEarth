@@ -12,7 +12,9 @@ from fastapi.testclient import TestClient
 
 from openearth_api.db import _MIGRATIONS, create_db_engine, migrate
 from openearth_api.deps import ensure_ee
-from openearth_api.services import methane as svc
+from openearth_api.services import methane_analyze as svc_analyze
+from openearth_api.services import methane_detections as svc_detections
+from openearth_api.services import methane_sites as svc_sites
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -75,9 +77,9 @@ def test_sites_seeded_once(client: TestClient) -> None:
 def test_seed_sites_idempotent(tmp_path: Path) -> None:
     engine = create_db_engine(tmp_path / "seed.db")
     migrate(engine)
-    svc.seed_sites(engine)
-    svc.seed_sites(engine)  # second boot must not duplicate
-    assert len(svc.list_sites(engine)) == 7
+    svc_sites.seed_sites(engine)
+    svc_sites.seed_sites(engine)  # second boot must not duplicate
+    assert len(svc_sites.list_sites(engine)) == 7
 
 
 # ── sites CRUD + 409 ──
@@ -120,7 +122,7 @@ def _fake_scene(scene_id: str, cloud: float) -> Any:
 def test_scenes_route(client: TestClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     app.dependency_overrides[ensure_ee] = lambda: None
     monkeypatch.setattr(
-        svc,
+        svc_sites,
         "list_scenes",
         lambda *a, **k: [_fake_scene("s_clear", 5.0), _fake_scene("s_cloud", 60.0)],
     )
@@ -193,7 +195,7 @@ def _canned_result(with_plume: bool = True) -> Any:
 @pytest.fixture
 def analyze_ready(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     app.dependency_overrides[ensure_ee] = lambda: None
-    monkeypatch.setattr(svc, "analyze", lambda *a, **k: _canned_result(with_plume=True))
+    monkeypatch.setattr(svc_analyze, "analyze", lambda *a, **k: _canned_result(with_plume=True))
 
 
 def test_analyze_flow_end_to_end(client: TestClient, analyze_ready: None) -> None:
@@ -338,11 +340,11 @@ def test_tiles_methane_ref_unlocks_anomaly(
 
 def test_screening_job(client: TestClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     from openearth.methane.tropomi import Hotspot
-    from openearth_api.services import methane as svc_mod
+    from openearth_api.services import methane_screening as svc_screening
 
     app.dependency_overrides[ensure_ee] = lambda: None
     monkeypatch.setattr(
-        svc_mod,
+        svc_screening,
         "screen_region",
         lambda *a, **k: [Hotspot(38.5, 53.9, 40.0, 55.0, 4.2, 3, 3)],
     )
@@ -527,11 +529,11 @@ def test_physics_agreement_three_states(tmp_path: Path) -> None:
     _seed_physics(engine, "SCENE_PLUME", n_pixels=42, no_plume=False)  # real plume
     _seed_physics(engine, "SCENE_EMPTY", n_pixels=0, no_plume=True)  # ran, nothing
 
-    assert svc.derive_physics_agreement(engine, 1, "SCENE_PLUME") == "agree"
-    assert svc.derive_physics_agreement(engine, 1, "SCENE_EMPTY") == "physics_no_plume"
-    assert svc.derive_physics_agreement(engine, 1, "SCENE_ABSENT") == "physics_not_run"
+    assert svc_detections.derive_physics_agreement(engine, 1, "SCENE_PLUME") == "agree"
+    assert svc_detections.derive_physics_agreement(engine, 1, "SCENE_EMPTY") == "physics_no_plume"
+    assert svc_detections.derive_physics_agreement(engine, 1, "SCENE_ABSENT") == "physics_not_run"
     # A physics row for a different site+scene must not count as agreement.
-    assert svc.derive_physics_agreement(engine, 2, "SCENE_PLUME") == "physics_not_run"
+    assert svc_detections.derive_physics_agreement(engine, 2, "SCENE_PLUME") == "physics_not_run"
 
 
 # ── deleted sites never leave dangling detection site_ids (ids are reused) ──
@@ -572,22 +574,22 @@ def test_delete_site_unlinks_detections_and_reused_id_inherits_nothing(tmp_path:
     engine = create_db_engine(tmp_path / "orphans.db")
     migrate(engine)
     box = {"kind": "bbox", "west": 53.9, "south": 38.4, "east": 54.0, "north": 38.5}
-    site = svc.create_site(SiteIn.model_validate({"name": "A", "bbox": box}), engine)
-    svc.insert_detection(engine, _detection_row("d1", site.id))
+    site = svc_sites.create_site(SiteIn.model_validate({"name": "A", "bbox": box}), engine)
+    svc_detections.insert_detection(engine, _detection_row("d1", site.id))
 
-    svc.delete_site(site.id, engine)
+    svc_sites.delete_site(site.id, engine)
     assert _site_ids_of(engine) == {"d1": None}
 
     # SQLite reuses the freed id — the new site must start with an empty feed.
-    reused = svc.create_site(SiteIn.model_validate({"name": "B", "bbox": box}), engine)
+    reused = svc_sites.create_site(SiteIn.model_validate({"name": "B", "bbox": box}), engine)
     assert reused.id == site.id
-    assert svc.list_detections(engine, reused.id, None, None, 100, 0) == []
+    assert svc_detections.list_detections(engine, reused.id, None, None, 100, 0) == []
 
 
 def test_insert_detection_unlinks_a_site_deleted_mid_job(tmp_path: Path) -> None:
     engine = create_db_engine(tmp_path / "midjob.db")
     migrate(engine)
-    svc.insert_detection(engine, _detection_row("late", 999))  # site already gone
+    svc_detections.insert_detection(engine, _detection_row("late", 999))  # site already gone
     assert _site_ids_of(engine) == {"late": None}
 
 

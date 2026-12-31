@@ -21,9 +21,9 @@ from fastapi.responses import FileResponse, Response
 
 from openearth.errors import JobError
 from openearth.export import export_geotiff
-from openearth_api.schemas import ExportGeotiffRequest, JobCreated, ThumbnailRequest, TilesRequest
+from openearth_api.schemas import ExportGeotiffRequest, JobCreated, ThumbnailRequest
 from openearth_api.services.thumbnails import render_thumbnail
-from openearth_api.services.tiles import build_image, resolve_request
+from openearth_api.services.tiles import as_tiles_request, build_image, resolve_request
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,22 +32,6 @@ if TYPE_CHECKING:
 
     from openearth.settings import Settings
     from openearth_api.jobs import JobContext, JobManager
-
-
-def _as_tiles_request(req: ExportGeotiffRequest) -> TilesRequest:
-    """View the export request through the shared composite builder's model."""
-    return TilesRequest(
-        dataset=req.dataset,
-        product=req.product,
-        roi=req.roi,
-        composite=req.composite,
-        dates=req.dates,
-        target_date=req.target_date,
-        half_window_days=req.half_window_days,
-        timestamp_ms=req.timestamp_ms,
-        methane_ref=req.methane_ref,
-        ref=req.ref,
-    )
 
 
 def _date_label(req: ExportGeotiffRequest | ThumbnailRequest) -> str:
@@ -73,7 +57,7 @@ async def submit_export_geotiff(
     req: ExportGeotiffRequest, jobs: JobManager, settings: Settings
 ) -> JobCreated:
     """Validate + build the image, then submit the windowed-write job."""
-    composite = _as_tiles_request(req)
+    composite = as_tiles_request(req)
     dataset, spec, roi = resolve_request(composite)  # 404 / 422 (builder, geometry)
     image = build_image(composite, roi, spec)  # per-mode 422 (dates/target/timestamp)
     scale_m = req.scale_m if req.scale_m is not None else dataset.default_scale_m

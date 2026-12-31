@@ -111,7 +111,7 @@ in `packages/core/src/openearth/methane/`, all offline unit-tested.
 - **Screening** — `tropomi.py` (weekly S5P XCH4 enhancement lattice + persistence ranking).
 - **Validation** — `validation.py` (IMEO/SRON CSV/GeoJSON parse + haversine/time cross-match).
 - **API** (migration 3: `sites`, `detections`, `reference_events`): `routers/methane.py` +
-  `services/methane.py` — sites CRUD (7 seeded), scene search, the `methane_analyze` job
+  `services/methane_{sites,analyze,detections,screening,validation}.py` — sites CRUD (7 seeded), scene search, the `methane_analyze` job
   (runner writes its own detection row via WAL + `busy_timeout`), detection feed/detail,
   overlay PNG (`services/methane_render.py`, diskcached) and npz artifacts, the
   `methane_screening` job, and the validation importer/cross-match. `POST /tiles` gains
@@ -137,7 +137,8 @@ Compare + Timelapse, then the v1 Streamlit app retired (parity reached — see
   status taxonomy, atomic `manifest.json`) and `encode_movie` (mp4 libx264 / webm libvpx-vp9 via
   imageio-ffmpeg / gif via Pillow, atomic temp+replace). Frames fetched with an injectable
   `urllib` `FetchFn` (no HTTP dep in core).
-- **Timelapse API** (migration 4: `renders`): `routers/timelapse.py` + `services/timelapse.py` —
+- **Timelapse API** (migration 4: `renders`): `routers/timelapse.py` +
+  `services/timelapse_{render,preflight,gallery}.py` —
   the `timelapse` render job (runner writes its own `renders` row off-loop, publishes SSE `frame`
   events, encodes the movie), gallery list, detail (row + manifest), immutable frame PNGs, movie
   download, and delete. Render artifacts live at `data_dir/timelapse/{render_id}/`.

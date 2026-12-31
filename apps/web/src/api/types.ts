@@ -148,7 +148,7 @@ export interface JobProgressData {
 export interface JobPointsData {
   points: TimeseriesPoint[];
 }
-/** A timelapse render's per-frame preview event (see services/timelapse.py). */
+/** A timelapse render's per-frame preview event (see services/timelapse_render.py). */
 export interface JobFrameData {
   /** Dense movie index of a rendered frame, or null for a skipped window. */
   index: number | null;

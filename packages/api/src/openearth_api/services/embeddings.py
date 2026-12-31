@@ -38,11 +38,12 @@ from openearth_api.schemas import (
     EmbeddingSimilarityRequest,
     EmbeddingTileOut,
     EmbeddingYearsOut,
-    LegendOut,
 )
+from openearth_api.services.legend import legend_for
 
 if TYPE_CHECKING:
     import diskcache
+    import ee
 
 
 def _validate_year(year: int) -> None:
@@ -73,15 +74,21 @@ def _spec(
     )
 
 
-def _legend(spec: ProductSpec) -> LegendOut:
-    return LegendOut(
-        min=spec.vis_min,
-        max=spec.vis_max,
-        unit=spec.display_unit,
-        palette=list(spec.palette),
-        display_scale=spec.display_scale,
-        is_rgb=False,
-        description=spec.description,
+def _mint(
+    image: ee.Image,
+    spec: ProductSpec,
+    *,
+    seed_norm: float | None = None,
+    n_clusters: int | None = None,
+) -> EmbeddingTileOut:
+    ref = mint_tile_url(image, spec, attribution=ATTRIBUTION)
+    return EmbeddingTileOut(
+        tile_url=ref.url,
+        expires_at=ref.expires_at,
+        attribution=ref.attribution,
+        legend=legend_for(spec, None),
+        seed_norm=seed_norm,
+        n_clusters=n_clusters,
     )
 
 
@@ -105,14 +112,7 @@ def similarity(req: EmbeddingSimilarityRequest, cache: diskcache.Cache) -> Embed
         "Cosine similarity to the seed embedding. Blue = dissimilar (values below "
         f"{SIMILARITY_VIS[0]} clamp to the low end), red = near-identical (1.0).",
     )
-    ref = mint_tile_url(image, spec, attribution=ATTRIBUTION)
-    return EmbeddingTileOut(
-        tile_url=ref.url,
-        expires_at=ref.expires_at,
-        attribution=ref.attribution,
-        legend=_legend(spec),
-        seed_norm=math.sqrt(sum(x * x for x in seed)),
-    )
+    return _mint(image, spec, seed_norm=math.sqrt(sum(x * x for x in seed)))
 
 
 def change(req: EmbeddingChangeRequest, cache: diskcache.Cache) -> EmbeddingTileOut:
@@ -127,13 +127,7 @@ def change(req: EmbeddingChangeRequest, cache: diskcache.Cache) -> EmbeddingTile
         f"Embedding change between {req.year_a} and {req.year_b} (1 − cosine). "
         "Bright = strongly changed surface; dark = stable.",
     )
-    ref = mint_tile_url(image, spec, attribution=ATTRIBUTION)
-    return EmbeddingTileOut(
-        tile_url=ref.url,
-        expires_at=ref.expires_at,
-        attribution=ref.attribution,
-        legend=_legend(spec),
-    )
+    return _mint(image, spec)
 
 
 def cluster(req: EmbeddingClusterRequest, cache: diskcache.Cache) -> EmbeddingTileOut:
@@ -150,11 +144,4 @@ def cluster(req: EmbeddingClusterRequest, cache: diskcache.Cache) -> EmbeddingTi
         f"{k} unsupervised k-means clusters of the {req.year} embedding. Colors map "
         "index → hue only; the integer labels carry no class semantics.",
     )
-    ref = mint_tile_url(image, spec, attribution=ATTRIBUTION)
-    return EmbeddingTileOut(
-        tile_url=ref.url,
-        expires_at=ref.expires_at,
-        attribution=ref.attribution,
-        legend=_legend(spec),
-        n_clusters=k,
-    )
+    return _mint(image, spec, n_clusters=k)

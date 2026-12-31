@@ -17,7 +17,7 @@ from openearth_api.db import _MIGRATIONS, create_db_engine, migrate
 from openearth_api.deps import ensure_ee
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.services import emit as svc_emit
-from openearth_api.services import methane as svc
+from openearth_api.services import methane_detections as svc
 
 if TYPE_CHECKING:
     from pathlib import Path

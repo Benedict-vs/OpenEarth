@@ -14,8 +14,8 @@ import ee
 from fastapi import HTTPException
 
 from openearth.ee.client import ee_call
-from openearth_api.schemas import InspectRequest, InspectResult, TilesRequest
-from openearth_api.services.tiles import build_image, resolve_request
+from openearth_api.schemas import InspectRequest, InspectResult
+from openearth_api.services.tiles import as_tiles_request, build_image, resolve_request
 
 
 def sample_point(image: ee.Image, band: str, lon: float, lat: float, scale_m: int) -> float | None:
@@ -35,25 +35,9 @@ def sample_point(image: ee.Image, band: str, lon: float, lat: float, scale_m: in
     return None if value is None else float(value)
 
 
-def _as_tiles_request(req: InspectRequest) -> TilesRequest:
-    """The composite half of the request — ``build_image`` takes a TilesRequest."""
-    return TilesRequest(
-        dataset=req.dataset,
-        product=req.product,
-        roi=req.roi,
-        composite=req.composite,
-        dates=req.dates,
-        target_date=req.target_date,
-        half_window_days=req.half_window_days,
-        timestamp_ms=req.timestamp_ms,
-        methane_ref=req.methane_ref,
-        ref=req.ref,
-    )
-
-
 def inspect_point(req: InspectRequest) -> InspectResult:
     """Resolve, build the composite, and sample it at the requested point."""
-    composite = _as_tiles_request(req)
+    composite = as_tiles_request(req)
     dataset, spec, roi = resolve_request(composite)  # 404 / 422 builder
     if spec.is_rgb:
         raise HTTPException(

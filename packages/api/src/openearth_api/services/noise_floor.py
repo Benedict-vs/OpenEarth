@@ -38,7 +38,7 @@ def _load_floor_cached(path_str: str | None) -> dict[str, Any]:
 
 
 def load_floor(path: Path | None = None) -> dict[str, Any]:
-    """Load the noise floor (cached). *path* defaults to the packaged v1 JSON;
+    """Load the noise floor (cached). *path* defaults to the packaged JSON;
     returns ``{}`` when the floor has not been frozen yet."""
     return _load_floor_cached(str(path) if path is not None else None)
 

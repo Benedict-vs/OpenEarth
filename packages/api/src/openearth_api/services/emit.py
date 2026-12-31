@@ -37,10 +37,10 @@ from openearth_api.schemas import (
     EmitPlumeOut,
     EmitPlumesOut,
 )
-from openearth_api.services.methane import (
-    _detection_center,
-    _require_detection,
+from openearth_api.services.methane_detections import (
+    detection_center,
     get_detection_detail,
+    require_detection,
 )
 
 if TYPE_CHECKING:
@@ -60,14 +60,6 @@ _MATCH_HALF_DEG = 0.3
 _MATCH_QUERY_DAYS = 7
 _MATCH_MAX_KM = 5.0
 _MATCH_MAX_DAYS = 3.0
-
-
-def _as_date(value: str | date | datetime) -> date:
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    return datetime.fromisoformat(str(value).replace("Z", "+00:00")).date()
 
 
 # ── Plume <-> schema conversion (cache stores plain JSON dicts, not dataclasses) ──
@@ -152,7 +144,7 @@ def _fetch_v002_plumes(bbox: BBox, start: str, end: str) -> list[EmitPlume]:
 
 def _compute_plumes(bbox: BBox, start: str, end: str) -> tuple[list[EmitPlume], list[str]]:
     """Query GEE for the frozen part, V002 for the live part; dedup the overlap."""
-    start_d, end_d = _as_date(start), _as_date(end)
+    start_d, end_d = date.fromisoformat(start), date.fromisoformat(end)
     plumes: list[EmitPlume] = []
     paths: list[str] = []
 
@@ -213,8 +205,8 @@ def list_plumes_out(bbox: BBox, start: str, end: str, cache: diskcache.Cache) ->
 def match_detection(engine: Engine, cache: diskcache.Cache, det_id: str) -> DetectionDetailOut:
     """Cross-match a detection against EMIT plumes near it in space/time; persist emit_json."""
     with Session(engine) as session:
-        row = _require_detection(session, det_id)
-        det_lat, det_lon = _detection_center(row)
+        row = require_detection(session, det_id)
+        det_lat, det_lon = detection_center(row)
         det_time = datetime.fromisoformat(row.scene_time_utc)
 
     # Clamp the search box to valid lon/lat: near ±180° (or the poles) the raw box
@@ -247,7 +239,7 @@ def match_detection(engine: Engine, cache: diskcache.Cache, det_id: str) -> Dete
     )
 
     with Session(engine) as session:
-        row = _require_detection(session, det_id)
+        row = require_detection(session, det_id)
         row.emit_json = result.model_dump_json()
         row.updated_at = utcnow_iso()
         session.add(row)
