@@ -357,12 +357,15 @@ is a human PATCH only).
   reference helps.
   The ML scan still takes the first-ranked reference unchecked, as its training data did.
 - **Blind ground (`blind_ground`, ALGO 10).** Each pass is inverted on its own, and the LUT ends at
-  ΔΩ = −0.5 mol/m², which is a ΔR of about +0.034. Ground whose B12/B11 is just 3 % brighter than the
-  scene's fit clips in both passes. The difference is then exactly 0, and so is any plume above it. On
-  312 UNEP scenes more than a fifth of the ground within 1 km of the source is blind in 43. On five
+  ΔΩ = −0.5 mol/m², which is a ΔR of +0.023 to +0.046 depending on spacecraft and view. Ground whose
+  B12/B11 is just 3 % or so brighter than the scene's fit clips in both passes, and the difference is
+  exactly 0. A plume above it shows only the part that brings the pass back into the LUT: on ground
+  6 % too bright (Sentinel-2A, AMF 2.3) a column of 0.3 mol/m² vanishes and one of 1.2 reads 0.6. On
+  312 UNEP scenes more than a fifth of the ground within 1 km of the source is blind in 44. On five
   the noise level itself is 0 and nothing can be found at all, among them a plume published at
-  218 t/h. The flag fires above 20 %: "no plume" is then not an answer. An obvious fix, inverting the ratio of
-  the two passes once so that fixed ground cancels first, was tried and not adopted (§8.5).
+  218 t/h. The flag fires above 20 %: "no plume" is then not an answer. It also fires when a pass has no
+  usable pixel at all around the source. An obvious fix, inverting the ratio of the two passes once so
+  that fixed ground cancels first, was tried and not adopted (§8.5).
 - **Changed ground reads as methane (`surface_change`, ALGO 8).** MBMP assumes the ground is the same
   in both scenes. After the Karaturun blowout it was not: burnt ground gives rates of hundreds of t/h
   (§8.4). `evidence.surface_change` measures it in B8A and B11, which methane barely affects: the
@@ -939,35 +942,42 @@ plumes (≥ 5 t/h) and 93 plume-free dates at 40 other sources.
 | False hits on plume-free dates | 10 % → 10 % | 8 % → 17 % (allowed: +5 points) |
 | Rate / published, median; log-scatter | 0.73; 0.18 → 0.85; 0.16 | 0.65; 0.27 → 0.82; 0.33 |
 
-**Verdict: not adopted for masks or rates.** It does find more, but the false-hit level did not carry over to other sources,
-and the rates scatter no less. A cut chosen to repair that on the same scenes would need another
-fresh set. "Plume-free" is UNEP's reading, so some of the false hits may be faint plumes; not checked.
+**Verdict: not adopted for masks or rates.** It does find more, but on fresh sources the false hits rose from 7 to 16 of 93
+dates, about twice what the pass mark allowed, and the rates scatter no less. Whether it is really worse
+there than on the set it was built on is open (10 % against 17 % could be chance, p ≈ 0.12). A cut chosen to repair
+that on the same scenes would need another fresh set. "Plume-free" is UNEP's reading, so some of the
+false hits may be faint plumes; not checked.
 Inverting the pass ratio instead of each pass did not help either (footprint inside the outline
 42 % → 38 %, interval −12 to +3) and brought back rates several times too high on bright ground.
 
 **What ships instead (ALGO 11, `shape.py`): a hint with a stricter cut.** At equal false hits the shape test is the
-better one: on all scenes opened so far, about 48 % of the strong plumes at 6 % false hits, where the mask rule finds
-21 to 27 % at any threshold and window. So the cut went from 4.19 to 5.0. That was chosen after the table above, and
-then checked once on 128 scenes never opened before (some lie near sites used earlier):
+better one: on all scenes opened by then, about 48 % of the strong plumes at 6 % false hits, where the mask rule finds
+21 to 27 % at any threshold and window. So the cut went from 4.19 to 5.0. That choice had the scenes of the table
+above in view. The only independent check is one look at 128 scenes never opened before (some lie near sites used
+earlier):
 
-| Found, score ≥ 5.0 | Mask rule | Shape test | Either |
+| Score ≥ 5.0 | Mask rule | Shape test | Hint: shape test only |
 |---|---|---|---|
-| Strong plumes, unopened scenes | 11 of 35 | 13 of 35 | 17 |
-| Plume-free dates, unopened scenes | 2 of 64 | 3 of 64 | 5 |
-| Strong plumes, both fresh sets | 44 of 128 | 55 of 128 | 65 |
-| Plume-free dates, both fresh sets | 9 of 157 | 10 of 157 | 14 |
+| Strong plumes, 128 unopened scenes | 11 of 35 | 13 of 35 | 6 |
+| Plume-free dates, 128 unopened scenes | 2 of 64 | 3 of 64 | 3 |
+| Strong plumes, with the 186 scenes above (not independent) | 44 of 128 | 55 of 128 | 21 |
+| Plume-free dates, with the 186 scenes above (not independent) | 9 of 157 | 10 of 157 | 5 |
 
 `possible_plume` is set only where the mask rule has nothing at the source. It carries no mask and no rate. It needs
-a source and a reference pass. Chips in this test were about 4 × 4 km; larger analysis areas compare
-with more ground and were not tested.
+a source and a reference pass. All of this was measured on chips of about 5 km. On the Lab's default 10 km area, for
+28 strong plumes and 28 plume-free dates with the same references, the score rises by 0.3 in the median, and the test
+passes 15 instead of 12 plumes and 5 instead of 4 plume-free dates.
 
 **What a scene can show at all.** The test's own noise gives a limit for each scene. For 1500 synthetic plumes added to
-plume-free fields, the rate that is seen half of the time is 3.2 · noise · U10, and nine times out of ten 6.4 · noise · U10
-(Lab: "Visible here from"). In UNEP's plume scenes the medians are 5.4 and 10.6 t/h. Of the 146 strong plumes in
-fields that can be judged, 35 % are above the nine-in-ten rate of their scene, and 73 % of those are found; between
-the two rates 48 %; below, 25 %. Synthetic plumes would give 62 % found overall, UNEP's give 49 %. So
-the limit is somewhat optimistic for real plumes, and most of what is still missed is lost in the noise of a
-two-scene difference, not in the search. Finding more needs a quieter background, such as more reference scenes.
+plume-free fields, half are seen at 3.2 · noise · U10 and nine in ten at 6.4 · noise · U10 (Lab: "Visible from (simulated)").
+In UNEP's plume scenes the medians are 5.4 and 10.6 t/h. Of the 146 strong plumes in fields that can be judged,
+35 % are above the upper rate of their scene, and 73 % of those are found; between the two rates 48 %; below,
+25 %. So real plumes do worse than synthetic ones, which would give 62 % found overall against 49 %. The synthetic
+plumes had winds of 2.7 to 3.8 m/s. For real ones the scaling holds up to 6 m/s (40 of 54 above the upper
+rate found, all rates) and fails beyond (1 of 6), so no limit is given there.
+
+Most of what is still missed is below what the difference of two scenes can show in that place. Finding more needs a
+quieter background, for example more reference scenes.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

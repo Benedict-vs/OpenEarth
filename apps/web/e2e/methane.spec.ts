@@ -43,7 +43,7 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await analyze(app, CLEAN);
   await expect(app.getByText(HINT)).toHaveCount(0);
   await expect(app.getByText("source_not_in_mask")).toHaveCount(0);
-  await expect(app.getByText("Visible here from")).toBeVisible();
+  await expect(app.getByText("Visible from (simulated)")).toBeVisible();
   await expect(app.getByText("possible_plume")).toHaveCount(0);
 });
 

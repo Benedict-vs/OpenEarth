@@ -32,6 +32,7 @@ _CLIP = (-3.0, 4.0)  # one very bright or dark object must not decide
 _Q50_PER_NOISE_WIND = 3.22
 _Q90_PER_NOISE_WIND = 6.36
 _MIN_WIND_MS = 1.0  # below this the scaling with wind has no meaning
+_MAX_WIND_MS = 6.0  # above it only 1 of 6 real plumes over the upper rate was found
 
 
 @dataclass(frozen=True)
@@ -39,8 +40,10 @@ class ShapeEvidence:
     """Result of the test at one source."""
 
     score: float  # σ above the same template over the scene
-    q50_t_h: float  # rate at which a plume here would be seen half of the time
-    q90_t_h: float  # … nine times out of ten
+    # Rate at which half / nine in ten simulated plumes would pass here. Real plumes do
+    # worse: about 7 in 10 at the upper one. None in wind too strong for the scaling.
+    q50_t_h: float | None
+    q90_t_h: float | None
 
     @property
     def plume_like(self) -> bool:
@@ -106,5 +109,8 @@ def shape_evidence(
         score = max(score, float((response[at_source].max() - centre) / spread))
         spreads.append(spread * sigma)
     # A plume's column falls with wind speed, the scene's noise stays: Q ∝ noise · U10.
-    scale = float(np.median(spreads)) * max(float(np.hypot(u_ms, v_ms)), _MIN_WIND_MS)
+    wind_ms = float(np.hypot(u_ms, v_ms))
+    if wind_ms > _MAX_WIND_MS:
+        return ShapeEvidence(score, None, None)
+    scale = float(np.median(spreads)) * max(wind_ms, _MIN_WIND_MS)
     return ShapeEvidence(score, _Q50_PER_NOISE_WIND * scale, _Q90_PER_NOISE_WIND * scale)

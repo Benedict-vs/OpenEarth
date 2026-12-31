@@ -279,7 +279,7 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     ...(typeof r.visible_q50_t_h === "number" && typeof r.visible_q90_t_h === "number"
       ? [
           {
-            label: "Visible here from",
+            label: "Visible from (simulated)",
             value: `~${fmt(r.visible_q50_t_h, 0)}–${fmt(r.visible_q90_t_h, 0)} t/h`,
           },
         ]
@@ -359,9 +359,9 @@ export const FLAG_HINTS: Record<string, string> = {
   incomplete_reference:
     "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
   possible_plume:
-    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than almost anywhere else in this scene. No rate is given for it; a Q shown here belongs to another object. On 157 plume-free days this test fired on 10 (6%). Of 128 plumes of 5 t/h or more it saw 55 (43%)",
+    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than almost anywhere else in this scene. No rate is given for it; a Q shown here belongs to another object. False alarms happen: in the final check this hint came up on 3 of 64 plume-free days, and on 6 of 35 strong plumes",
   blind_ground:
-    'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there. A plume over it cannot show up: "no plume" is not an answer here, and a rate can be too low',
+    'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there, or there is no usable data at all. A plume over it is weakened or vanishes: "no plume" is not an answer here, and a rate can be too low',
   reference_mismatch:
     "more than 12% of the area (or of the 2 km around the source) looks different in the reference and the target: cloud, cloud shadow, snow or flooding in one of them, which MBMP can read as methane. Pin a clearer reference; if the target itself is cloudy, no reference helps",
   source_outside_chip:

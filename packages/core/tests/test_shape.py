@@ -57,12 +57,21 @@ def test_a_plume_against_the_wind_does_not_count() -> None:
 
 
 def test_visible_rate_grows_with_noise_and_wind() -> None:
-    base = _judge(_noise(), 3.0, 0.0)
-    noisy = _judge(2.0 * _noise(), 3.0, 0.0)
-    windy = _judge(_noise(), 6.0, 0.0)
-    assert base.q50_t_h < base.q90_t_h
-    assert noisy.q90_t_h == pytest.approx(2.0 * base.q90_t_h)
-    assert windy.q90_t_h == pytest.approx(2.0 * base.q90_t_h)
+    def rates(field: np.ndarray, u_ms: float) -> np.ndarray:
+        evidence = _judge(field, u_ms, 0.0)
+        return np.array([evidence.q50_t_h, evidence.q90_t_h], dtype=float)
+
+    base = rates(_noise(), 2.5)
+    assert base[0] < base[1]
+    np.testing.assert_allclose(rates(2.0 * _noise(), 2.5), 2.0 * base)
+    np.testing.assert_allclose(rates(_noise(), 5.0), 2.0 * base)
+
+
+def test_no_visible_rate_in_strong_wind_but_still_a_score() -> None:
+    evidence = _judge(_noise() + _plume(0.0, 0.12), 8.0, 0.0)
+    assert evidence.plume_like
+    assert evidence.q50_t_h is None
+    assert evidence.q90_t_h is None
 
 
 def test_a_source_at_the_edge_and_missing_pixels_are_handled() -> None:
