@@ -2,7 +2,8 @@ import type { ExpressionSpecification, GeoJSONSource, Map, MapLayerMouseEvent } 
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useOpenUnepSource, useUnepComparison, useUnepSources } from "../api/methaneQueries";
 import type { UnepComparison, UnepSource } from "../api/types";
-import { describeApiError, formatEmission } from "../lib/methane";
+import { describeApiError } from "../lib/apiError";
+import { formatEmission } from "../lib/methane";
 import { UNEP_OUTLINE_LAYERS } from "../lib/unep";
 import { useMethaneStore } from "../stores/methaneStore";
 

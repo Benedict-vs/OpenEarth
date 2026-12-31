@@ -6,16 +6,14 @@ import type { AnalyzeRequest } from "../../api/types";
 import {
   MAX_ANALYSIS_KM,
   MIN_ANALYSIS_KM,
-  NOISE_FLOOR_TOOLTIP,
   analysisAreaPx,
   analysisAreaToBBox,
-  describeApiError,
-  formatFloorTh,
   isInAnalysisArea,
-  isIntInRange,
-  parseNumberInput,
-  referenceDeltaDays,
-} from "../../lib/methane";
+} from "../../lib/analysisArea";
+import { describeApiError } from "../../lib/apiError";
+import { NOISE_FLOOR_TOOLTIP, formatFloorTh } from "../../lib/methane";
+import { isIntInRange, parseNumberInput } from "../../lib/numberInput";
+import { referenceDeltaDays } from "../../lib/referenceScene";
 import { isStillOnSite, useMethaneStore } from "../../stores/methaneStore";
 import { CoordFields } from "./CoordFields";
 import { useStartAnalysis } from "./useStartAnalysis";

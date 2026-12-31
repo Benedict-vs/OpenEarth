@@ -10,12 +10,11 @@ import type {
   DetectionDetail as DetectionDetailT,
   MethaneHistogram,
 } from "../../api/types";
+import { describeApiError } from "../../lib/apiError";
 import {
-  FLAG_HINTS,
   ML_Q_CAPTION,
   type NumberRow,
   NOISE_FLOOR_TOOLTIP,
-  describeApiError,
   detectionNumbers,
   disagreementBadge,
   formatFloorTh,
@@ -24,6 +23,7 @@ import {
   verdictBadge,
   visibleFromRows,
 } from "../../lib/methane";
+import { FLAG_HINTS } from "../../lib/qcFlags";
 import { useMethaneStore } from "../../stores/methaneStore";
 import { McHistogram } from "./McHistogram";
 import { UnepSection } from "./UnepSection";

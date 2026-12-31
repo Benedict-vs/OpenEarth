@@ -4,7 +4,7 @@ import { useCatalog } from "../../api/queries";
 import { subscribeJob } from "../../api/sse";
 import type { Hotspot, ScreeningRequest } from "../../api/types";
 import { productBounds } from "../../lib/coverage";
-import { describeApiError } from "../../lib/methane";
+import { describeApiError } from "../../lib/apiError";
 import { useMethaneStore } from "../../stores/methaneStore";
 import { PeriodPicker } from "../explore/PeriodPicker";
 

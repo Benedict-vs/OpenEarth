@@ -1,6 +1,6 @@
 import { useUnepComparison } from "../../api/methaneQueries";
 import type { DetectionDetail } from "../../api/types";
-import { describeApiError } from "../../lib/methane";
+import { describeApiError } from "../../lib/apiError";
 import { comparisonRows, comparisonVerdict, noPlumeText } from "../../lib/unep";
 import { useMethaneStore } from "../../stores/methaneStore";
 import { UnepAttribution } from "./UnepAttribution";

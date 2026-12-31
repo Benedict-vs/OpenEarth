@@ -3,16 +3,18 @@ import { useDetections } from "../../api/methaneQueries";
 import type { Detection } from "../../api/types";
 import {
   BELOW_FLOOR_TAG,
-  FLAG_HINTS,
   type FeedFilter,
+  isFeedFilterActive,
+  matchesFeedFilter,
+  tagCounts,
+} from "../../lib/feedFilter";
+import {
   ML_Q_CAPTION,
   NOISE_FLOOR_TOOLTIP,
   disagreementBadge,
   formatEmission,
-  isFeedFilterActive,
-  matchesFeedFilter,
-  tagCounts,
 } from "../../lib/methane";
+import { FLAG_HINTS } from "../../lib/qcFlags";
 import { useMethaneStore } from "../../stores/methaneStore";
 
 type SourceFilter = "all" | "physics" | "ml";

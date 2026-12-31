@@ -10,7 +10,8 @@ import { useDetectionDetail, useEmitPlumes, useUnepSources } from "../api/methan
 import { overlayUrl } from "../api/methaneQueries";
 import type { BBoxIn, EmitPlume, EmitPlumes, Site } from "../api/types";
 import { wrapLon } from "../lib/geo";
-import { analysisAreaToBBox, toImageCoordinates } from "../lib/methane";
+import { analysisAreaToBBox } from "../lib/analysisArea";
+import { toImageCoordinates } from "../lib/methane";
 import { UNEP_OUTLINE_LAYERS } from "../lib/unep";
 import { UnepAttribution } from "../features/methane/UnepAttribution";
 import { useMethaneStore } from "../stores/methaneStore";

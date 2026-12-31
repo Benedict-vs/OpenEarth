@@ -1,12 +1,7 @@
 import { create } from "zustand";
 import type { Site } from "../api/types";
-import {
-  type AnalysisArea,
-  defaultAnalysisArea,
-  EMPTY_FEED_FILTER,
-  type FeedFilter,
-  nextTagMode,
-} from "../lib/methane";
+import { type AnalysisArea, defaultAnalysisArea } from "../lib/analysisArea";
+import { EMPTY_FEED_FILTER, type FeedFilter, nextTagMode } from "../lib/feedFilter";
 
 export interface RunParams {
   method: "mbmp" | "mbsp";
