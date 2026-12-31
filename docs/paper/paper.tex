@@ -39,7 +39,7 @@ detection suite}}
 \small Faculty of Physics and Astronomy, Heidelberg University\\
 \small \texttt{benedictvonschubert@gmail.com}}
 
-\date{\small July 2026, revised November 2026 (corrections in Sects.~\ref{sec:composite}, \ref{sec:gate} and \ref{sec:calibration}) \;\textperiodcentered\; preprint describing OpenEarth~v2 (development phase~8)}
+\date{\small July 2026, revised November and December 2026 (corrections in Sects.~\ref{sec:composite}, \ref{sec:gate} and \ref{sec:calibration}) \;\textperiodcentered\; preprint describing OpenEarth~v2 (development phase~8)}
 
 \begin{document}
 \maketitle
@@ -76,7 +76,8 @@ solar-spectrum physics changed the forward model by only
 ${\sim}1.6\,\%$ (refuted and kept), while the median-composite reference
 experiment was later found void --- a member-selection bug duplicated
 acquisitions across tile overlaps --- and is kept in the record with a
-correction. Every headline number of the
+correction; a repaired version passed a new pre-registered test in December
+2026 and is now the default. Every headline number of the
 single-reference pipeline is reproducible from committed artifacts; we
 argue that this negative-result-preserving engineering discipline, more
 than any individual algorithm, is the transferable contribution.
@@ -158,7 +159,8 @@ contributions are:
   interfering-gas/solar physics was tested and refuted
   (Sect.~\ref{sec:lut}); the hypothesis that a median-composite reference
   rescues recurrent emitters was tested, but that A/B was later voided by a
-  member-selection bug and remains untested (Sect.~\ref{sec:composite}).
+  member-selection bug and remains untested (Sect.~\ref{sec:composite}; what
+  was tested since is whether the composite finds more plumes, and it does).
   Both ship with their pre-registered predictions and A/B numbers, the
   latter with a dated correction.
 \end{enumerate}
@@ -336,8 +338,8 @@ CC-BY attribution displayed wherever a layer is visible.
 \node[stage, below=of s1] (s2) {\textbf{2. Scene search} --- Sentinel-2 L1C
   metadata (tile cloud fraction, orbit, spacecraft)};
 \node[stage, below=of s2] (s3) {\textbf{3. Reference selection} --- scored
-  single reference, or opt-in same-orbit/same-spacecraft median composite
-  ($k{=}5$)};
+  single reference, or same-orbit/same-spacecraft median composite
+  ($k{=}5$; the default since December 2026)};
 \node[stage, below=of s3] (s4) {\textbf{4. Chip fetch} ---
   \code{computePixels} on one shared EPSG:4326 grid; B11, B12 + RGB
   context; fill $\to$ NaN};
@@ -662,6 +664,25 @@ preferring the target's tile. Table~\ref{tab:composite} is kept as the
 record of what was measured, not as evidence about the method; a re-run on
 the fixed picker, with hypotheses re-registered first, is part of the
 reference-selection work ahead.
+
+\paragraph{Update (December 2026): the repaired composite is the default.}
+Two faults were fixed: the duplicated acquisitions above, and a median taken
+band by band, which could pair B11 from one day with B12 from another (B12 is
+now rebuilt from the median B12/B11 ratio). The composite was then compared
+with one automatic reference on 1471 scenes from UNEP's table whose dates had
+not been opened before, with the scene list and the pass mark fixed first. A
+hit is a mask touching the given source. On the Lab's default $10$\,km area
+it hits 192 instead of 143 of 428 plumes of at least $2\perh$ ($+11.4$
+points, 95\,\% interval $+7.8$ to $+15.3$, bootstrap over $0.5^\circ$ cells),
+with 136 instead of 126 false hits on 1043 plume-free days ($+1.0$ points,
+$-1.2$ to $+3.1$). On $5$\,km the gain is $+9.8$ points ($+5.6$ to $+14.3$);
+false hits at the plume sources rise from 74 to 92 of 647 there, a small rise
+that is probably real. All five criteria held, so the composite became the
+automatic choice. The images were new but the places were not, more than half
+of the plumes are still missed, and whether the composite helps at a source
+that emits on most days remains untested. Every calibration event keeps its
+pinned reference, so no baseline moves; the noise floor was measured again for
+the composite, beside the old one.
 
 % ---------------------------------------------------------------------------
 \subsection{Screening and validation tiers}\label{sec:tiers}
@@ -1086,8 +1107,8 @@ offset remains unattributed after two refuted explanations.
 \item \textbf{The reference problem is reported, not solved.} Persistent
 emitters can lack any in-period plume-free reference; the contamination
 diagnostic fires (conservatively --- 12 of 13 intercomparison events),
-whether the composite mode fixes persistence is untested (its A/B was
-voided by a member-selection bug, Sect.~\ref{sec:composite}), and the
+the composite finds more plumes than one reference, but whether it fixes
+persistence is untested (Sect.~\ref{sec:composite}), and the
 regression-background design of
 \citet{ehret2022} is the recorded upgrade path.
 \item \textbf{Borrowed wind coefficients.} $U_{\mathrm{eff}} = \alpha
@@ -1172,8 +1193,9 @@ indistinguishable from noise'' --- proved more consequential than any
 single algorithm choice. Once, a plausible improvement (spectroscopic
 completeness) was shown not to deliver its expected gain and the null
 result shipped; a second (a robust composite reference) produced a null
-result that a later audit traced to a member-selection bug, and the record
-was corrected in place rather than rewritten. For a class of
+result that a later audit traced to a member-selection bug; the record
+was corrected in place rather than rewritten, and the repaired version
+passed a new test. For a class of
 measurement where a blind test found professional systems' confidence
 intervals covering truth barely half the time \citep{sherwin2024}, we
 believe tooling that makes such self-audit cheap is a contribution in

@@ -60,8 +60,29 @@ test("a reference with its own plume at the source raises the warning", async ({
   await expect(app.getByText(HINT)).toBeVisible();
 });
 
-test("the automatic choice passes over a clouded reference", async ({ app }) => {
+test("the automatic reference is a composite, and unpinning a scene goes back to it", async ({
+  app,
+}) => {
+  const runs = recordPosts(app, "/api/methane/analyze");
   await openSite(app);
+  const composite = app.getByRole("radio", { name: /Composite/ });
+  await expect(composite).toBeChecked();
+  await scene(app, TARGET).click();
+  await scene(app, CLEAN).getByRole("button", { name: "Pin as reference" }).click();
+  await expect(app.getByRole("radio", { name: "Single scene" })).toBeChecked();
+  await app.getByRole("button", { name: "use auto" }).click();
+  await expect(composite).toBeChecked();
+
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  await expect(app.locator(".detection-card.active")).toContainText("t/h");
+  await expect(app.getByText(/Composite — median of \d same-orbit scenes\./)).toBeVisible();
+  expect(runs[0]).toMatchObject({ reference_mode: "composite", reference_scene_id: null });
+});
+
+test("the automatic single choice passes over a clouded reference", async ({ app }) => {
+  await openSite(app);
+  await app.getByRole("radio", { name: "Single scene" }).check();
   // The clouded day is nearer, so its metadata ranks it first.
   await analyze(app, CONTAMINATED, false);
   await expect(app.getByText("References rejected")).toBeVisible();
