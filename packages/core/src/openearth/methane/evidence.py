@@ -161,6 +161,11 @@ class ReferenceQuality:
     def usable(self) -> bool:
         return self.complete and self.matches
 
+    @property
+    def matching_share(self) -> float:
+        """Fraction of the target's pixels with reference data that looks the same."""
+        return self.coverage * (1.0 - self.changed_fraction)
+
 
 def reference_quality(
     target_bands: Mapping[str, NDArray[Any]],

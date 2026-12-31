@@ -743,6 +743,18 @@ def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
     assert len(fetched) == 1 + detect_mod.REFERENCE_ATTEMPTS  # R6 and R7 are never fetched
 
 
+def test_a_clear_reference_with_a_gap_beats_a_complete_clouded_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spoil = {"R1": "0.9", "R2": "half"}
+    _install_reference_series(monkeypatch, spoil, n_candidates=2)
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert result.reference is not None
+    assert result.reference.scene_id == "R2"
+    assert "incomplete_reference" in result.flags
+    assert "reference_mismatch" not in result.flags
+
+
 def test_explicit_reference_is_kept_but_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
     _refs, fetched = _install_reference_series(monkeypatch, {"R1": "half"})
     result = analyze(_BBOX, _target_scene().scene_id, reference_scene_id="R1", mc=McParams(n=50))

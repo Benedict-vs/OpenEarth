@@ -189,8 +189,8 @@ def choose_reference(
     """Fetch *ranked* (non-empty) references in order until one passes the pixel check.
 
     When none of the first ``REFERENCE_ATTEMPTS`` does (a cloudy target fails them all),
-    the least bad one is used and the caller flags it: a complete one before an
-    incomplete one, then the least changed.
+    the least bad one is used and the caller flags it: the one that matches the largest
+    share of the target's pixels, whether the rest is missing or looks different.
     """
     tried: list[tuple[RetrievalChip, ReferenceQuality]] = []
     for scene in ranked[:REFERENCE_ATTEMPTS]:
@@ -200,7 +200,8 @@ def choose_reference(
         tried.append((chip, quality))
         if quality.usable:
             break
-    chosen = min(tried, key=lambda t: (not t[1].usable, not t[1].complete, t[1].changed_fraction))
+    # On a tie the better-ranked scene wins (max keeps the first).
+    chosen = max(tried, key=lambda t: (t[1].usable, t[1].matching_share))
     skipped = [
         SkippedReference(chip.scene.scene_id, quality.coverage, quality.changed_fraction)
         for chip, quality in tried

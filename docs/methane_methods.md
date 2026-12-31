@@ -337,7 +337,8 @@ is a human PATCH only).
   - With a source point, the 2 km around it must pass on its own.
 
   An automatic run takes the first of the five best-ranked candidates that passes. If none does, it
-  takes the least bad one and sets the flag. A pinned or composite reference is always used and only
+  takes the least bad one, the one that matches the largest share of the target's pixels, and sets the
+  flag. A pinned or composite reference is always used and only
   flagged. Rejected scenes are stored in `skipped_references`.
 
   *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
@@ -595,12 +596,16 @@ original text is kept as the record of what was measured.
      | turkmenistan-south | tile T39SYB, covers 59 % of the chip | 16.5 → 26.9 (25.1) |
 
      The long-standing explanation of libya-sirte, a reference that is itself emitting, was wrong.
+     Hassi and Libya touch the source only through a link (§3; 105 and 107 m away), but 97 % and 82 % of
+     their masks lie inside UNEP's outline. The new Hassi reference carries
+     `possible_reference_contamination`, so its 6.3 t/h may be too low.
    - **Only a mask on the published plume counts.** It must overlap the outline UNEP publishes for the
      scene, by any amount, or be at the source where there is no outline (Korpezhe). Otherwise the
      event is `not_detected` and its rate is kept apart. That removes algeria, permian and
      turkmenistan-caspian, whose rates come from other objects (two of them close to the published
      value by chance). neuquen and amudarya stay: their masks miss the ±60 m source window but lie
-     inside the outline.
+     inside the outline. "Any amount" is not a tuned choice: the three removed masks overlap by exactly 0,
+     the kept ones have at least 49 % of their pixels inside.
 
    Do not read 0.947 as accuracy. Ten events is the minimum the harness accepts, the rank correlation
    is not significant, single events are off by up to a factor of three (marib 0.34, kazakhstan 2.8),
