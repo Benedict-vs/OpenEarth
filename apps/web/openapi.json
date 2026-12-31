@@ -467,11 +467,6 @@
       "DetectionDetailOut": {
         "description": "Full detail: numbers, params, mask + overlay geometry, validation, EMIT.",
         "properties": {
-          "below_noise_floor": {
-            "default": false,
-            "title": "Below Noise Floor",
-            "type": "boolean"
-          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -504,21 +499,6 @@
             "title": "Flags",
             "type": "array"
           },
-          "floor_source": {
-            "anyOf": [
-              {
-                "enum": [
-                  "site",
-                  "global"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floor Source"
-          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -549,17 +529,6 @@
           "method": {
             "title": "Method",
             "type": "string"
-          },
-          "noise_floor_kg_h": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Noise Floor Kg H"
           },
           "notes": {
             "anyOf": [
@@ -599,6 +568,7 @@
               {
                 "enum": [
                   "agree",
+                  "physics_elsewhere",
                   "physics_no_plume",
                   "physics_not_run"
                 ],
@@ -772,11 +742,6 @@
       "DetectionOut": {
         "description": "Summary row for the detection feed (headline numbers only).",
         "properties": {
-          "below_noise_floor": {
-            "default": false,
-            "title": "Below Noise Floor",
-            "type": "boolean"
-          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -799,21 +764,6 @@
             "title": "Flags",
             "type": "array"
           },
-          "floor_source": {
-            "anyOf": [
-              {
-                "enum": [
-                  "site",
-                  "global"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floor Source"
-          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -822,22 +772,12 @@
             "title": "Method",
             "type": "string"
           },
-          "noise_floor_kg_h": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Noise Floor Kg H"
-          },
           "physics_agreement": {
             "anyOf": [
               {
                 "enum": [
                   "agree",
+                  "physics_elsewhere",
                   "physics_no_plume",
                   "physics_not_run"
                 ],

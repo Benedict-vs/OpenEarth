@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,47 +21,19 @@ _FLOOR = {
 }
 
 
-def test_resolve_floor_prefers_site() -> None:
-    floor, source, below = resolve_floor(_FLOOR, "Korpezhe, Turkmenistan", 4000.0)
-    assert floor == 6300.0
-    assert source == "site"
-    assert below is True  # 4000 ≤ 6300
-
-
-def test_resolve_floor_above_site_floor_not_below() -> None:
-    _, _, below = resolve_floor(_FLOOR, "Korpezhe, Turkmenistan", 9000.0)
-    assert below is False  # 9000 > 6300
-
-
-def test_resolve_floor_unknown_site_uses_global() -> None:
-    floor, source, below = resolve_floor(_FLOOR, "Some Custom Site", 4000.0)
-    assert floor == 5000.0
-    assert source == "global"
-    assert below is True
-
-
-def test_resolve_floor_none_site_uses_global() -> None:
-    _, source, _ = resolve_floor(_FLOOR, None, 6000.0)
-    assert source == "global"
-
-
-def test_resolve_floor_site_with_null_floor_falls_back_to_global() -> None:
-    # Basra detected nothing (floor_kg_h None) → the pooled global floor.
-    floor, source, _ = resolve_floor(_FLOOR, "Basra oil fields, Iraq", 100.0)
-    assert floor == 5000.0
-    assert source == "global"
-
-
-def test_resolve_floor_no_data_is_empty_context() -> None:
-    floor, source, below = resolve_floor({}, "Korpezhe, Turkmenistan", 4000.0)
-    assert floor is None
-    assert source is None
-    assert below is False
-
-
-def test_resolve_floor_needs_q_to_flag_below() -> None:
-    _, _, below = resolve_floor(_FLOOR, "Korpezhe, Turkmenistan", None)
-    assert below is False
+@pytest.mark.parametrize(
+    ("floor", "site", "expected"),
+    [
+        (_FLOOR, "Korpezhe, Turkmenistan", (6300.0, "site")),
+        (_FLOOR, "Some Custom Site", (5000.0, "global")),
+        (_FLOOR, None, (5000.0, "global")),
+        # Nothing was detected there, so the site has no floor of its own.
+        (_FLOOR, "Basra oil fields, Iraq", (5000.0, "global")),
+        ({}, "Korpezhe, Turkmenistan", (None, None)),
+    ],
+)
+def test_resolve_floor(floor: Any, site: str | None, expected: tuple[float | None, str]) -> None:
+    assert resolve_floor(floor, site) == expected
 
 
 def test_load_floor_reads_file_and_handles_absence(tmp_path: Path) -> None:

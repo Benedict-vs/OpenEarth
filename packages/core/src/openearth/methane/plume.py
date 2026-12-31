@@ -10,13 +10,14 @@ mypy strict, no exemptions.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
-from rasterio.features import shapes
+from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage
 
@@ -207,6 +208,43 @@ def mask_outline_geojson(mask: NDArray[np.bool_], grid: GridSpec) -> dict[str, A
             }
         ],
     }
+
+
+def _polygons(outline: dict[str, Any] | None) -> list[Any]:
+    """The polygons (lists of rings) of a :func:`mask_outline_geojson` outline."""
+    features = outline.get("features", []) if outline else []
+    return [polygon for f in features for polygon in f["geometry"]["coordinates"]]
+
+
+# Half a retrieval pixel: the two outlines may come from grids that are shifted by less than one.
+_OVERLAP_STEP_DEG = 10.0 / M_PER_DEG
+
+
+def outlines_overlap(a: dict[str, Any] | None, b: dict[str, Any] | None) -> bool:
+    """Whether two :func:`mask_outline_geojson` outlines share ground, whatever their grids."""
+    both = [_polygons(a), _polygons(b)]
+    if not all(both):
+        return False
+    # Only where the two bounding boxes meet can they share anything.
+    points = [np.array([pt for polygon in ps for pt in polygon[0]]) for ps in both]
+    west, south = np.max([p.min(axis=0) for p in points], axis=0)
+    east, north = np.min([p.max(axis=0) for p in points], axis=0)
+    if west >= east or south >= north:
+        return False
+    shape = (
+        math.ceil((north - south) / _OVERLAP_STEP_DEG),
+        math.ceil((east - west) / _OVERLAP_STEP_DEG),
+    )
+    transform = Affine(_OVERLAP_STEP_DEG, 0.0, west, 0.0, -_OVERLAP_STEP_DEG, north)
+    first, second = (
+        rasterize(
+            [{"type": "Polygon", "coordinates": polygon} for polygon in ps],
+            out_shape=shape,
+            transform=transform,
+        )
+        for ps in both
+    )
+    return bool((first & second).any())
 
 
 def _ring_area_centroid(

@@ -2,19 +2,13 @@ import { useState } from "react";
 import { useDetections } from "../../api/methaneQueries";
 import type { Detection } from "../../api/types";
 import {
-  BELOW_FLOOR_TAG,
   type FeedFilter,
   isFeedFilterActive,
   matchesFeedFilter,
   tagCounts,
 } from "../../lib/feedFilter";
-import {
-  ML_Q_CAPTION,
-  NOISE_FLOOR_TOOLTIP,
-  disagreementBadge,
-  formatEmission,
-} from "../../lib/methane";
-import { FLAG_HINTS } from "../../lib/qcFlags";
+import { ML_Q_CAPTION, disagreementBadge, formatEmission } from "../../lib/methane";
+import { labWarnings, warningInfo } from "../../lib/warnings";
 import { useMethaneStore } from "../../stores/methaneStore";
 
 type SourceFilter = "all" | "physics" | "ml";
@@ -75,12 +69,8 @@ export function DetectionFeed() {
 
 const MODE_LABEL = { require: "showing only these", exclude: "hidden" } as const;
 
-function tagHint(tag: string): string {
-  return tag === BELOW_FLOOR_TAG ? NOISE_FLOOR_TOOLTIP : (FLAG_HINTS[tag] ?? "QC flag");
-}
-
 /**
- * Filter the feed by QC flag (and method). Chips list the tags present at this
+ * Filter the feed by warning (and method). Chips list the tags present at this
  * site with their counts, plus any active tag that is absent here — an active
  * filter must never be invisible, since the filter is kept across site switches.
  */
@@ -144,7 +134,7 @@ function FeedFilterPanel({
             </div>
           ) : null}
           {chips.length === 0 ? (
-            <p className="muted">No QC flags at this site.</p>
+            <p className="muted">No warnings at this site.</p>
           ) : (
             <div className="tag-chips">
               {chips.map(([tag, n]) => (
@@ -158,7 +148,7 @@ function FeedFilterPanel({
               ))}
             </div>
           )}
-          <p className="muted feed-filter-help">Click a flag: show only → hide → off.</p>
+          <p className="muted feed-filter-help">Click a warning: show only → hide → off.</p>
         </div>
       ) : null}
     </div>
@@ -176,16 +166,17 @@ function TagChip({
   mode: FeedFilter["tags"][string] | undefined;
   onClick: () => void;
 }) {
+  const { label, meaning } = warningInfo(tag);
   const state = mode ? ` — ${MODE_LABEL[mode]}` : "";
   return (
     <button
       className={`tag-chip${mode ? ` ${mode}` : ""}`}
       aria-pressed={mode !== undefined}
-      title={`${tagHint(tag)}${state}`}
+      title={`${meaning}${state}`}
       onClick={onClick}
     >
       {mode === "require" ? "✓ " : mode === "exclude" ? "✕ " : ""}
-      <span className="tag-label">{tag === BELOW_FLOOR_TAG ? "below noise floor" : tag}</span>
+      <span className="tag-label">{label}</span>
       <span className="tag-count">{count}</span>
     </button>
   );
@@ -233,23 +224,16 @@ function DetectionCard({
             score {detection.score.toFixed(2)}
           </span>
         ) : null}
-        {detection.below_noise_floor ? (
-          <span className="floor-chip" title={NOISE_FLOOR_TOOLTIP}>
-            below noise floor
-          </span>
-        ) : null}
         {detection.emit_matches != null && detection.emit_matches > 0 ? (
           <span className="emit-tag" title="Coincident EMIT plume(s)">
             EMIT ×{detection.emit_matches}
           </span>
         ) : null}
-        {detection.flags
-          .filter((f) => f !== "no_plume")
-          .map((f) => (
-            <span key={f} className="flag-tag" title={FLAG_HINTS[f] ?? "QC flag"}>
-              {f}
-            </span>
-          ))}
+        {labWarnings(detection.flags).map((w) => (
+          <span key={w.id} className="flag-tag" title={w.text}>
+            {w.label}
+          </span>
+        ))}
       </div>
     </li>
   );

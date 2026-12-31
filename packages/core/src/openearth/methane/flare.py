@@ -86,7 +86,7 @@ def nhi_hot_mask(
 
     With ``dilate=True`` (the exclusion footprint) the hot set is grown by one
     8-connected pixel; ``dilate=False`` returns the raw hot pixels (the honest
-    count for the ``flare_lit_*`` flag).
+    count, and the distance to the source for the flag ``flare_at_source``).
     """
     hot = _nhi_raw_hot(bands, spacecraft)
     if dilate and hot.any():

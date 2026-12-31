@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import type { DetectionDetail } from "../api/types";
+import { labNotes, labWarnings, warningInfo } from "./warnings";
+
+const labels = (...flags: string[]) => labWarnings(flags).map((w) => w.label);
+const notes = (flags: string[], result: Record<string, unknown> = {}) =>
+  labNotes({ flags, result } as unknown as DetectionDetail);
+
+describe("warnings", () => {
+  it("gives every flag of the detector its plain name", () => {
+    expect(labels("source_not_in_mask")).toEqual(["Not at your source"]);
+    expect(labels("reference_mismatch")).toEqual(["Comparison day unusable"]);
+    expect(labels("incomplete_reference")).toEqual(["Comparison day unusable"]);
+    expect(labels("blind_ground")).toEqual(["Ground too bright to tell"]);
+    expect(labels("flare_at_source")).toEqual(["Flare at the source"]);
+    expect(labels("net_negative_ime")).toEqual(["ML footprint is negative"]);
+    for (const flag of [
+      "surface_change",
+      "surface_correlated",
+      "lut_hi_clipped_mask",
+      "possible_reference_contamination",
+    ])
+      expect(labels(flag)).toEqual(["Looks like ground, not gas"]);
+  });
+
+  it("shows flags with one meaning as one warning that gives every reason", () => {
+    const warnings = labWarnings(["surface_correlated", "no_plume", "surface_change"]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.text).toMatch(
+      /changed brightness.*visible light.*mistake that for methane/,
+    );
+    expect(warnings[0]?.text).not.toMatch(/comparison day/);
+  });
+
+  it("says that no plume is not an answer where the ground hides it", () => {
+    expect(labWarnings(["blind_ground", "no_plume"])[0]?.text).toMatch(/not an answer/);
+  });
+
+  it("names a warning for the filter", () => {
+    expect(warningInfo("not_at_source").label).toBe("Not at your source");
+  });
+});
+
+describe("notes", () => {
+  it("states facts about the run without a warning", () => {
+    expect(labels("wind_fallback_used", "sparse_chip", "no_reference_mbsp_fallback")).toEqual([]);
+    expect(notes(["no_reference_mbsp_fallback"])[0]).toMatch(/single-scene MBSP/);
+    expect(notes(["no_plume", "surface_change"])).toEqual([]);
+  });
+
+  it("never drops a flag it does not know", () => {
+    expect(notes(["brand_new_flag"])).toEqual(["brand_new_flag"]);
+  });
+
+  it("mentions a flare away from the source as a fact", () => {
+    expect(notes([], { n_hot_target: 0, n_hot_reference: 0 })).toEqual([]);
+    expect(notes([], { n_hot_target: 16, n_hot_reference: 0, flare_distance_m: 641.3 })[0]).toMatch(
+      /16 px on the target day, the nearest 641 m from the source/,
+    );
+  });
+});

@@ -46,7 +46,9 @@ if TYPE_CHECKING:
 # 12: the opt-in composite reference takes the median of the B12/B11 ratio instead of each
 #    band's own (single-reference results do not change).
 # 13: flag possible_plume removed (no change to masks or rates).
-ALGO_VERSION = 13
+# 14: only the flags that passed the test on UNEP's images are left (methods §8.7); new flag
+#    flare_at_source (no change to masks or rates).
+ALGO_VERSION = 14
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

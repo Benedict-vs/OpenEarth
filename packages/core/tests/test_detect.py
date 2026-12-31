@@ -198,12 +198,22 @@ def test_mbmp_flare_state_transition_suppressed(monkeypatch: pytest.MonkeyPatch)
     fake = detect_plume(dot - dor, _grid(), k_sigma=2.0)
     assert fake.mask[10:14, 10:14].any(), "old path should invent a plume at the flare"
 
-    # New path (analyze opts into NHI): the flare is flagged and excluded, no plume.
+    # New path (analyze opts into NHI): the flare is counted and excluded, no plume.
     result = analyze(_BBOX, target.scene_id, method="mbmp", mc=McParams(n=50, seed=0))
-    assert "flare_lit_reference" in result.flags
     assert result.n_hot_reference == 16  # the 4×4 cluster (post-floor, pre-dilation)
     assert result.n_hot_target == 0
     assert not result.plume.mask[10:14, 10:14].any()
+    assert result.flare_distance_m is None  # no source: a flare in the area is only a fact
+    assert "flare_at_source" not in result.flags
+
+    # It is a warning only close to a given source, where it can hide a plume.
+    for rc, near in (((12, 20), True), ((12, 45), False)):
+        result = analyze(
+            _BBOX, target.scene_id, source_lonlat=_lonlat_of(*rc), mc=McParams(n=50, seed=0)
+        )
+        # The nearest hot pixel is in column 13, and a pixel is 20 m wide.
+        assert result.flare_distance_m == pytest.approx((rc[1] - 13) * 20, rel=0.05)
+        assert ("flare_at_source" in result.flags) is near
 
 
 def test_progress_called_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -295,7 +305,7 @@ def test_clip_fractions_present_and_clipped_inversion_gone(
 
 
 def test_mask_stability_diagnostic_populated(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The MC k-sweep pixel counts are surfaced for the mask-stability flag (fix 4c)."""
+    """The MC k-sweep pixel counts are surfaced for the details table (fix 4c)."""
     _install_fakes(monkeypatch, target_delta=_truth_delta_omega())
     result = analyze(_BBOX, "20180619T074619_x", method="mbmp", mc=McParams(n=60, seed=1))
     by_k = result.emission.mask_npx_by_k
@@ -346,34 +356,14 @@ def test_reference_contamination_needs_enhancement_at_the_plume(
         mc=McParams(n=50, seed=1),
     )
     assert result.plume.n_pixels > 0
-    assert ("possible_reference_contamination" in result.flags) is expected
+    # At a given source it came up as often without a plume on the reference day (methods §8.7).
+    assert ("possible_reference_contamination" in result.flags) is (expected and not with_source)
 
 
-def test_reference_contamination_ignores_a_peak_fallback_mask(
+def test_reference_from_another_tile_or_orbit_is_no_warning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """When the mask is not at the given source, only the source is tested: a
-    reference blob under that unrelated mask is not contamination of the source."""
-    _install_fakes(
-        monkeypatch, target_delta=_blob_at(8, 50), ref_delta=_blob_at(8, 50, amplitude=0.15)
-    )
-    result = analyze(
-        _BBOX,
-        "20180619T074619_x",
-        source_lonlat=_lonlat_of(40, 15),
-        mc=McParams(n=50, seed=1),
-    )
-    assert "source_not_in_mask" in result.flags
-    assert "possible_reference_contamination" not in result.flags
-
-
-def test_mgrs_tile_parse() -> None:
-    assert detect_mod._mgrs_tile("20180619T074619_20180619T075534_T39RUN") == "39RUN"
-    assert detect_mod._mgrs_tile("20180619T074619_x") is None
-
-
-def test_cross_tile_reference_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A reference from a different UTM tile is flagged (fix 4b / Tier 1 F5)."""
+    """It adds 2 to 6 % noise, not enough to doubt a result (methods §8.7)."""
     target = S2Scene(
         "20180619T074619_20180619T075534_T39RUN",
         datetime(2018, 6, 19, 7, 46, tzinfo=UTC),
@@ -387,7 +377,7 @@ def test_cross_tile_reference_flag(monkeypatch: pytest.MonkeyPatch) -> None:
         "20180609T074619_20180609T075534_T40RUN",  # different MGRS tile
         datetime(2018, 6, 9, 7, 46, tzinfo=UTC),
         5.0,
-        50,
+        7,  # and orbit
         "Sentinel-2A",
         40.0,
         5.0,
@@ -400,7 +390,8 @@ def test_cross_tile_reference_flag(monkeypatch: pytest.MonkeyPatch) -> None:
         reference=reference,
     )
     result = analyze(_BBOX, target.scene_id, method="mbmp", mc=McParams(n=50, seed=1))
-    assert "cross_tile_reference" in result.flags
+    assert result.reference is not None
+    assert result.flags == []
 
 
 @pytest.mark.parametrize("role", ["target", "reference"])
@@ -695,13 +686,13 @@ def _necked_delta(neck_amplitude: float = 0.4) -> np.ndarray:
     return field
 
 
-def test_linked_mask_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_linked_mask_counts_as_at_the_source(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_fakes(monkeypatch, target_delta=_necked_delta())
     result = analyze(
         _BBOX, "20180619T074619_x", source_lonlat=_lonlat_of(30, 12), mc=McParams(n=50, seed=1)
     )
-    assert "source_linked_mask" in result.flags
-    assert "source_not_in_mask" not in result.flags
+    assert result.plume.source_linked
+    assert result.flags == []  # as often right as a direct hit (methods §8.7)
     assert result.source_distance_m is not None
     assert result.source_distance_m > 200
 
@@ -710,9 +701,7 @@ def test_linked_enhancement_in_the_reference_is_not_contamination(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_fakes(monkeypatch, target_delta=_blob_at(30, 12), ref_delta=_necked_delta())
-    result = analyze(
-        _BBOX, "20180619T074619_x", source_lonlat=_lonlat_of(30, 12), mc=McParams(n=50, seed=1)
-    )
+    result = analyze(_BBOX, "20180619T074619_x", mc=McParams(n=50, seed=1))
     assert "possible_reference_contamination" not in result.flags
 
 

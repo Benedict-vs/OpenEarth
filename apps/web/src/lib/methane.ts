@@ -166,7 +166,7 @@ const VISIBLE_FROM_TOOLTIP =
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
-  "at or below the median Q this pipeline retrieves from plume-free scene pairs at this site — indistinguishable from retrieval noise";
+  "the median rate this method reports on plume-free image pairs from this site (or from all sites). Context only, not a test of a result: most real plumes we find lie below it too";
 
 /** Format a floor Q (kg/h) as "6.3 t/h", or "—". */
 export function formatFloorTh(kgh: number | null | undefined): string {
@@ -179,13 +179,14 @@ export function pctFraction(value: number | null | undefined): string {
   return typeof value === "number" && Number.isFinite(value) ? `${Math.round(value * 100)}%` : "—";
 }
 
-/** Map the read-derived ML↔physics agreement state (fix 8) to a badge.
- * ``agree`` means a physics run found an actual plume on the same scene — not
- * merely that a physics row exists (a no-plume run writes a row too). */
+/** Map the read-derived ML↔physics agreement state to a badge. ``agree`` means that a
+ * physics run marks some of the same ground, not only that it found something that day. */
 export function disagreementBadge(state: string | null | undefined): VerdictBadge | null {
   switch (state) {
     case "agree":
-      return { label: "Physics agrees (plume found)", className: "disagreement agree" };
+      return { label: "Physics marks the same spot", className: "disagreement agree" };
+    case "physics_elsewhere":
+      return { label: "Physics marks another spot", className: "disagreement no-plume" };
     case "physics_no_plume":
       return { label: "Physics found no plume", className: "disagreement no-plume" };
     case "physics_not_run":
