@@ -342,12 +342,19 @@ is a human PATCH only).
   flagged. Rejected scenes are stored in `skipped_references`.
 
   *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
-  the images before scoring. The thresholds were set on 39 pairs. On 40 pairs from ten further sites it
-  catches 15 of the 17 where cloud, shadow or snow hides part of one image, and rejects none of the 21 good ones; both
-  misses have cloud over about a tenth of the chip. (A set of 50 in between is not independent: its
-  scores were seen while choosing. There: 20 of 23 caught, none of 19 good ones rejected.) On 440 UNEP scenes it passed over
-  the first choice 37 times. By eye nearly all of those references are clouded, shadowed, snowed over
-  or cut off; in a few cases it is the target that is clouded or hazy, and then no reference helps.
+  the images before scoring: *bad* where cloud, shadow or snow hides part of one image, *good*, or
+  *unclear* where the images did not settle it (thin haze, partial snow). Unclear pairs count neither way.
+
+  | Set | Pairs | Bad ones rejected | Good ones rejected | Unclear ones rejected |
+  |---|---|---|---|---|
+  | thresholds set on it | 39 | 12 of 13 | 0 of 23 | 1 of 3 |
+  | scores seen while choosing, so not independent | 50 | 20 of 23 | 0 of 19 | 3 of 8 |
+  | fresh, ten further sites | 40 | 15 of 17 | 0 of 21 | 0 of 2 |
+
+  Both misses in the fresh set have cloud over about a tenth of the chip. On 440 UNEP scenes the check
+  passed over the first choice 37 times. By eye nearly all of those references are clouded, shadowed,
+  snowed over or cut off; in a few cases it is the target that is clouded or hazy, and then no
+  reference helps.
   The ML scan still takes the first-ranked reference unchecked, as its training data did.
 - **Changed ground reads as methane (`surface_change`, ALGO 8).** MBMP assumes the ground is the same
   in both scenes. After the Karaturun blowout it was not: burnt ground gives rates of hundreds of t/h
