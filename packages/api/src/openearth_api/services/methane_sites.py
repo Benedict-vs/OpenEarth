@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException
 from sqlalchemy import update
@@ -14,10 +14,11 @@ from sqlmodel import Session, col, select
 
 from openearth.catalog.presets import METHANE_SITES
 from openearth.geometry import BBox
+from openearth.methane.retrieval import check_chip_bbox
 from openearth.methane.scenes import list_scenes
 from openearth_api.models import Detection, Site, utcnow_iso
 from openearth_api.schemas import BBoxIn, NoiseFloorOut, SceneInfoOut, SiteIn, SiteOut, SitePatch
-from openearth_api.services.noise_floor import load_floor
+from openearth_api.services.noise_floor import load_floor, resolve_floor
 
 if TYPE_CHECKING:
     from datetime import date
@@ -93,7 +94,7 @@ def create_site(body: SiteIn, engine: Engine) -> SiteOut:
         return _site_out(row)
 
 
-def require_site(session: Session, site_id: int) -> Site:
+def _require_site(session: Session, site_id: int) -> Site:
     row = session.get(Site, site_id)
     if row is None:
         raise HTTPException(404, f"No site {site_id}.")
@@ -103,7 +104,7 @@ def require_site(session: Session, site_id: int) -> Site:
 def patch_site(site_id: int, body: SitePatch, engine: Engine) -> SiteOut:
     fields = body.model_dump(exclude_unset=True)
     with Session(engine) as session:
-        row = require_site(session, site_id)
+        row = _require_site(session, site_id)
         if "name" in fields and fields["name"] is not None:
             row.name = fields["name"]
         if "bbox" in fields and fields["bbox"] is not None:
@@ -131,7 +132,7 @@ def patch_site(site_id: int, body: SitePatch, engine: Engine) -> SiteOut:
 
 def delete_site(site_id: int, engine: Engine) -> None:
     with Session(engine) as session:
-        row = require_site(session, site_id)
+        row = _require_site(session, site_id)
         # Detections outlive their site, unlinked. Done explicitly: the schema's
         # ON DELETE SET NULL is inert without PRAGMA foreign_keys, and a dangling
         # id would be inherited by the next site (ids are reused).
@@ -146,29 +147,22 @@ def get_site_floor(engine: Engine, site_id: int) -> NoiseFloorOut:
     """The noise-floor context for one site — static Lab context before a run (fix 1)."""
     floor = load_floor()
     with Session(engine) as session:
-        site = require_site(session, site_id)  # 404, not a global floor for a ghost site
+        site = _require_site(session, site_id)  # 404, not a global floor for a ghost site
         name = site.floor_key
-    entry = (floor.get("sites", {}) if floor else {}).get(name) if name else None
-    if isinstance(entry, dict) and entry.get("floor_kg_h") is not None:
-        return NoiseFloorOut(
-            floor_kg_h=float(entry["floor_kg_h"]),
-            floor_source="site",
-            detect_rate=entry.get("detect_rate"),
-            n_pairs=entry.get("n_pairs"),
-        )
-    global_floor = (floor.get("global", {}) or {}).get("floor_kg_h") if floor else None
+    floor_kg_h, floor_source, _ = resolve_floor(floor, name, None)
+    entry = floor["sites"][name] if floor_source == "site" else {}
     return NoiseFloorOut(
-        floor_kg_h=float(global_floor) if global_floor is not None else None,
-        floor_source="global" if global_floor is not None else None,
-        detect_rate=None,
-        n_pairs=None,
+        floor_kg_h=floor_kg_h,
+        floor_source=floor_source,  # type: ignore[arg-type]
+        detect_rate=entry.get("detect_rate"),
+        n_pairs=entry.get("n_pairs"),
     )
 
 
 # ── Analysis area + scenes ──
 
 
-def resolve_bbox(session: Session, site_id: int | None, roi: Any) -> BBox:
+def _resolve_bbox(session: Session, site_id: int | None, roi: BBoxIn | None) -> BBox:
     """Locate the analysis bbox from a site id and/or an inline ROI.
 
     An inline ROI wins so a request can stay linked to its site (``site_id``)
@@ -176,25 +170,38 @@ def resolve_bbox(session: Session, site_id: int | None, roi: Any) -> BBox:
     exceed the 20 m chip limit. A ``site_id`` given alongside a ROI is still
     validated (404 on an unknown site).
     """
-    if site_id is None and roi is None:
-        raise HTTPException(422, "Provide 'site_id' and/or 'roi'.")
     if site_id is not None:
-        row = require_site(session, site_id)
+        row = _require_site(session, site_id)
         if roi is None:
             return BBox(row.west, row.south, row.east, row.north)
+    elif roi is None:
+        raise HTTPException(422, "Provide 'site_id' and/or 'roi'.")
     return roi.to_domain()
+
+
+def resolve_chip_bbox(engine: Engine, site_id: int | None, roi: BBoxIn | None) -> BBox:
+    """The area a job analyzes, refused at submit when it is too large for one chip."""
+    with Session(engine) as session:
+        bbox = _resolve_bbox(session, site_id, roi)
+    try:
+        check_chip_bbox(bbox)
+    except ValueError as exc:
+        raise HTTPException(
+            422, f"{exc} At 20 m the analysis area is limited to ~20 km per side."
+        ) from exc
+    return bbox
 
 
 def list_scenes_for(
     engine: Engine,
     site_id: int | None,
-    roi: Any,
+    roi: BBoxIn | None,
     start: str | date,
     end: str | date,
     max_cloud: float,
 ) -> list[SceneInfoOut]:
     with Session(engine) as session:
-        bbox = resolve_bbox(session, site_id, roi)
+        bbox = _resolve_bbox(session, site_id, roi)
     scenes = list_scenes(bbox, start, end, max_cloud=max_cloud)
     return [
         SceneInfoOut(

@@ -6,9 +6,11 @@ worker thread through :func:`insert_detection`.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
@@ -25,14 +27,28 @@ if TYPE_CHECKING:
     import diskcache
     from sqlalchemy import Engine
 
+    from openearth.ee.pixels import GridSpec
     from openearth.settings import Settings
 
 
-def detections_dir(settings: Settings) -> Path:
-    return settings.data_dir / "detections"
+def grid_json(grid: GridSpec) -> str:
+    """The grid as stored in the ``.npz``; ``GridSpec(**json.loads(...))`` reads it back."""
+    return json.dumps(dataclasses.asdict(grid))
 
 
-def overlay_bounds(grid: Any) -> list[list[float]]:
+def write_arrays(settings: Settings, det_id: str, **arrays: Any) -> str:
+    """Write a detection's ``.npz`` (via a temp file) and return its ``array_path``."""
+    array_path = f"detections/{det_id}.npz"
+    path = settings.data_dir / array_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("wb") as fh:
+        np.savez_compressed(fh, **arrays)
+    tmp.rename(path)
+    return array_path
+
+
+def overlay_bounds(grid: GridSpec) -> list[list[float]]:
     west, north = grid.x0, grid.y0
     east = grid.x0 + grid.width * grid.xscale
     south = grid.y0 - grid.height * grid.yscale

@@ -15,26 +15,22 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import numpy as np
-from fastapi import HTTPException
-from sqlmodel import Session
 
 from openearth.methane.conversion import load_lut
 from openearth.methane.detect import analyze
 from openearth.methane.ime import McParams
 from openearth.methane.plume import mask_outline_geojson
-from openearth.methane.retrieval import check_chip_bbox
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.schemas import AnalyzeRequest, JobCreated
 from openearth_api.services.methane_detections import (
-    detections_dir,
+    grid_json,
     insert_detection,
     overlay_bounds,
+    write_arrays,
 )
-from openearth_api.services.methane_sites import resolve_bbox
+from openearth_api.services.methane_sites import resolve_chip_bbox
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from sqlalchemy import Engine
 
     from openearth.methane.detect import DetectionResult
@@ -65,35 +61,6 @@ def _clean(obj: Any) -> Any:
 
 
 # ── Persistence ──
-
-
-def _write_npz(path: Path, result: DetectionResult, params: dict[str, Any]) -> None:
-    grid = result.grid
-    grid_json = json.dumps(
-        {
-            "x0": grid.x0,
-            "y0": grid.y0,
-            "xscale": grid.xscale,
-            "yscale": grid.yscale,
-            "width": grid.width,
-            "height": grid.height,
-            "crs": grid.crs,
-        }
-    )
-    tmp = path.with_name(path.name + ".tmp")
-    with tmp.open("wb") as fh:
-        np.savez_compressed(
-            fh,
-            delta_r=result.delta_r.astype(np.float32),
-            delta_omega=result.delta_omega.astype(np.float32),
-            xch4_ppb=result.xch4_ppb.astype(np.float32),
-            mask=result.plume.mask.astype(np.uint8),
-            rgb=result.rgb.astype(np.float32),
-            grid=grid_json,
-            lut_version=load_lut().version,
-            params=json.dumps(params, default=str),
-        )
-    tmp.rename(path)
 
 
 def _xch4_max(result: DetectionResult) -> float | None:
@@ -192,9 +159,18 @@ def persist_detection(
     det_id = uuid4().hex
     params = req.model_dump()
     params["mask_domain"] = "frozen_lut_delta_omega"  # footprint from the frozen mask LUT
-    detections_dir(settings).mkdir(parents=True, exist_ok=True)
-    array_path = detections_dir(settings) / f"{det_id}.npz"
-    _write_npz(array_path, result, params)
+    array_path = write_arrays(
+        settings,
+        det_id,
+        delta_r=result.delta_r.astype(np.float32),
+        delta_omega=result.delta_omega.astype(np.float32),
+        xch4_ppb=result.xch4_ppb.astype(np.float32),
+        mask=result.plume.mask.astype(np.uint8),
+        rgb=result.rgb.astype(np.float32),
+        grid=grid_json(result.grid),
+        lut_version=load_lut().version,
+        params=json.dumps(params, default=str),
+    )
 
     xch4_max = _xch4_max(result)
     mask_geojson = (
@@ -221,7 +197,7 @@ def persist_detection(
         params_json=json.dumps(params, default=str),
         result_json=json.dumps(_result_payload(result, xch4_max)),
         mask_geojson=mask_geojson,
-        array_path=f"detections/{det_id}.npz",
+        array_path=array_path,
         notes=None,
         validation_json=None,
         created_at=now,
@@ -238,14 +214,7 @@ async def submit_analyze(
     req: AnalyzeRequest, jobs: JobManager, engine: Engine, settings: Settings
 ) -> JobCreated:
     """Validate the request, then submit the ``methane_analyze`` job."""
-    with Session(engine) as session:
-        bbox = resolve_bbox(session, req.site_id, req.roi)  # 404/422 at request time
-    try:
-        check_chip_bbox(bbox)  # fail at submit, not minutes into the job
-    except ValueError as exc:
-        raise HTTPException(
-            422, f"{exc} At 20 m the analysis area is limited to ~20 km per side."
-        ) from exc
+    bbox = resolve_chip_bbox(engine, req.site_id, req.roi)  # 404/422 at request time
     source_lonlat = tuple(req.source_lonlat) if req.source_lonlat is not None else None
 
     def runner(ctx: JobContext) -> dict[str, Any]:
