@@ -22,6 +22,7 @@ from numpy.typing import NDArray
 from openearth.errors import JobError, RetrievalError
 from openearth.methane.constants import SIGMA_U10_FLOOR_MS
 from openearth.methane.conversion import (
+    CH4Lut,
     delta_omega_to_xch4_ppb,
     edge_fractions,
     invert_fractional_signal,
@@ -279,6 +280,313 @@ def _overpass_wind(bbox: BBox, when: datetime) -> tuple[WindSample, float, bool]
     return central, sigma_u10, fallback_used
 
 
+class _Steps:
+    """Progress and cancellation of one run: a cancelled run stops at its next step."""
+
+    def __init__(self, on_progress: ProgressCallback | None, cancel: threading.Event | None):
+        self._on_progress = on_progress
+        self._cancel = cancel
+
+    def check_cancel(self) -> None:
+        if self._cancel is not None and self._cancel.is_set():
+            raise JobError("cancelled")
+
+    def start(self, step: int, label: str) -> None:
+        self.check_cancel()
+        if self._on_progress is not None:
+            self._on_progress(step, _TOTAL_STEPS, label)
+
+
+# ── Steps 1 + 3: the target and its reference ──
+
+
+def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S2Scene]]:
+    """The target, and every scene around it that could serve as its reference, by id."""
+    target_day = _scene_date(target_scene_id)
+    start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
+    end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
+    # No cloud limit: the figure is for the whole tile, and a target the user picked can be
+    # clear here under 95 %. The automatic reference choice keeps its own limits.
+    by_id = {s.scene_id: s for s in list_scenes(bbox, start, end, max_cloud=100.0)}
+    target = by_id.get(target_scene_id)
+    if target is None:
+        raise RetrievalError(
+            f"Target scene {target_scene_id!r} not found over this ROI, "
+            "or its metadata is incomplete."
+        )
+    return target, by_id
+
+
+@dataclass(frozen=True)
+class _Reference:
+    """The reference pass of an MBMP run."""
+
+    scene: S2Scene  # a composite's nearest member
+    chip: RetrievalChip
+    # The member median for a composite (declared approximation — solar zenith drifts
+    # over the member span), else the scene's own AMF.
+    amf: float
+    quality: ReferenceQuality
+    skipped: list[SkippedReference] = field(default_factory=list)
+    # Empty ⇒ a single reference.
+    members: list[ReferenceMember] = field(default_factory=list)
+    amf_spread: float = 0.0
+
+
+def _given_reference(
+    target: RetrievalChip,
+    scene: S2Scene | None,
+    scene_id: str,
+    bbox: BBox,
+    source_rc: tuple[int, int] | None,
+) -> _Reference:
+    """The scene the caller asked for: always used, whatever its pixels look like."""
+    if scene is None:
+        raise RetrievalError(
+            f"Reference scene {scene_id!r} not found, or its metadata is incomplete."
+        )
+    chip = fetch_chip(scene, bbox)
+    quality = reference_quality(target.bands, chip.bands, source_rc)
+    return _Reference(scene, chip, scene.amf, quality)
+
+
+def _composite_reference(
+    target: RetrievalChip,
+    members: list[S2Scene],
+    bbox: BBox,
+    source_rc: tuple[int, int] | None,
+) -> _Reference:
+    """The per-pixel median over *members* (nearest first)."""
+    # Serial fetches — each rides the shared ee_call semaphore; never a new
+    # parallel EE path (k = COMPOSITE_SIZE round-trips per analyze).
+    chip = _median_composite_chip([fetch_chip(m, bbox) for m in members])
+    amfs = [m.amf for m in members]
+    return _Reference(
+        scene=members[0],  # nearest member = the display anchor
+        chip=chip,
+        amf=float(np.median(amfs)),
+        quality=reference_quality(target.bands, chip.bands, source_rc),
+        members=[
+            ReferenceMember(
+                scene_id=m.scene_id,
+                days_from_target=(m.time - target.scene.time).total_seconds() / 86400.0,
+                amf=m.amf,
+            )
+            for m in members
+        ],
+        amf_spread=float(max(amfs) - min(amfs)),
+    )
+
+
+def _automatic_reference(
+    target: RetrievalChip,
+    pool: list[S2Scene],
+    bbox: BBox,
+    source_rc: tuple[int, int] | None,
+    *,
+    composite: bool,
+    steps: _Steps,
+) -> tuple[_Reference | None, list[str]]:
+    """Choose the reference from *pool*, with the flags of the choice. None: nothing qualifies."""
+    flags: list[str] = []
+    if composite:
+        members = pick_reference_set(target.scene, pool, COMPOSITE_SIZE)
+        if len(members) >= COMPOSITE_MIN:
+            steps.start(3, f"Fetching {len(members)} reference chips")
+            reference = _composite_reference(target, members, bbox, source_rc)
+            if reference.amf_spread > AMF_SPREAD_MAX:
+                flags.append("composite_amf_spread")
+            return reference, flags
+        flags.append("composite_reference_unavailable")  # graceful single fallback
+
+    steps.start(3, "Choosing a reference")
+    ranked = rank_references(target.scene, pool)
+    if not ranked:
+        return None, flags
+    chip, quality, skipped = choose_reference(target, ranked, bbox, source_rc, steps.check_cancel)
+    return _Reference(chip.scene, chip, chip.scene.amf, quality, skipped), flags
+
+
+def _reference_flags(target: S2Scene, reference: _Reference) -> list[str]:
+    """What makes the reference differ from the target other than the gas."""
+    flags: list[str] = []
+    if reference.scene.relative_orbit != target.relative_orbit:
+        flags.append("different_orbit_reference")
+    t_tile, r_tile = _mgrs_tile(target.scene_id), _mgrs_tile(reference.scene.scene_id)
+    if t_tile and r_tile and t_tile != r_tile:
+        flags.append("cross_tile_reference")
+    if not reference.quality.complete:
+        flags.append("incomplete_reference")
+    if not reference.quality.matches:
+        flags.append("reference_mismatch")
+    return flags
+
+
+# ── Step 5: retrieval ──
+
+
+@dataclass(frozen=True)
+class _Pass:
+    """One overpass retrieved on its own (MBSP) and inverted with both LUTs."""
+
+    c: float
+    n_excluded: int
+    n_hot: int
+    delta_r: NDArray[np.float64]
+    d_omega: NDArray[np.float64]  # reporting LUT
+    mask_d_omega: NDArray[np.float64]  # frozen mask LUT
+
+
+def _retrieve_pass(chip: RetrievalChip, amf: float, lut: CH4Lut, mask_lut: CH4Lut) -> _Pass:
+    """MBSP on one chip, then ΔR → ΔΩ.
+
+    NHI flare-hot exclusion (Phase 9): a lit gas flare's SWIR thermal signal
+    corrupts the B11/B12 retrieval, and a lit→unlit transition between target and
+    reference can mimic a plume at the stack. Drop the hot pixels (dilated) from
+    the calibration (exclude + robust_cut) and NaN them in ΔR before inversion, so
+    a hotspot neither biases c nor invents a plume. Post-floor count → flare_lit_*.
+    """
+    spacecraft = chip.scene.spacecraft
+    hot = nhi_hot_mask(chip.bands, spacecraft)
+    result = mbsp(
+        chip.bands["B11"].astype(np.float64),
+        chip.bands["B12"].astype(np.float64),
+        robust_cut=True,
+        exclude=hot,
+    )
+    delta_r = result.delta_r.copy()
+    delta_r[hot] = np.nan
+    return _Pass(
+        c=result.c,
+        n_excluded=result.n_excluded,
+        n_hot=int(nhi_hot_mask(chip.bands, spacecraft, dilate=False).sum()),
+        delta_r=delta_r,
+        d_omega=invert_fractional_signal(delta_r, lut, spacecraft, amf),
+        mask_d_omega=invert_fractional_signal(delta_r, mask_lut, spacecraft, amf),
+    )
+
+
+# ── After quantification: what speaks for and against the result ──
+
+
+def _reference_contaminated(
+    reference: _Pass,
+    mask_delta_omega: NDArray[np.float64],
+    plume: PlumeMask,
+    grid: GridSpec,
+    source_rc: tuple[int, int] | None,
+    k_sigma: float,
+    min_area_px: int,
+) -> bool:
+    """Reference-contamination diagnostic (fix 2-flag / Tier 1 F4).
+
+    A recurrent emitter may have no plume-free reference. Run the same detector on the
+    reference's OWN mask-LUT ΔΩ — an enhancement at the source (without one: at the reported
+    plume's peak) means the reference itself over-subtracts there. Blobs elsewhere do not
+    count: nearly every real chip has one, so counting them flagged practically every MBMP
+    run. With neither a source nor a plume (it may have been subtracted away entirely) there
+    is no location to test, so any enhancement counts. Zero extra EE round-trips.
+    """
+    anchor_rc = source_rc
+    if anchor_rc is None and plume.n_pixels > 0:
+        in_plume = np.where(plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf)
+        row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
+        anchor_rc = (int(row), int(col))
+    ref_self = detect_plume(
+        reference.mask_d_omega,
+        grid,
+        k_sigma=k_sigma,
+        min_area_px=min_area_px,
+        source_rc=anchor_rc,
+    )
+    # Direct hits only: a linked one is right about half the time (methods §3), and
+    # the firing rates documented for this flag were measured without it.
+    return ref_self.n_pixels > 0 and ref_self.source_hit is not False and not ref_self.source_linked
+
+
+def _shape_at_source(
+    target: _Pass,
+    reference: _Pass,
+    mask_delta_omega: NDArray[np.float64],
+    mask_lut: CH4Lut,
+    source_rc: tuple[int, int] | None,
+    wind: WindSample,
+) -> tuple[ShapeEvidence | None, bool]:
+    """The plume-shape test at a given source, and whether the ground there is blind."""
+    mask_ends = (float(mask_lut.delta_omega[0]), float(mask_lut.delta_omega[-1]))
+    passes = (target.mask_d_omega, reference.mask_d_omega)
+    blind = blind_fraction(*passes, mask_ends, source_rc) > BLIND_FRACTION_MAX
+    if source_rc is None:
+        return None, blind
+    # Blind ground is exactly 0. Left in, it would pass for very quiet scene: noise
+    # next to it would look like a plume, and the visible rate would be too low.
+    judged = np.where(blind_pixels(*passes, mask_ends), np.nan, mask_delta_omega)
+    shape = shape_evidence(judged, source_rc, wind.u_ms, wind.v_ms)
+    if shape is not None and blind:
+        # A plume at the source is partly hidden, so no rate can be promised.
+        shape = replace(shape, q50_t_h=None, q90_t_h=None)
+    return shape, blind
+
+
+def _plume_flags(
+    plume: PlumeMask,
+    delta_omega: NDArray[np.float64],
+    delta_r_target: NDArray[np.float64],
+    target: RetrievalChip,
+    ground_change: float | None,
+) -> list[str]:
+    """False-positive evidence on a mask that is not empty (Phase 9; flag-only)."""
+    flags: list[str] = []
+    if plume.source_hit is False:
+        flags.append("source_not_in_mask")
+    if plume.source_linked:
+        flags.append("source_linked_mask")
+    if bool(np.isnan(delta_omega[plume.mask]).any()):
+        flags.append("nan_in_mask")
+    # Ehret dimming sign: a real plume absorbs in B12, so the in-mask mean target-pass
+    # ΔR is < 0.
+    if not b12_dimming_ok(delta_r_target, plume.mask):
+        flags.append("not_b12_dimming")
+    # S2 methane plumes are RGB-invisible; a mask correlated with B4/B3/B2 is
+    # tracking a visible surface feature, not gas.
+    methane_blind = {b: target.bands[b] for b in ("B4", "B3", "B2")}
+    if surface_correlation(plume.mask, methane_blind) > SURFACE_CORRELATION_CUT:
+        flags.append("surface_correlated")
+    if ground_change is not None and ground_change > SURFACE_CHANGE_CUT:
+        flags.append("surface_change")
+    return flags
+
+
+def _clip_fractions(
+    plume: PlumeMask, target: _Pass, reference: _Pass | None, lut: CH4Lut
+) -> dict[str, float]:
+    """Share of masked pixels on each reporting-LUT grid end, per pass (fix 3)."""
+    lo, hi = float(lut.delta_omega[0]), float(lut.delta_omega[-1])
+    t_lo, t_hi = edge_fractions(target.d_omega, plume.mask, lo, hi)
+    r_lo, r_hi = (
+        edge_fractions(reference.d_omega, plume.mask, lo, hi)
+        if reference is not None
+        else (0.0, 0.0)
+    )
+    return {"target_lo": t_lo, "target_hi": t_hi, "ref_lo": r_lo, "ref_hi": r_hi}
+
+
+def _mask_unstable(plume: PlumeMask, emission: EmissionEstimate) -> bool:
+    """Mask-stability diagnostic (fix 4c).
+
+    The MC already labeled the mask at every k in its grid: an order-of-magnitude
+    swing, or a k that empties the mask, is unstable.
+    """
+    npx = list(emission.mask_npx_by_k.values())
+    if plume.n_pixels == 0 or not npx:
+        return False
+    lo_n, hi_n = min(npx), max(npx)
+    return lo_n == 0 or hi_n / lo_n >= _MASK_STABILITY_RATIO_MAX
+
+
+# ── The run ──
+
+
 def analyze(
     bbox: BBox,
     target_scene_id: str,
@@ -310,216 +618,75 @@ def analyze(
     if method not in ("mbmp", "mbsp"):
         raise ValueError(f"Unknown method {method!r}; expected 'mbmp' or 'mbsp'.")
 
-    def progress(step: int, label: str) -> None:
-        if on_progress is not None:
-            on_progress(step, _TOTAL_STEPS, label)
-
-    def check_cancel() -> None:
-        if cancel is not None and cancel.is_set():
-            raise JobError("cancelled")
-
+    steps = _Steps(on_progress, cancel)
     flags: list[str] = []
     lut = load_lut(get_settings().lut_path)
     # Frozen inversion for masking only — keeps the footprint invariant to reporting-LUT
     # recalibrations (Stage 2); the reported columns/IME use `lut`.
     mask_lut = load_mask_lut()
 
-    # ── Step 1: list scenes / resolve target + reference ──
-    check_cancel()
-    progress(1, "Listing scenes")
-    target_day = _scene_date(target_scene_id)
-    start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
-    end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
-    # No cloud limit: the figure is for the whole tile, and a target the user picked can be
-    # clear here under 95 %. The automatic reference choice keeps its own limits.
-    scenes = list_scenes(bbox, start, end, max_cloud=100.0)
-    reference_pool = [s for s in scenes if s.cloud_pct <= _REFERENCE_POOL_MAX_CLOUD]
-    by_id = {s.scene_id: s for s in scenes}
-    target = by_id.get(target_scene_id)
-    if target is None:
-        raise RetrievalError(
-            f"Target scene {target_scene_id!r} not found over this ROI, "
-            "or its metadata is incomplete."
-        )
+    steps.start(1, "Listing scenes")
+    target, by_id = _find_scenes(bbox, target_scene_id)
 
-    # ── Step 2: fetch target chip ──
-    check_cancel()
-    progress(2, "Fetching target chip")
+    steps.start(2, "Fetching target chip")
     target_chip = fetch_chip(target, bbox)
     grid = target_chip.grid
     source_rc = _resolve_source_rc(source_lonlat, grid)
-    rgb = np.stack(
-        [target_chip.bands["B4"], target_chip.bands["B3"], target_chip.bands["B2"]], axis=-1
-    ).astype(np.float32)
     # Chip-validity diagnostics (Phase 9; flag-only, nothing is gated on them).
     flags.extend(chip_flags(target_chip.bands))
 
-    # ── Step 3: choose + fetch reference chip(s) (skipped for MBSP) ──
-    check_cancel()
-    reference: S2Scene | None = None
-    ref_chip: RetrievalChip | None = None
-    # Reference-pass AMF: the member median for a composite (declared
-    # approximation — solar zenith drifts over the member span), else the single
-    # reference's own AMF. None when there is no reference pass.
-    ref_amf: float | None = None
-    quality: ReferenceQuality | None = None
-    skipped_references: list[SkippedReference] = []
-    # Empty ⇒ single-reference mode.
-    reference_members: list[ReferenceMember] = []
-    composite_amf_spread = 0.0
+    reference: _Reference | None = None
     if method == "mbsp":
-        progress(3, "skipped")
+        steps.start(3, "skipped")
     elif reference_scene_id is not None:
         # An explicit scene is single mode by construction (composite ignored).
-        progress(3, "Fetching reference chip")
-        reference = by_id.get(reference_scene_id)
-        if reference is None:
-            raise RetrievalError(
-                f"Reference scene {reference_scene_id!r} not found, or its metadata is incomplete."
-            )
-        ref_chip = fetch_chip(reference, bbox)
-        quality = reference_quality(target_chip.bands, ref_chip.bands, source_rc)
+        steps.start(3, "Fetching reference chip")
+        reference = _given_reference(
+            target_chip, by_id.get(reference_scene_id), reference_scene_id, bbox, source_rc
+        )
     else:
-        if reference_mode == "composite":
-            candidates = pick_reference_set(target, reference_pool, COMPOSITE_SIZE)
-            if len(candidates) < COMPOSITE_MIN:
-                flags.append("composite_reference_unavailable")  # graceful single fallback
-            else:
-                progress(3, f"Fetching {len(candidates)} reference chips")
-                # Serial fetches — each rides the shared ee_call semaphore; never a new
-                # parallel EE path (k = COMPOSITE_SIZE round-trips per analyze).
-                ref_chip = _median_composite_chip([fetch_chip(m, bbox) for m in candidates])
-                reference = candidates[0]  # nearest member = the display anchor
-                quality = reference_quality(target_chip.bands, ref_chip.bands, source_rc)
-                member_amfs = [m.amf for m in candidates]
-                ref_amf = float(np.median(member_amfs))
-                composite_amf_spread = float(max(member_amfs) - min(member_amfs))
-                if composite_amf_spread > AMF_SPREAD_MAX:
-                    flags.append("composite_amf_spread")
-                reference_members = [
-                    ReferenceMember(
-                        scene_id=m.scene_id,
-                        days_from_target=(m.time - target.time).total_seconds() / 86400.0,
-                        amf=m.amf,
-                    )
-                    for m in candidates
-                ]
-        if ref_chip is None:
-            progress(3, "Choosing a reference")
-            ranked = rank_references(target, reference_pool)
-            if ranked:
-                ref_chip, quality, skipped_references = choose_reference(
-                    target_chip, ranked, bbox, source_rc, check_cancel
-                )
-                reference = ref_chip.scene
-            else:
-                # Nothing qualified (every candidate > 30 % cloud, or none within
-                # 1–120 d): the retrieval below is target-only ΔΩ — numerically MBSP.
-                # Record the method that actually ran, not the one requested, so the
-                # row never claims a reference-differenced result it does not have.
-                flags.append("no_reference_mbsp_fallback")
-                method = "mbsp"
+        reference, choice_flags = _automatic_reference(
+            target_chip,
+            [s for s in by_id.values() if s.cloud_pct <= _REFERENCE_POOL_MAX_CLOUD],
+            bbox,
+            source_rc,
+            composite=reference_mode == "composite",
+            steps=steps,
+        )
+        flags.extend(choice_flags)
+        if reference is None:
+            # Nothing qualified (every candidate > 30 % cloud, or none within
+            # 1–120 d): the retrieval below is target-only ΔΩ — numerically MBSP.
+            # Record the method that actually ran, not the one requested, so the
+            # row never claims a reference-differenced result it does not have.
+            flags.append("no_reference_mbsp_fallback")
+            method = "mbsp"
     if reference is not None:
-        if ref_amf is None:
-            ref_amf = reference.amf
-        if reference.relative_orbit != target.relative_orbit:
-            flags.append("different_orbit_reference")
-        t_tile, r_tile = _mgrs_tile(target.scene_id), _mgrs_tile(reference.scene_id)
-        if t_tile and r_tile and t_tile != r_tile:
-            flags.append("cross_tile_reference")
-    if quality is not None:
-        if not quality.complete:
-            flags.append("incomplete_reference")
-        if not quality.matches:
-            flags.append("reference_mismatch")
+        flags.extend(_reference_flags(target, reference))
 
-    # ── Step 4: sample wind (×3) ──
-    check_cancel()
-    progress(4, "Sampling wind")
+    steps.start(4, "Sampling wind")
     wind, sigma_u10, fallback_used = _overpass_wind(bbox, target.time)
     if fallback_used:
         flags.append("wind_fallback_used")
 
-    # ── Step 5: retrieve + invert (per-pass AMF/spacecraft) ──
-    check_cancel()
-    progress(5, "Retrieving + inverting")
-    lo, hi = float(lut.delta_omega[0]), float(lut.delta_omega[-1])
-
-    # NHI flare-hot exclusion (Phase 9): a lit gas flare's SWIR thermal signal
-    # corrupts the B11/B12 retrieval, and a lit→unlit transition between target and
-    # reference can mimic a plume at the stack. Drop the hot pixels (dilated) from
-    # the calibration (exclude + robust_cut) and NaN them in ΔR before inversion, so
-    # a hotspot neither biases c nor invents a plume. Post-floor count → flare_lit_*.
-    t_hot = nhi_hot_mask(target_chip.bands, target.spacecraft)
-    n_hot_target = int(nhi_hot_mask(target_chip.bands, target.spacecraft, dilate=False).sum())
-    if n_hot_target > 0:
+    steps.start(5, "Retrieving + inverting")
+    t_pass = _retrieve_pass(target_chip, target.amf, lut, mask_lut)
+    r_pass: _Pass | None = None
+    delta_r, delta_omega, mask_delta_omega = t_pass.delta_r, t_pass.d_omega, t_pass.mask_d_omega
+    if t_pass.n_hot > 0:
         flags.append("flare_lit_target")
-    t_result = mbsp(
-        target_chip.bands["B11"].astype(np.float64),
-        target_chip.bands["B12"].astype(np.float64),
-        robust_cut=True,
-        exclude=t_hot,
-    )
-    delta_r_t = t_result.delta_r.copy()
-    delta_r_t[t_hot] = np.nan
-    d_omega_t = invert_fractional_signal(delta_r_t, lut, target.spacecraft, target.amf)
-    mask_d_omega_t = invert_fractional_signal(delta_r_t, mask_lut, target.spacecraft, target.amf)
-
-    calibration = {
-        "c_target": t_result.c,
-        "c_ref": float("nan"),
-        "n_excluded_target": float(t_result.n_excluded),
-        "n_excluded_ref": 0.0,
-    }
-
-    # Per-pass reporting-LUT ΔΩ, kept in scope for the in-mask clip diagnostics
-    # (fix 3) and the reference-contamination check (fix 2-flag) below.
-    d_omega_r: NDArray[np.float64] | None = None
-    mask_d_omega_r: NDArray[np.float64] | None = None
-    n_hot_reference = 0
-    if method == "mbmp" and reference is not None and ref_chip is not None:
-        assert ref_amf is not None  # set alongside ref_chip (single or composite)
-        r_hot = nhi_hot_mask(ref_chip.bands, reference.spacecraft)
-        n_hot_reference = int(
-            nhi_hot_mask(ref_chip.bands, reference.spacecraft, dilate=False).sum()
-        )
-        if n_hot_reference > 0:
-            flags.append("flare_lit_reference")
-        r_result = mbsp(
-            ref_chip.bands["B11"].astype(np.float64),
-            ref_chip.bands["B12"].astype(np.float64),
-            robust_cut=True,
-            exclude=r_hot,
-        )
-        delta_r_r = r_result.delta_r.copy()
-        delta_r_r[r_hot] = np.nan
+    if reference is not None:
         # Composite members are same-spacecraft (hard constraint), so the anchor's
         # spacecraft is the whole set's; the AMF is the member median.
-        d_omega_r = invert_fractional_signal(delta_r_r, lut, reference.spacecraft, ref_amf)
-        mask_d_omega_r = invert_fractional_signal(
-            delta_r_r, mask_lut, reference.spacecraft, ref_amf
-        )
-        delta_omega = d_omega_t - d_omega_r
-        mask_delta_omega = mask_d_omega_t - mask_d_omega_r
-        delta_r = delta_r_t - delta_r_r
-        calibration["c_ref"] = r_result.c
-        calibration["n_excluded_ref"] = float(r_result.n_excluded)
-    else:
-        delta_omega = d_omega_t
-        mask_delta_omega = mask_d_omega_t
-        delta_r = delta_r_t
+        r_pass = _retrieve_pass(reference.chip, reference.amf, lut, mask_lut)
+        delta_r = delta_r - r_pass.delta_r
+        delta_omega = delta_omega - r_pass.d_omega
+        mask_delta_omega = mask_delta_omega - r_pass.mask_d_omega
+        if r_pass.n_hot > 0:
+            flags.append("flare_lit_reference")
 
-    delta_omega = np.asarray(delta_omega, dtype=np.float64)
-    mask_delta_omega = np.asarray(mask_delta_omega, dtype=np.float64)
-    xch4_ppb = np.asarray(delta_omega_to_xch4_ppb(delta_omega), dtype=np.float64)
-
-    # ── Step 6: mask ──
-    check_cancel()
-    progress(6, "Detecting plume")
-
-    # ── Step 7: Monte-Carlo quantification ──
-    check_cancel()
-    progress(7, "Quantifying (Monte Carlo)")
+    steps.start(6, "Detecting plume")
+    steps.start(7, "Quantifying (Monte Carlo)")
     # Threshold the plume footprint on the ΔΩ field from the FROZEN mask LUT, so the mask is
     # invariant to reporting-LUT recalibrations while still using the per-pass inversion that
     # actually localises the plume (raw −ΔR masking displaces the mask off-source for MBMP —
@@ -535,131 +702,74 @@ def analyze(
         source_rc=source_rc,
         mc=mc,
     )
+
     # A given source location must never be silently dropped: outside the chip it
     # was ignored, and with nothing at the source the mask fell back to the chip's
     # peak blob — e.g. a surface residual 1.4 km away reported as "the" plume.
     if source_lonlat is not None and source_rc is None:
         flags.append("source_outside_chip")
+    shape: ShapeEvidence | None = None
     ground_change: float | None = None
-
-    # Reference-contamination diagnostic (fix 2-flag / Tier 1 F4): a recurrent emitter
-    # may have no plume-free reference. Run the same detector on the reference's OWN
-    # mask-LUT ΔΩ — an enhancement at the source (without one: at the reported plume's
-    # peak) means the reference itself over-subtracts there. Blobs elsewhere do not count:
-    # nearly every real chip has one, so counting them flagged practically every MBMP run.
-    # With neither a source nor a plume (it may have been subtracted away entirely) there
-    # is no location to test, so any enhancement counts. Zero extra EE round-trips.
-    if mask_d_omega_r is not None:
-        anchor_rc = source_rc
-        if anchor_rc is None and plume.n_pixels > 0:
-            in_plume = np.where(
-                plume.mask & np.isfinite(mask_delta_omega), mask_delta_omega, -np.inf
-            )
-            row, col = np.unravel_index(int(np.argmax(in_plume)), in_plume.shape)
-            anchor_rc = (int(row), int(col))
-        ref_self = detect_plume(
-            mask_d_omega_r, grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=anchor_rc
-        )
-        # Direct hits only: a linked one is right about half the time (methods §3), and
-        # the firing rates documented for this flag were measured without it.
-        if (
-            ref_self.n_pixels > 0
-            and ref_self.source_hit is not False
-            and not ref_self.source_linked
+    if reference is not None and r_pass is not None:
+        if _reference_contaminated(
+            r_pass, mask_delta_omega, plume, grid, source_rc, k_sigma, min_area_px
         ):
             flags.append("possible_reference_contamination")
-
-    shape: ShapeEvidence | None = None
-    if mask_d_omega_r is not None:
-        mask_ends = (float(mask_lut.delta_omega[0]), float(mask_lut.delta_omega[-1]))
-        blind_share = blind_fraction(mask_d_omega_t, mask_d_omega_r, mask_ends, source_rc)
-        if blind_share > BLIND_FRACTION_MAX:
+        shape, blind = _shape_at_source(t_pass, r_pass, mask_delta_omega, mask_lut, source_rc, wind)
+        if blind:
             flags.append("blind_ground")
-        if source_rc is not None:
-            # Blind ground is exactly 0. Left in, it would pass for very quiet scene: noise
-            # next to it would look like a plume, and the visible rate would be too low.
-            clipped = blind_pixels(mask_d_omega_t, mask_d_omega_r, mask_ends)
-            judged = np.where(clipped, np.nan, mask_delta_omega)
-            shape = shape_evidence(judged, source_rc, wind.u_ms, wind.v_ms)
-            if shape is not None and blind_share > BLIND_FRACTION_MAX:
-                # A plume at the source is partly hidden, so no rate can be promised.
-                shape = replace(shape, q50_t_h=None, q90_t_h=None)
-            # Worth a second look only where the mask rule has nothing at the source.
-            if shape is not None and shape.plume_like and not plume.source_hit:
-                flags.append("possible_plume")
-
+        # Worth a second look only where the mask rule has nothing at the source.
+        if shape is not None and shape.plume_like and not plume.source_hit:
+            flags.append("possible_plume")
+        if plume.n_pixels > 0:
+            # Changed ground (soot, burn scar) under the mask: MBMP assumes the reference
+            # shows the same surface, and reads the difference as methane.
+            ground_change = surface_change(plume.mask, target_chip.bands, reference.chip.bands)
     if plume.n_pixels == 0:
         flags.append("no_plume")
     else:
-        if plume.source_hit is False:
-            flags.append("source_not_in_mask")
-        if plume.source_linked:
-            flags.append("source_linked_mask")
-        if bool(np.isnan(delta_omega[plume.mask]).any()):
-            flags.append("nan_in_mask")
-        # False-positive evidence checks (Phase 9; flag-only). Ehret dimming sign:
-        # a real plume absorbs in B12, so the in-mask mean target-pass ΔR is < 0.
-        if not b12_dimming_ok(delta_r_t, plume.mask):
-            flags.append("not_b12_dimming")
-        # S2 methane plumes are RGB-invisible; a mask correlated with B4/B3/B2 is
-        # tracking a visible surface feature, not gas.
-        blind = {b: target_chip.bands[b] for b in ("B4", "B3", "B2")}
-        if surface_correlation(plume.mask, blind) > SURFACE_CORRELATION_CUT:
-            flags.append("surface_correlated")
-        # Changed ground (soot, burn scar) under the mask: MBMP assumes the reference
-        # shows the same surface, and reads the difference as methane.
-        if ref_chip is not None:
-            ground_change = surface_change(plume.mask, target_chip.bands, ref_chip.bands)
-            if ground_change > SURFACE_CHANGE_CUT:
-                flags.append("surface_change")
-
-    # In-mask inversion-range diagnostics (fix 3): fraction of masked pixels on each
-    # reporting-LUT grid end, per pass. Replaces the whole-chip clipped_inversion flag;
-    # a strong high-clip biases the reported column low → lut_hi_clipped_mask.
-    t_lo, t_hi = edge_fractions(d_omega_t, plume.mask, lo, hi)
-    if d_omega_r is not None:
-        r_lo, r_hi = edge_fractions(d_omega_r, plume.mask, lo, hi)
-    else:
-        r_lo, r_hi = 0.0, 0.0
-    clip_fractions = {"target_lo": t_lo, "target_hi": t_hi, "ref_lo": r_lo, "ref_hi": r_hi}
-    if t_hi > _LUT_HI_CLIP_FLAG_FRACTION:
+        flags.extend(_plume_flags(plume, delta_omega, t_pass.delta_r, target_chip, ground_change))
+    clip_fractions = _clip_fractions(plume, t_pass, r_pass, lut)
+    # A strong high-clip biases the reported column low.
+    if clip_fractions["target_hi"] > _LUT_HI_CLIP_FLAG_FRACTION:
         flags.append("lut_hi_clipped_mask")
-
-    # Mask-stability diagnostic (fix 4c): the MC already labeled the mask at every k
-    # in its grid — flag an order-of-magnitude swing or a k that empties the mask.
-    npx = list(emission.mask_npx_by_k.values())
-    if plume.n_pixels > 0 and npx:
-        lo_n, hi_n = min(npx), max(npx)
-        if lo_n == 0 or hi_n / lo_n >= _MASK_STABILITY_RATIO_MAX:
-            flags.append("unstable_mask")
+    if _mask_unstable(plume, emission):
+        flags.append("unstable_mask")
 
     return DetectionResult(
         target=target,
-        reference=reference if method == "mbmp" else None,
+        reference=reference.scene if reference is not None else None,
         method=method,
         grid=grid,
         delta_r=np.asarray(delta_r, dtype=np.float64),
-        delta_omega=delta_omega,
-        xch4_ppb=xch4_ppb,
-        rgb=rgb,
+        delta_omega=np.asarray(delta_omega, dtype=np.float64),
+        xch4_ppb=np.asarray(delta_omega_to_xch4_ppb(delta_omega), dtype=np.float64),
+        rgb=np.stack([target_chip.bands[b] for b in ("B4", "B3", "B2")], axis=-1).astype(
+            np.float32
+        ),
         plume=plume,
         emission=emission,
         wind=wind,
-        calibration=calibration,
+        calibration={
+            "c_target": t_pass.c,
+            "c_ref": r_pass.c if r_pass is not None else float("nan"),
+            "n_excluded_target": float(t_pass.n_excluded),
+            "n_excluded_ref": float(r_pass.n_excluded) if r_pass is not None else 0.0,
+        },
         flags=flags,
         clip_fractions=clip_fractions,
-        reference_mode="composite" if reference_members else "single",
-        reference_members=reference_members,
-        composite_amf_spread=composite_amf_spread,
-        n_hot_target=n_hot_target,
-        n_hot_reference=n_hot_reference,
+        reference_mode="composite" if reference is not None and reference.members else "single",
+        reference_members=reference.members if reference is not None else [],
+        composite_amf_spread=reference.amf_spread if reference is not None else 0.0,
+        n_hot_target=t_pass.n_hot,
+        n_hot_reference=r_pass.n_hot if r_pass is not None else 0,
         source_distance_m=(
             distance_to_mask_m(plume.mask, grid, *source_lonlat)
             if source_lonlat is not None
             else None
         ),
         surface_change=ground_change,
-        reference_quality=quality,
-        skipped_references=skipped_references,
+        reference_quality=reference.quality if reference is not None else None,
+        skipped_references=reference.skipped if reference is not None else [],
         shape=shape,
     )
