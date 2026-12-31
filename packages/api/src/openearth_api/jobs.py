@@ -42,7 +42,7 @@ import ee
 from sqlmodel import Session, select
 
 from openearth.errors import JobError, classify_ee_error
-from openearth_api.models import TERMINAL_STATUSES, Job, utcnow_iso
+from openearth_api.models import Job, utcnow_iso
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -102,7 +102,6 @@ class _Job:
         default_factory=lambda: {"done": 0, "total": 0, "message": None}
     )
     terminal_event: asyncio.Event = field(default_factory=asyncio.Event)
-    terminal_payload: dict[str, Any] | None = None
     task: asyncio.Task[None] | None = None
     last_persist: float = 0.0
 
@@ -284,7 +283,6 @@ class JobManager:
             event, data = await job.queue.get()
             if event == _TERMINAL:
                 self._persist_terminal(job, data)
-                job.terminal_payload = data
                 job.terminal_event.set()
                 wire = _terminal_wire(
                     data["status"], data.get("result", {}), data.get("detail", "")
@@ -351,4 +349,4 @@ def _terminal_wire(status: str, result: dict[str, Any], detail: str) -> tuple[st
     return ("error", {"status": status, "detail": detail})
 
 
-__all__ = ["TERMINAL_STATUSES", "JobContext", "JobManager", "Runner"]
+__all__ = ["JobContext", "JobManager", "Runner"]

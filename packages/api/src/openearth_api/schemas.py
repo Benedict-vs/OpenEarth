@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 from openearth.geometry import BBox, PolygonROI
+from openearth_api.models import DetectionStatus, JobStatus, RenderStatus
 
 # ── ROI / dates ──────────────────────────────────────────────
 
@@ -294,8 +295,6 @@ class RoiPresetOut(BaseModel):
 
 # ── Jobs ─────────────────────────────────────────────────────
 
-JobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]
-
 
 class JobCreated(BaseModel):
     job_id: str
@@ -515,7 +514,7 @@ class DetectionOut(BaseModel):
     id: str
     site_id: int | None
     source: str
-    status: Literal["candidate", "accepted", "rejected"]
+    status: DetectionStatus
     method: str
     scene_id: str
     scene_time_utc: str
@@ -559,15 +558,11 @@ class DetectionDetailOut(DetectionOut):
 
 
 class DetectionPatch(BaseModel):
-    status: Literal["candidate", "accepted", "rejected"] | None = None
+    status: DetectionStatus | None = None
     notes: str | None = None
     # Human verdict: "contradicted" is never assigned automatically (core
     # validation); an explicit null clears it. Re-running /validate keeps it.
     verdict: Literal["contradicted"] | None = None
-
-
-class DetectionCreated(BaseModel):
-    detection_id: str
 
 
 SCREENING_MAX_DAYS = 731  # two years of weekly reductions
@@ -592,16 +587,6 @@ class ScreeningRequest(BaseModel):
         if (self.end - self.start).days > SCREENING_MAX_DAYS:
             raise ValueError(f"Screening spans at most {SCREENING_MAX_DAYS} days per request.")
         return self
-
-
-class HotspotOut(BaseModel):
-    lat: float
-    lon: float
-    mean_enh_ppb: float
-    max_enh_ppb: float
-    score: float
-    weeks_flagged: int
-    weeks_observed: int
 
 
 class MlScanRequest(BaseModel):
@@ -942,7 +927,7 @@ class RenderOut(BaseModel):
     title: str
     dataset: str
     product: str
-    status: Literal["running", "succeeded", "failed", "cancelled"]
+    status: RenderStatus
     frame_count: int | None
     fps: int
     format: Literal["mp4", "gif", "webm"]
