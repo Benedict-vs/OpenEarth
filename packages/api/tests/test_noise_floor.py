@@ -84,7 +84,7 @@ def test_packaged_floor_schema_when_present() -> None:
 
 
 def test_site_noise_floor_route(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    from openearth_api.services import methane as svc
+    from openearth_api.services import methane_sites as svc
 
     sites = client.get("/api/methane/sites").json()
     name, sid = sites[0]["name"], sites[0]["id"]
@@ -106,7 +106,7 @@ def test_site_noise_floor_route(client: TestClient, monkeypatch: pytest.MonkeyPa
 def test_site_noise_floor_route_global_fallback(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from openearth_api.services import methane as svc
+    from openearth_api.services import methane_sites as svc
 
     sid = client.get("/api/methane/sites").json()[0]["id"]
     monkeypatch.setattr(svc, "load_floor", lambda: {"sites": {}, "global": {"floor_kg_h": 5000.0}})

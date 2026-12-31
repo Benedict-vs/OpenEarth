@@ -44,13 +44,13 @@ from openearth.methane.wind import GLOBAL_ERA5_HOURLY_ID, sample_wind_at
 from openearth.settings import Settings
 from openearth_api.models import Detection, utcnow_iso
 from openearth_api.schemas import JobCreated, MlScanRequest, MlStatusOut
-from openearth_api.services.methane import (
-    _detections_dir,
-    _overlay_bounds,
-    _resolve_bbox,
+from openearth_api.services.methane_detections import (
     derive_physics_agreement,
+    detections_dir,
     insert_detection,
+    overlay_bounds,
 )
+from openearth_api.services.methane_sites import resolve_bbox
 
 # Nominal 10 m wind σ (m/s): recorded on the row but unused by the single-pass
 # point estimate (only the MC budget, a physics-tier feature, consumes it).
@@ -144,8 +144,8 @@ def _persist_ml_detection(
     flags: list[str],
 ) -> str:
     det_id = uuid4().hex
-    _detections_dir(settings).mkdir(parents=True, exist_ok=True)
-    array_path = _detections_dir(settings) / f"{det_id}.npz"
+    detections_dir(settings).mkdir(parents=True, exist_ok=True)
+    array_path = detections_dir(settings) / f"{det_id}.npz"
     rgb = np.stack([target.bands["B4"], target.bands["B3"], target.bands["B2"]], axis=-1).astype(
         np.float32
     )
@@ -174,7 +174,7 @@ def _persist_ml_detection(
         "review": "ML candidate — requires review; not an autonomous detection.",
         # Grid corners so the detail's overlay places on the map and the
         # validation cross-match can locate the candidate (same key physics writes).
-        "overlay_bounds": _overlay_bounds(target.grid),
+        "overlay_bounds": overlay_bounds(target.grid),
     }
     now = utcnow_iso()
     row = Detection(
@@ -271,7 +271,7 @@ async def submit_ml_scan(
 ) -> JobCreated:
     """Validate the site + model, then submit the ``methane_ml_scan`` job."""
     with Session(engine) as session:
-        bbox = _resolve_bbox(session, req.site_id, req.roi)  # 404 if the site is unknown
+        bbox = resolve_bbox(session, req.site_id, req.roi)  # 404 if the site is unknown
     try:
         check_chip_bbox(bbox)  # fail at submit, not partway through the scan
     except ValueError as exc:

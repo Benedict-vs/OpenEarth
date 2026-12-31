@@ -36,7 +36,7 @@ from openearth_api.schemas import (
     UnepSourceOut,
     UnepSourcesOut,
 )
-from openearth_api.services.methane import _require_detection
+from openearth_api.services.methane_detections import require_detection
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
@@ -108,7 +108,7 @@ def sources_out(settings: Settings) -> UnepSourcesOut:
 def compare_detection(engine: Engine, settings: Settings, det_id: str) -> UnepComparisonOut:
     """What UNEP published for the image of this detection, computed on every read."""
     with Session(engine) as session:
-        row = _require_detection(session, det_id)
+        row = require_detection(session, det_id)
         scene_id, array_path = row.scene_id, row.array_path
     path = settings.data_dir / array_path
     if not path.exists():

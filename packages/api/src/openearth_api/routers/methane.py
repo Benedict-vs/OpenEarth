@@ -53,7 +53,11 @@ from openearth_api.schemas import (
     ValidationOut,
 )
 from openearth_api.services import emit as svc_emit
-from openearth_api.services import methane as svc
+from openearth_api.services import methane_analyze as svc_analyze
+from openearth_api.services import methane_detections as svc_detections
+from openearth_api.services import methane_screening as svc_screening
+from openearth_api.services import methane_sites as svc_sites
+from openearth_api.services import methane_validation as svc_validation
 from openearth_api.services import ml as svc_ml
 from openearth_api.services import unep as svc_unep
 
@@ -73,28 +77,28 @@ JobsDep = Annotated[JobManager, Depends(get_jobs)]
 
 @router.get("/methane/sites")
 def list_sites(engine: EngineDep) -> list[SiteOut]:
-    return svc.list_sites(engine)
+    return svc_sites.list_sites(engine)
 
 
 @router.post("/methane/sites", status_code=status.HTTP_201_CREATED)
 def create_site(body: SiteIn, engine: EngineDep) -> SiteOut:
-    return svc.create_site(body, engine)
+    return svc_sites.create_site(body, engine)
 
 
 @router.patch("/methane/sites/{site_id}")
 def patch_site(site_id: int, body: SitePatch, engine: EngineDep) -> SiteOut:
-    return svc.patch_site(site_id, body, engine)
+    return svc_sites.patch_site(site_id, body, engine)
 
 
 @router.delete("/methane/sites/{site_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_site(site_id: int, engine: EngineDep) -> Response:
-    svc.delete_site(site_id, engine)
+    svc_sites.delete_site(site_id, engine)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/methane/sites/{site_id}/noise-floor")
 def get_site_noise_floor(site_id: int, engine: EngineDep) -> NoiseFloorOut:
-    return svc.get_site_floor(engine, site_id)
+    return svc_sites.get_site_floor(engine, site_id)
 
 
 @router.get("/methane/sites/{site_id}/scenes", dependencies=[Depends(ensure_ee)])
@@ -118,7 +122,7 @@ def list_site_scenes(
     elif any(c is not None for c in (west, south, east, north)):
         raise HTTPException(422, "Provide all of west/south/east/north or none.")
     validate_date_range(start, end)  # [start, end) — reversed/empty → 422, not an EE 502
-    return svc.list_scenes_for(engine, site_id, roi, start, end, max_cloud)
+    return svc_sites.list_scenes_for(engine, site_id, roi, start, end, max_cloud)
 
 
 # ── Analyze ──
@@ -128,7 +132,7 @@ def list_site_scenes(
 async def submit_analyze(
     body: AnalyzeRequest, jobs: JobsDep, engine: EngineDep, settings: SettingsDep
 ) -> JobCreated:
-    return await svc.submit_analyze(body, jobs, engine, settings)
+    return await svc_analyze.submit_analyze(body, jobs, engine, settings)
 
 
 # ── Detection feed + detail ──
@@ -143,22 +147,22 @@ def list_detections(
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[DetectionOut]:
-    return svc.list_detections(engine, site_id, status, source, limit, offset)
+    return svc_detections.list_detections(engine, site_id, status, source, limit, offset)
 
 
 @router.get("/methane/detections/{det_id}")
 def get_detection(det_id: str, engine: EngineDep) -> DetectionDetailOut:
-    return svc.get_detection_detail(engine, det_id)
+    return svc_detections.get_detection_detail(engine, det_id)
 
 
 @router.patch("/methane/detections/{det_id}")
 def patch_detection(det_id: str, body: DetectionPatch, engine: EngineDep) -> DetectionDetailOut:
-    return svc.patch_detection(engine, det_id, body)
+    return svc_detections.patch_detection(engine, det_id, body)
 
 
 @router.delete("/methane/detections/{det_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_detection(det_id: str, engine: EngineDep, settings: SettingsDep) -> Response:
-    svc.delete_detection(engine, settings, det_id)
+    svc_detections.delete_detection(engine, settings, det_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -180,7 +184,7 @@ def detection_overlay(
         raise HTTPException(422, "vmin/vmax must be finite numbers.")
     if vmin is not None and vmax is not None and vmin >= vmax:
         raise HTTPException(422, f"vmin must be < vmax; got vmin={vmin}, vmax={vmax}.")
-    png = svc.overlay_png(engine, settings, cache, det_id, vmin, vmax)
+    png = svc_detections.overlay_png(engine, settings, cache, det_id, vmin, vmax)
     return Response(content=png, media_type="image/png")
 
 
@@ -190,7 +194,7 @@ def detection_overlay(
     responses={200: {"content": {"application/octet-stream": {}}}},
 )
 def detection_array(det_id: str, engine: EngineDep, settings: SettingsDep) -> FileResponse:
-    path = svc.detection_array_path(engine, settings, det_id)
+    path = svc_detections.detection_array_path(engine, settings, det_id)
     return FileResponse(
         path, media_type="application/octet-stream", filename=f"detection_{det_id}.npz"
     )
@@ -239,7 +243,7 @@ def compare_with_unep(det_id: str, engine: EngineDep, settings: SettingsDep) -> 
 
 @router.post("/methane/screening", dependencies=[Depends(ensure_ee)])
 async def submit_screening(body: ScreeningRequest, jobs: JobsDep) -> JobCreated:
-    return await svc.submit_screening(body, jobs)
+    return await svc_screening.submit_screening(body, jobs)
 
 
 # ── ML tier (candidate ranker; never an autonomous detector) ──
@@ -272,14 +276,14 @@ async def import_validation(
     unit: Annotated[Literal["auto", "t_h", "kg_h"], Form()] = "auto",
 ) -> ValidationImportOut:
     data = await file.read()
-    return svc.import_events(engine, data, source, fmt, unit)
+    return svc_validation.import_events(engine, data, source, fmt, unit)
 
 
 @router.get("/methane/validation/events")
 def list_validation_events(engine: EngineDep) -> list[ReferenceEventOut]:
-    return svc.list_events(engine)
+    return svc_validation.list_events(engine)
 
 
 @router.post("/methane/detections/{det_id}/validate")
 def validate_detection(det_id: str, engine: EngineDep) -> ValidationOut:
-    return svc.validate_detection(engine, det_id)
+    return svc_validation.validate_detection(engine, det_id)

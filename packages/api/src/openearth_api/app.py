@@ -41,7 +41,7 @@ from openearth_api.routers import (
     wind,
     workspaces,
 )
-from openearth_api.services.methane import seed_sites
+from openearth_api.services.methane_sites import seed_sites
 from openearth_api.services.timelapse import sweep_orphaned_renders
 
 if TYPE_CHECKING:
