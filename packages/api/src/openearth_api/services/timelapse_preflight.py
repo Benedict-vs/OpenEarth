@@ -1,4 +1,9 @@
-"""Timelapse preflight: how many scenes each frame window would find."""
+"""Timelapse preflight: how many scenes each frame window would find.
+
+Earth Engine is reached through ``providers.get_collection`` and
+``ee.client.ee_call``, imported inside the functions that use them: tests fake
+them on those core modules.
+"""
 
 from __future__ import annotations
 
@@ -10,14 +15,49 @@ from openearth.catalog import get_product
 from openearth.geometry import BBox
 from openearth.timelapse import frame_windows, native_max_dim
 from openearth_api.cache import cache_key, recipe_key_part, roi_key_part
-from openearth_api.schemas import PreflightOut, PreflightRequest, PreflightWindowOut
+from openearth_api.schemas import (
+    PreflightOut,
+    PreflightRequest,
+    PreflightWindowOut,
+    TimelapseRequest,
+)
 from openearth_api.services.tiles import require_single_window, resolve_catalog
 
 if TYPE_CHECKING:
     import diskcache
 
-    from openearth.geometry import PolygonROI
+    from openearth.catalog.models import DatasetSpec, ProductSpec
+    from openearth.geometry import ROI
     from openearth.timelapse import FrameWindow
+
+
+def resolve_windows(
+    req: TimelapseRequest | PreflightRequest,
+) -> tuple[DatasetSpec, ProductSpec, ROI, list[FrameWindow]]:
+    """Validate what a render and its preflight share.
+
+    In this order: catalog (404 unknown / 422 builder or two-window product), ROI
+    geometry (422), frame windows (422 on a bad range or over budget).
+    """
+    dataset, product = resolve_catalog(req.dataset, req.product)
+    require_single_window(product)
+    roi = req.roi.to_domain()
+    try:
+        windows = frame_windows(
+            req.dates.start,
+            req.dates.end,
+            mode=req.step.mode,
+            interval_days=req.step.interval_days,
+            window_days=req.step.window_days,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return dataset, product, roi, windows
+
+
+def native_limit(roi: ROI, dataset: str) -> int:
+    """The longest frame edge the sensor itself resolves over *roi*."""
+    return native_max_dim(roi if isinstance(roi, BBox) else roi.bounds, dataset)
 
 
 def _dataset_has_product(dataset_id: str, key: str) -> bool:
@@ -32,7 +72,7 @@ def _landsat_advisory(
     dataset: str,
     used: str,
     count: int,
-    roi: BBox | PolygonROI,
+    roi: ROI,
     window: FrameWindow,
 ) -> str | None:
     """SLC-off wedge warning for a thin Landsat window (best-effort).
@@ -63,6 +103,26 @@ def _landsat_advisory(
     return advisory_from_metadata(info)
 
 
+def _count_scenes(
+    product: str, roi: ROI, window: FrameWindow, sources: list[str]
+) -> tuple[int, str, bool]:
+    """Scenes in *window* from the first source that has any: (count, source, errored)."""
+    from openearth.ee.client import ee_call
+    from openearth.providers import get_collection
+
+    errored = False
+    for source in sources:
+        try:
+            collection = get_collection(product, roi, window.start, window.end_exclusive, source)
+            count = int(ee_call(collection.size().getInfo) or 0)
+        except Exception:  # a broken window is "no data here", not a 500
+            count = 0
+            errored = True
+        if count > 0:
+            return count, source, errored
+    return 0, sources[0], errored
+
+
 def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
     """Per-window availability strip (decision 11): scene counts + the native limit.
 
@@ -72,24 +132,7 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
     -collection property plumbing); the strip's load-bearing signal is scene
     presence / empty spans, which is fully delivered.
     """
-    from openearth.ee.client import ee_call
-    from openearth.providers import get_collection
-
-    dataset_spec, product_spec = resolve_catalog(req.dataset, req.product)  # 404 / 422 builder
-    require_single_window(product_spec)
-    roi = req.roi.to_domain()
-    bbox = roi if isinstance(roi, BBox) else roi.bounds
-    try:
-        windows = frame_windows(
-            req.dates.start,
-            req.dates.end,
-            mode=req.step.mode,
-            interval_days=req.step.interval_days,
-            window_days=req.step.window_days,
-        )
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-
+    dataset_spec, product_spec, roi, windows = resolve_windows(req)
     key = cache_key(
         "timelapse_preflight_v2",  # v2: counts include each window's last day
         dataset=req.dataset,
@@ -110,28 +153,10 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
         sources.append("hls")
 
     out_windows: list[PreflightWindowOut] = []
-    empty = 0
-    errored = False
+    any_errored = False
     for window in windows:
-        count, used = 0, req.dataset
-        for src in sources:
-            try:
-                n = int(
-                    ee_call(
-                        get_collection(req.product, roi, window.start, window.end_exclusive, src)
-                        .size()
-                        .getInfo
-                    )
-                    or 0
-                )
-            except Exception:  # a broken window is "no data here", not a 500
-                n = 0
-                errored = True
-            if n > 0:
-                count, used = n, src
-                break
-        if count == 0:
-            empty += 1
+        count, used, errored = _count_scenes(req.product, roi, window, sources)
+        any_errored = any_errored or errored
         out_windows.append(
             PreflightWindowOut(
                 start=window.start,
@@ -144,12 +169,13 @@ def preflight(req: PreflightRequest, cache: diskcache.Cache) -> PreflightOut:
             )
         )
 
+    empty = sum(1 for w in out_windows if w.scene_count == 0)
     out = PreflightOut(
         windows=out_windows,
         frame_count=len(windows) - empty,
         empty_count=empty,
-        native_max_dim=native_max_dim(bbox, req.dataset),
+        native_max_dim=native_limit(roi, req.dataset),
     )
-    if not errored:  # an EE hiccup must not read as "no scenes" for six hours
+    if not any_errored:  # an EE hiccup must not read as "no scenes" for six hours
         cache.set(key, out.model_dump(mode="json"), expire=6 * 3600)
     return out

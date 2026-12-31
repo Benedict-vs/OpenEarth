@@ -115,26 +115,29 @@ def get_render_detail(engine: Engine, settings: Settings, render_id: str) -> Ren
         )
 
 
-def frame_response(settings: Settings, render_id: str, index: int) -> FileResponse:
+# Frames are immutable once written — let clients cache them hard.
+_FRAME_HEADERS = {"Cache-Control": "public, max-age=31536000"}
+
+
+def _require_frame(settings: Settings, render_id: str, index: int) -> Path:
     path = render_dir(settings, render_id) / f"frame_{index:04d}.png"
     if not path.exists():
         raise HTTPException(404, f"No frame {index} in render {render_id!r}.")
-    # Frames are immutable once written — let clients cache them hard.
-    return FileResponse(
-        path, media_type="image/png", headers={"Cache-Control": "public, max-age=31536000"}
-    )
+    return path
+
+
+def frame_response(settings: Settings, render_id: str, index: int) -> FileResponse:
+    path = _require_frame(settings, render_id, index)
+    return FileResponse(path, media_type="image/png", headers=_FRAME_HEADERS)
 
 
 def still_response(settings: Settings, render_id: str, index: int) -> FileResponse:
     """Download one frame as a full-resolution still (attachment, not inline)."""
-    path = render_dir(settings, render_id) / f"frame_{index:04d}.png"
-    if not path.exists():
-        raise HTTPException(404, f"No frame {index} in render {render_id!r}.")
     return FileResponse(
-        path,
+        _require_frame(settings, render_id, index),
         media_type="image/png",
         filename=f"{render_id}_still_{index:04d}.png",
-        headers={"Cache-Control": "public, max-age=31536000"},
+        headers=_FRAME_HEADERS,
     )
 
 

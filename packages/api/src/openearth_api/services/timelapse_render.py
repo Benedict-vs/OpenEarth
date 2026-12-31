@@ -19,34 +19,34 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlmodel import Session
 
-from openearth.geometry import BBox
 from openearth.timelapse import (
     DEFAULT_DEFLICKER_STRENGTH,
     DRAFT_MAX_DIM,
     MAX_DIM_4K,
     MAX_DIM_GIF,
     AnnotationOptions,
+    CropRatio,
     MovieFormat,
     PostOptions,
     compose_extra_frames,
     encode_movie,
-    frame_windows,
-    native_max_dim,
     plan_fps,
     render_frames,
 )
 from openearth.timelapse_post import GradeOptions
 from openearth_api.models import Render, utcnow_iso
 from openearth_api.schemas import ExtrasIn, TimelapseCreated, TimelapseRequest
-from openearth_api.services.tiles import require_single_window, resolve_catalog
 from openearth_api.services.timelapse_gallery import render_dir
+from openearth_api.services.timelapse_preflight import native_limit, resolve_windows
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from sqlalchemy import Engine
 
+    from openearth.geometry import ROI
     from openearth.settings import Settings
+    from openearth.timelapse import FrameWindow
     from openearth_api.jobs import JobContext, JobManager
 
 # A GIF holds every frame in RAM at encode time; cap the frame count so a long
@@ -95,18 +95,33 @@ def _build_post_options(req: TimelapseRequest, product_is_rgb: bool) -> PostOpti
 
 @dataclass(frozen=True)
 class _RenderPlan:
-    """The submit-time compiled render settings (draft, native lock, pacing)."""
+    """What a render does, settled at submit (draft, size, pacing, post-processing)."""
 
+    roi: ROI
+    windows: list[FrameWindow]
+    post: PostOptions
     max_dim: int
     fps: int
     fmt: MovieFormat
     tween: int
     extras: ExtrasIn
+    native_max_dim: int
 
 
-def _compile_plan(req: TimelapseRequest, n_windows: int) -> _RenderPlan:
+def _compile_plan(req: TimelapseRequest) -> _RenderPlan:
+    """Validate the request and settle the render, before any Earth Engine work.
+
+    After the shared checks of ``resolve_windows`` (404/422): at least 2 frames,
+    the honesty wall (422 post-processing on non-RGB), and the GIF cap.
+    """
+    _, product, roi, windows = resolve_windows(req)
+    if len(windows) < 2:
+        raise HTTPException(422, "A timelapse needs at least 2 frames; widen the date range.")
+    post = _build_post_options(req, product.is_rgb)
+
     draft = req.draft
     fmt = "mp4" if draft else req.format  # draft is always a quick mp4 (decision 10)
+    tween = 0 if draft else req.tween
     # Decision 9 REVERSED (2026-07-22 acceptance review): the native clamp is gone —
     # EE's getThumbURL upscales the native data smoothly and the larger frame plus a
     # decent encode simply looks better. Honesty moved to the manifest's
@@ -115,191 +130,159 @@ def _compile_plan(req: TimelapseRequest, n_windows: int) -> _RenderPlan:
     max_dim = min(requested_dim, MAX_DIM_4K)
     if fmt == "gif":
         max_dim = min(max_dim, MAX_DIM_GIF)
+        _check_gif_cap(len(windows), tween)
     return _RenderPlan(
+        roi=roi,
+        windows=windows,
+        post=post,
         max_dim=max_dim,
-        fps=plan_fps(n_windows, duration_s=req.duration_s, fps=req.fps),
+        fps=plan_fps(len(windows), duration_s=req.duration_s, fps=req.fps),
         fmt=fmt,
-        tween=0 if draft else req.tween,
+        tween=tween,
         extras=ExtrasIn() if draft else req.extras,
+        native_max_dim=native_limit(roi, req.dataset),
     )
 
 
-def _encode_all(manifest: Any, out_dir: Path, plan: _RenderPlan, extras: ExtrasIn) -> int:
+def _check_gif_cap(n_windows: int, tween: int) -> None:
+    """422 a GIF over the frame cap.
+
+    The cap is on the *post-smoothing* frame count — tween inserts (n-1)*tween
+    cross-fades that all live in RAM at encode time.
+    """
+    expanded = n_windows + (n_windows - 1) * tween
+    if expanded <= _MAX_GIF_FRAMES:
+        return
+    detail = (
+        f"GIF is capped at {_MAX_GIF_FRAMES} frames ({expanded} after "
+        f"{tween}× smoothing); use mp4/webm, a coarser step, or less smoothing."
+        if tween
+        else f"GIF is capped at {_MAX_GIF_FRAMES} frames ({expanded} requested); "
+        "use mp4/webm or a coarser step."
+    )
+    raise HTTPException(422, detail)
+
+
+def _encode_all(frames: list[Path], out_dir: Path, plan: _RenderPlan) -> int:
     """Encode the hero movie (+ cards/watermark) and any crop variants; return hero bytes."""
-    frames = manifest.frame_paths
-    card_hold = max(1, round(plan.fps * 1.5))
-    has_overlays = bool(extras.title_card or extras.end_card or extras.watermark)
-    main = out_dir / f"movie.{plan.fmt}"
+    extras = plan.extras
 
-    if has_overlays:
-        work = out_dir / ".extras_main"
-        eff = compose_extra_frames(
-            frames,
-            work,
-            watermark=extras.watermark,
-            title_card=extras.title_card,
-            end_card=extras.end_card,
-            card_hold=card_hold,
-        )
-        encode_movie(eff, main, fmt=plan.fmt, fps=plan.fps, tween=plan.tween)
-        shutil.rmtree(work, ignore_errors=True)
-    else:
-        encode_movie(frames, main, fmt=plan.fmt, fps=plan.fps, tween=plan.tween)
+    def encode(paths: list[Path], dest: Path) -> None:
+        encode_movie(paths, dest, fmt=plan.fmt, fps=plan.fps, tween=plan.tween)
 
-    for crop in extras.crops:
-        safe = crop.replace(":", "_")
-        work = out_dir / f".extras_{safe}"
-        eff = compose_extra_frames(
+    def encode_with_extras(dest: Path, work: Path, crop: CropRatio | None = None) -> None:
+        composed = compose_extra_frames(
             frames,
             work,
             crop=crop,
             watermark=extras.watermark,
             title_card=extras.title_card,
             end_card=extras.end_card,
-            card_hold=card_hold,
+            card_hold=max(1, round(plan.fps * 1.5)),
         )
-        encode_movie(
-            eff, out_dir / f"movie_{safe}.{plan.fmt}", fmt=plan.fmt, fps=plan.fps, tween=plan.tween
-        )
+        encode(composed, dest)
         shutil.rmtree(work, ignore_errors=True)
 
+    main = out_dir / f"movie.{plan.fmt}"
+    if extras.title_card or extras.end_card or extras.watermark:
+        encode_with_extras(main, out_dir / ".extras_main")
+    else:
+        encode(frames, main)
+    for crop in extras.crops:
+        safe = crop.replace(":", "_")
+        encode_with_extras(out_dir / f"movie_{safe}.{plan.fmt}", out_dir / f".extras_{safe}", crop)
     return main.stat().st_size
 
 
 async def submit_timelapse(
     req: TimelapseRequest, jobs: JobManager, engine: Engine, settings: Settings
 ) -> TimelapseCreated:
-    """Validate + compile the request, then submit the ``timelapse`` render job.
-
-    Validation order mirrors ``submit_export_geotiff``: catalog resolve
-    (404 unknown / 422 builder products), ROI geometry (422), frame windows
-    (422 on a bad range / < 2 frames / over budget), then the Phase-10 compile —
-    honesty wall (422 post on non-RGB), draft/pacing plan, GIF cap — all
-    before any Earth Engine work.
-    """
-    _, product = resolve_catalog(req.dataset, req.product)  # 404 unknown / 422 builder product
-    require_single_window(product)
-    roi = req.roi.to_domain()  # 422 on malformed geometry
-    bbox = roi if isinstance(roi, BBox) else roi.bounds
-
-    try:
-        windows = frame_windows(
-            req.dates.start,
-            req.dates.end,
-            mode=req.step.mode,
-            interval_days=req.step.interval_days,
-            window_days=req.step.window_days,
-        )
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    if len(windows) < 2:
-        raise HTTPException(422, "A timelapse needs at least 2 frames; widen the date range.")
-
-    post = _build_post_options(req, product.is_rgb)  # 422 on the honesty wall
-    fallback = "hls" if req.fallback_source else None
-    plan = _compile_plan(req, len(windows))
-    native_dim = native_max_dim(bbox, req.dataset)
-
-    # The GIF cap is on the *post-smoothing* frame count — tween inserts
-    # (n-1)*tween cross-fades that all live in RAM at encode time.
-    expanded = len(windows) + (len(windows) - 1) * plan.tween
-    if plan.fmt == "gif" and expanded > _MAX_GIF_FRAMES:
-        detail = (
-            f"GIF is capped at {_MAX_GIF_FRAMES} frames ({expanded} after "
-            f"{plan.tween}× smoothing); use mp4/webm, a coarser step, or less smoothing."
-            if plan.tween
-            else f"GIF is capped at {_MAX_GIF_FRAMES} frames ({expanded} requested); "
-            "use mp4/webm or a coarser step."
-        )
-        raise HTTPException(422, detail)
-
+    """Validate + compile the request, then submit the ``timelapse`` render job."""
+    plan = _compile_plan(req)
     render_id = uuid4().hex
-    title = req.title or _default_title(req)
-    annotations = AnnotationOptions(
-        date_label=req.annotations.date_label,
-        colorbar=req.annotations.colorbar,
-        scale_bar=req.annotations.scale_bar,
-        attribution=req.annotations.attribution,
-    )
-    even_dims = plan.fmt in ("mp4", "webm")
-    params_json = json.dumps(req.model_dump(mode="json"))
-    roi_json = req.roi.model_dump_json()
 
     def runner(ctx: JobContext) -> dict[str, Any]:
-        out_dir = render_dir(settings, render_id)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        _insert_running_row(
-            engine, render_id, title, req, params_json, roi_json, plan.fps, plan.fmt
-        )
+        return _run_render(ctx, req, plan, render_id, engine, settings)
 
-        try:
-            manifest = render_frames(
-                req.dataset,
-                req.product,
-                roi,
-                windows,
-                out_dir=out_dir,
-                max_dim=plan.max_dim,
-                even_dims=even_dims,
-                vis_min=req.vis_min,
-                vis_max=req.vis_max,
-                annotations=annotations,
-                composite_mode=req.composite,
-                post=post,
-                fallback_source=fallback,
-                native_max_dim=native_dim,
-                on_progress=lambda done, total: ctx.progress(done, total, f"frame {done}/{total}"),
-                on_frame=lambda index, status, total: ctx.publish(
-                    "frame", {"index": index, "status": status, "total": total}
-                ),
-                should_cancel=ctx.cancelled.is_set,
-            )
-            movie_bytes: int | None = None
-            if manifest.rendered_count >= (2 if manifest.cancelled else 1):
-                movie_bytes = _encode_all(manifest, out_dir, plan, plan.extras)
-        except BaseException:
-            status = "cancelled" if ctx.cancelled.is_set() else "failed"
-            _update_row(engine, render_id, status=status)
-            raise
-
-        _update_row(
-            engine,
-            render_id,
-            status="cancelled" if manifest.cancelled else "succeeded",
-            frame_count=manifest.rendered_count,
-            movie_bytes=movie_bytes,
-        )
-        return {"render_id": render_id}
-
-    job_id = await jobs.submit("timelapse", json.loads(params_json), runner)
+    job_id = await jobs.submit("timelapse", req.model_dump(mode="json"), runner)
     return TimelapseCreated(job_id=job_id, render_id=render_id)
+
+
+def _run_render(
+    ctx: JobContext,
+    req: TimelapseRequest,
+    plan: _RenderPlan,
+    render_id: str,
+    engine: Engine,
+    settings: Settings,
+) -> dict[str, Any]:
+    """The job (worker thread): row → frames → movies → final row state."""
+    out_dir = render_dir(settings, render_id)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _insert_running_row(engine, render_id, req, plan)
+
+    try:
+        manifest = render_frames(
+            req.dataset,
+            req.product,
+            plan.roi,
+            plan.windows,
+            out_dir=out_dir,
+            max_dim=plan.max_dim,
+            even_dims=plan.fmt in ("mp4", "webm"),
+            vis_min=req.vis_min,
+            vis_max=req.vis_max,
+            annotations=AnnotationOptions(
+                date_label=req.annotations.date_label,
+                colorbar=req.annotations.colorbar,
+                scale_bar=req.annotations.scale_bar,
+                attribution=req.annotations.attribution,
+            ),
+            composite_mode=req.composite,
+            post=plan.post,
+            fallback_source="hls" if req.fallback_source else None,
+            native_max_dim=plan.native_max_dim,
+            on_progress=lambda done, total: ctx.progress(done, total, f"frame {done}/{total}"),
+            on_frame=lambda index, status, total: ctx.publish(
+                "frame", {"index": index, "status": status, "total": total}
+            ),
+            should_cancel=ctx.cancelled.is_set,
+        )
+        movie_bytes: int | None = None
+        if manifest.rendered_count >= (2 if manifest.cancelled else 1):
+            movie_bytes = _encode_all(manifest.frame_paths, out_dir, plan)
+    except BaseException:
+        _update_row(engine, render_id, status="cancelled" if ctx.cancelled.is_set() else "failed")
+        raise
+
+    _update_row(
+        engine,
+        render_id,
+        status="cancelled" if manifest.cancelled else "succeeded",
+        frame_count=manifest.rendered_count,
+        movie_bytes=movie_bytes,
+    )
+    return {"render_id": render_id}
 
 
 # ── The render's own row (worker thread) ──
 
 
 def _insert_running_row(
-    engine: Engine,
-    render_id: str,
-    title: str,
-    req: TimelapseRequest,
-    params_json: str,
-    roi_json: str,
-    fps: int,
-    fmt: str,
+    engine: Engine, render_id: str, req: TimelapseRequest, plan: _RenderPlan
 ) -> None:
     now = utcnow_iso()
     row = Render(
         id=render_id,
-        title=title,
+        title=req.title or _default_title(req),
         dataset=req.dataset,
         product=req.product,
-        params_json=params_json,
-        roi_json=roi_json,
+        params_json=json.dumps(req.model_dump(mode="json")),
+        roi_json=req.roi.model_dump_json(),
         status="running",
         frame_count=None,
-        fps=fps,
-        format=fmt,
+        fps=plan.fps,
+        format=plan.fmt,
         movie_bytes=None,
         created_at=now,
         updated_at=now,
