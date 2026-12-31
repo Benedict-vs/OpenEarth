@@ -139,8 +139,10 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   - **Analysis routes**: `timeseries` (chunked coarse→fine series job → parquet-bytes cache),
     `export` (GeoTIFF job / sync PNG / CSV), `inspect` (point sample), `wind` (point + field),
     `aois` + `workspaces` (plain CRUD, 409 on duplicate name; versioned `WorkspaceState`).
-  - **Methane routes** (`routers/methane.py`, `services/methane.py`): sites CRUD (7 seeded in
-    the lifespan), scene search, the `methane_analyze` job (SSE progress → `{detection_id}`;
+  - **Request/response models**: `schemas/`, one module per subject, all re-exported — import from
+    `openearth_api.schemas`.
+  - **Methane routes** (`routers/methane.py`, `services/methane_{sites,analyze,detections,screening,
+    validation}.py`): sites CRUD (7 seeded in the lifespan), scene search, the `methane_analyze` job (SSE progress → `{detection_id}`;
     runner writes the detection row + npz artifact off-loop), detection feed/detail (`source`
     filter param; Phase 7 read-derived `physics_agreement` tri-state {agree/physics_no_plume/
     physics_not_run} + `below_noise_floor` context — no migration), overlay PNG
@@ -173,7 +175,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     never torch**; the model is a candidate ranker requiring human review, never autonomous. The ML
     scan stays **single-reference** (`pick_reference`, a guarded comment) — the composite reference
     is a physics-analyze option only; a composite would break channel parity with training.
-  - **Timelapse routes** (`routers/timelapse.py`, `services/timelapse.py`): the `timelapse`
+  - **Timelapse routes** (`routers/timelapse.py`, `services/timelapse_{render,preflight,gallery}.py`): the `timelapse`
     render job (SSE `frame` events → `{render_id}`; runner writes the `renders` row + frames +
     manifest + movie off-loop), gallery list, detail (row + manifest), immutable frame PNGs,
     movie download, delete (409 while running). Artifacts at `data_dir/timelapse/{render_id}/`.
