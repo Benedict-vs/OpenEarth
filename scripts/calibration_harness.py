@@ -332,7 +332,8 @@ def main() -> int:
         "--reference-mode",
         choices=["single", "composite"],
         default="single",
-        help="MBMP reference: single (default) or median composite (opt-in evidence)",
+        help="MBMP reference: single (default) = the event's pinned scene, or the median "
+        "composite the Lab chooses automatically (for comparison)",
     )
     parser.add_argument(
         "--freeze-as",
@@ -344,8 +345,9 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.freeze and args.reference_mode == "composite":
-        # Anchor rule: the composite is opt-in evidence, never a frozen default.
-        print("refusing to freeze a composite-mode baseline (no baseline v6 this phase).")
+        # Anchor rule: a baseline measures the retrieval on pinned scenes, so that only a
+        # changed retrieval can move it. The composite picks its own.
+        print("refusing to freeze a composite-mode baseline: baselines use the pinned references.")
         return 1
 
     baseline = run_harness(args.reference_mode)

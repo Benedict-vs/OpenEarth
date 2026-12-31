@@ -277,6 +277,18 @@ def test_analyze_composite_with_explicit_reference_is_422(
     assert resp.status_code == 422
 
 
+def test_the_automatic_reference_is_the_composite_unless_a_scene_is_given() -> None:
+    from openearth_api.schemas import AnalyzeRequest
+
+    assert AnalyzeRequest(target_scene_id="T").reference_mode == "composite"
+    pinned = AnalyzeRequest(target_scene_id="T", reference_scene_id="R")
+    assert pinned.reference_mode == "single"
+    assert pinned.model_dump()["reference_mode"] == "single"  # what the detection row stores
+    assert AnalyzeRequest(target_scene_id="T", method="mbsp").reference_mode == "single"
+    with pytest.raises(ValueError, match="cannot be combined"):
+        AnalyzeRequest(target_scene_id="T", reference_scene_id="R", reference_mode="composite")
+
+
 def test_analyze_rejects_oversized_bbox_at_submit(client: TestClient, analyze_ready: None) -> None:
     # Seeded site ROIs are browse-scale (~100 km); without a chip-sized roi the
     # submit must 422 immediately instead of failing minutes into the job.

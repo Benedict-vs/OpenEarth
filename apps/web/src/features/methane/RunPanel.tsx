@@ -28,7 +28,9 @@ export function RunPanel() {
   const job = useMethaneStore((s) => s.job);
   const area = useMethaneStore((s) => s.analysisArea);
   const sourcePoint = useMethaneStore((s) => s.sourcePoint);
-  const floor = useSiteNoiseFloor(site?.id ?? null);
+  // Composite reference is an MBMP-only option; MBSP has no reference pass.
+  const referenceMode = params.method === "mbmp" ? params.referenceMode : "single";
+  const floor = useSiteNoiseFloor(site?.id ?? null, referenceMode);
 
   const running = job?.status === "running";
   // Blank/invalid number boxes block the run here instead of reaching the API as
@@ -46,8 +48,7 @@ export function RunPanel() {
       roi: analysisAreaToBBox(area),
       target_scene_id: target,
       method: params.method,
-      // Composite reference is an MBMP-only option; MBSP has no reference pass.
-      reference_mode: params.method === "mbmp" ? params.referenceMode : "single",
+      reference_mode: referenceMode,
       // The store clears the pin on composite, so this never trips the API's 422.
       reference_scene_id:
         params.method === "mbmp" && params.referenceMode === "single" && reference !== "auto"
@@ -85,29 +86,31 @@ export function RunPanel() {
               <input
                 type="radio"
                 name="reference-mode"
-                checked={params.referenceMode === "single"}
-                onChange={() => setParams({ referenceMode: "single" })}
-              />
-              Single scene
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="reference-mode"
                 checked={params.referenceMode === "composite"}
                 onChange={() => setParams({ referenceMode: "composite" })}
               />
               Composite — median of up to 5 same-orbit scenes
             </label>
+            <label>
+              <input
+                type="radio"
+                name="reference-mode"
+                checked={params.referenceMode === "single"}
+                onChange={() => setParams({ referenceMode: "single" })}
+              />
+              Single scene
+            </label>
             {params.referenceMode === "composite" ? (
               <p className="muted small">
-                Quieter background for recurrent emitters: an intermittent plume must appear in half
-                the scenes to contaminate it. Combining days was not shown to find more plumes.
+                Automatic choice. In a test on new images of known sources it found a third more
+                plumes than a single scene, with about as many false hits. Where the ground changes
+                within weeks, a false hit can read very high. A run takes three to four times as
+                long.
               </p>
             ) : reference === "auto" ? (
               <p className="muted small">
-                Auto: the nearest clear pass, preferring the same orbit and spacecraft. To choose
-                one yourself, click its ● in the Scenes table.
+                The nearest clear pass, preferring the same orbit and spacecraft. To choose one
+                yourself, click its ● in the Scenes table.
               </p>
             ) : (
               <p className="small ref-pinned-note">
@@ -124,10 +127,10 @@ export function RunPanel() {
         ) : null}
         {floor.data?.floor_kg_h != null ? (
           <p className="muted floor-context" title={NOISE_FLOOR_TOOLTIP}>
-            Site noise floor: {formatFloorTh(floor.data.floor_kg_h)} ({floor.data.floor_source}
+            Site noise floor: {formatFloorTh(floor.data.floor_kg_h)} (
             {floor.data.detect_rate != null && floor.data.n_pairs != null
-              ? ` · ${Math.round(floor.data.detect_rate * 100)}% of ${floor.data.n_pairs} plume-free pairs "detected"`
-              : ""}
+              ? `median of the ${Math.round(floor.data.detect_rate * floor.data.n_pairs)} of ${floor.data.n_pairs} plume-free scenes here that "detected" something`
+              : "all sites together"}
             )
           </p>
         ) : null}

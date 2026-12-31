@@ -46,7 +46,9 @@ if TYPE_CHECKING:
 # 12: the opt-in composite reference takes the median of the B12/B11 ratio instead of each
 #    band's own (single-reference results do not change).
 # 13: flag possible_plume removed (no change to masks or rates).
-ALGO_VERSION = 13
+# 15: the automatic reference is the composite (an explicit reference_mode gives the same
+#    result as before). 14 is another change made at the same time.
+ALGO_VERSION = 15
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

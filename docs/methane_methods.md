@@ -314,6 +314,14 @@ are in this repository as calibration events (§8.2).
   identical. Four Corners 33.1 → 19.6 (one pair had read 88.9 t/h against its old reference),
   Basra 16.6 → 15.7, Upper Silesia 32.2 → 41.1; the rest unchanged. In three of the seven no candidate
   passed, and the pair carries `reference_mismatch`.
+  *Update (2026-12-31), v5 beside v4 (`noise_floor_v5.json`, ALGO 15, composite reference, the same 35 targets).* A detection
+  is read against the floor of the reference it was made with: v4 for one reference, v5 for the composite. The pooled floor falls from 23.1 to
+  17.3 t/h, but 29 instead of 26 of the 35 scenes "detect" something. Over the 26 scenes with a rate in both, the median ratio is 0.70. Per site, v4 → v5:
+  Korpezhe 16.4 → 6.0, Hassi Messaoud 23.8 → 5.8, Permian 29.7 → 20.8, Upper Silesia 41.1 → 24.7, Basra 15.7 → 16.0, Four Corners 19.6 → 20.7,
+  Galkynysh 11.8 → 454. The last one is the median of two scenes (78 and 830 t/h); v4 had only one there. In the 830 t/h scene the five days, all
+  10 to 50 days later, agree with each other and the target differs from them over a large area. These runs give no source point, so they
+  report the strongest blob of the chip. *Do not read a rate at Galkynysh against this floor:* nearly every real plume lies below it.
+  The Lab says how many scenes a floor rests on.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
@@ -327,9 +335,10 @@ are in this repository as calibration events (§8.2).
   in-period plume-free acquisition, so the "reference" itself carries a plume and MBMP
   over-subtracts. (libya-sirte used to be the example here; its low rate came from a reference
   tile that does not cover the source, §8 item 7.) This is flagged
-  (`possible_reference_contamination`) rather than silently biasing the rate. Phase 8 adds an
-  **opt-in composite reference** as one answer to this. It makes the background quieter
-  but was not shown to find more plumes (§8.6); the older A/B in §7.1 is void (see the correction there).
+  (`possible_reference_contamination`) rather than silently biasing the rate. The **composite
+  reference** (§7.1), the automatic choice since ALGO 15, answers the *intermittent* case: a plume on one or
+  two of its days is outvoted. It finds more of UNEP's plumes than one reference (§8.7). A source that emits
+  on most days still contaminates it.
   *Correction (2026-12-30):* until this date the flag ignored **where** the enhancement was: any
   blob above k·σ anywhere in the reference chip set it. Nearly every real chip has one, so it fired
   on 11 of the 12 quantified MBMP events of baseline v5.2 and carried no information. It now needs
@@ -355,10 +364,12 @@ are in this repository as calibration events (§8.2).
     cloud has no clear part left to compare with).
   - With a source point, the 2 km around it must pass on its own.
 
-  An automatic run takes the first of the five best-ranked candidates that passes. If none does, it
+  A single automatic reference is the first of the five best-ranked candidates that passes. If none does, it
   takes the least bad one, the one that matches the largest share of the target's pixels, and sets the
   flag. A pinned or composite reference is always used and only
-  flagged. Rejected scenes are stored in `skipped_references`.
+  flagged. Rejected scenes are stored in `skipped_references`. For a composite only the finished median is compared with the
+  target, not each of its days. Two clouded or changed days of five are outvoted, three are not: then a plume can be lost or one
+  appear that is not there, and `reference_mismatch` is set (synthetic scenes; real ones in §8.7).
 
   *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
   the images before scoring: *bad* where cloud, shadow or snow hides part of one image, *good*, or
@@ -450,12 +461,17 @@ are in this repository as calibration events (§8.2).
   ALGO bump + noise-floor re-freeze). The S2CH4 benchmark (§8.3) is the instrument that will measure
   it.
 
-### 7.1 Composite reference — opt-in, default-off (Phase 8)
+### 7.1 Composite reference — the automatic choice since ALGO 15 (2026-12-31)
 
-An **opt-in** MBMP reference mode (`reference_mode="composite"`, default `"single"`). Instead of
+The default MBMP reference (`reference_mode="composite"`). Instead of
 one reference chip it fetches up to **k = 5 same-orbit, same-spacecraft** reference chips and
 takes their **per-pixel median** upstream of an unchanged retrieval. Fewer than 3
-eligible members falls back to single (flagged `composite_reference_unavailable`).
+eligible members falls back to single (flagged `composite_reference_unavailable`). A reference scene the
+user pins is used alone, as before; `reference_mode="single"` asks for the best-ranked single scene.
+
+It was opt-in from Phase 8 until it passed the test in **§8.7**, which is the evidence for the default. The A/B further
+down is void and kept only as a record. A run fetches up to six images instead of two or a few more: on five opened scenes at 10 km it took
+18 to 57 s (median 36 s) instead of 8 to 20 s (median 10 s).
 
 **Repaired on 2026-12-31 (ALGO 12).** Until then each band was medianed on its own, so a pixel could get B11 from
 one day and B12 from another. The retrieval reads the ratio of the two, and on 60 plume-free UNEP scenes this made
@@ -563,9 +579,12 @@ Consequences for the text above:
   (spacecraft, datatake), preferring the target's tile, for both pickers and the ML scan's
   target list.
 
-The opt-in, default-off status stands on the safe side, but its evidential basis is gone. A
+The opt-in, default-off status of that time was on the safe side, but its evidential basis is gone. A
 re-run of the composite A/B on the fixed picker — with hypotheses re-registered before the run —
 belongs with the Phase 11 reference-ladder work.
+
+*Update (2026-12-31):* that test was done on UNEP's plumes instead of the calibration events, with the pass mark written
+down first, and the composite passed (§8.7). The calibration events in composite mode, for information, are in §8.7 too.
 
 ## 8. Reproduction and calibration results
 
@@ -1079,7 +1098,8 @@ places are not: all 54 sources lie near ones used before.
 With the ten scenes, as the check was first run: 56 and 57 of 126 strong plumes at 5 km (−7 to +9 points), 58 and 60 at 10 km.
 
 **Verdict: not adopted.** The gain on the scenes opened before did not repeat. A true effect anywhere between −8 and
-+9 points is not excluded. The single reference stays the automatic choice.
++9 points is not excluded. (The automatic choice has since become the composite of §7.1, another way to combine days, after its
+own test, §8.7.)
 
 **Weaker plumes** were only looked at on scenes opened before: of 129 plumes below 5 t/h the mask finds 34 instead of
 28 (p = 0.26) and the shape test 54 instead of 39 (p = 0.003). The final check held only plumes at ≥ 5 t/h, so for
@@ -1096,8 +1116,121 @@ where several references were used, the rate's log-scatter against UNEP falls fr
 but on the scenes opened before only from 0.25 to 0.23. The shape test passes 65 instead of 55 of 118 strong plumes, with
 9 false hits on both. The repaired composite option (§7.1), run once at 5 km, hits 59 of 118 strong plumes (15 gained, 8
 lost against one reference; +6 points, −2 to +15) and 14 of 125 plume-free dates (6 gained, 3 lost). That can be chance,
-and it was looked at after the result above, so it is no evidence of a gain. A spare set at 43 other sources is kept
+and it was looked at after the result above, so it is no evidence of a gain. A spare set at 43 other sources was kept
 unopened for one such check. By its author's count 3 of its 92 strong plumes are calibration events and must be dropped first.
+*Update (same day):* the check was done on a new and larger list (§8.7), which contains 63 scenes of the spare set.
+
+### 8.7 The composite against one reference, on unopened scenes (2026-12-31, adopted)
+
+**Question.** Should the Lab's automatic reference be the repaired composite (§7.1) instead of one scene?
+
+**Method.** Both go through the shipped `analyze()` (code of ALGO 12) with the same scene, box, source position and seed, all thresholds
+as shipped. The box is the Lab's own, 10 km (its default) and 5 km around the source. Scenes come from UNEP's table by a fixed seed:
+
+- 428 plumes of ≥ 2 t/h (169 of ≥ 5 t/h) at 99 sources, at most 10 per source;
+- 1043 plume-free days, 647 at the same sources and 396 at other places UNEP watches.
+
+A *hit* is a mask that touches the source. Intervals come from a bootstrap over 0.5° cells. Scene list, pass mark, code and report script were
+fixed, with checksums, before any scene was opened, and the report was run once, after every scene had finished. No image of these days within
+10 km had been used before in any role: test sets, calibration, noise floor, notes, or any earlier download. The scene list and UNEP's
+data are not in this repository (CC-BY-NC-SA). SHA-256 of the pass mark:
+`bf31f8d3e752d9f0120839bfb050d73de8a0527292c36c34184b8dea7df53af9`, of the scene list:
+`284ebd4d99d8eb812ead76a09f8a7c438d9d61db866ad1a9f59ba9442b5e52fe`.
+
+In review every number of the two tables was computed again from the raw results with a separate script, and all 1471 scenes were run again
+from the stored images, at both sizes and with both references: no difference. Clustering by source or by 1° cells
+moves the limits by less than 1.5 points. Every composite had at least three days (1466 of them five).
+
+**Pass mark and result.** All five had to hold.
+
+| | Criterion | Result |
+|---|---|---|
+| 1 | 10 km: more plumes hit, 95 % interval above 0 | +11.4 points (+7.8 to +15.3) |
+| 2 | 10 km: false hits, one-sided 95 % limit below +5 points | +1.0, limit +2.8 |
+| 3 | 10 km: gain minus rise in false hits at the same sources ≥ 3 points | +9.6 |
+| 4 | 10 km: median rate / UNEP 0.6 to 1.4, robust log-scatter at most 0.10 higher | 0.94; 0.56 instead of 0.75 |
+| 5 | 5 km: gain above 0, false hits at most +3 points | +9.8, +1.7 |
+
+| Mask at the source | One reference | Composite | Difference in points (95 %) |
+|---|---|---|---|
+| **Plumes ≥ 2 t/h, 10 km** | **143 of 428** | **192 of 428** | **+11.4 (+7.8 to +15.3)** |
+| … of these ≥ 5 t/h | 83 of 169 | 102 of 169 | +11.2 (+5.3 to +17.9) |
+| … of these 2 to 5 t/h | 60 of 259 | 90 of 259 | +11.6 (+7.5 to +15.7) |
+| Plume-free, all places, 10 km | 126 of 1043 | 136 of 1043 | +1.0 (−1.2 to +3.1) |
+| … of these at the plume sources | 88 of 647 | 100 of 647 | +1.9 (−1.0 to +4.7) |
+| … of these at other places | 38 of 396 | 36 of 396 | −0.5 |
+| **Plumes ≥ 2 t/h, 5 km** | **149 of 428** | **191 of 428** | **+9.8 (+5.6 to +14.3)** |
+| … of these ≥ 5 t/h | 88 of 169 | 100 of 169 | +7.1 (+0.6 to +13.9) |
+| Plume-free, all places, 5 km | 106 of 1043 | 124 of 1043 | +1.7 (−0.6 to +4.1) |
+| … of these at the plume sources | 74 of 647 | 92 of 647 | +2.8 (−0.6 to +6.1) |
+| … of these at other places | 32 of 396 | 32 of 396 | 0 |
+
+**Verdict: adopted.** The composite is the automatic reference from ALGO 15 on. The gain does not hang on one region: it stays between
+10.4 and 12.2 points when any single cell is left out. Nor does it hang on masks beside the plume: counting only hits that also touch UNEP's
+outline, it is 132 → 181 of 428 at 10 km (+11.4, +8.0 to +15.2) and 138 → 179 at 5 km (+9.6, +4.9 to +14.4).
+
+*Also promised with the pass mark, whatever the outcome.* The plume-shape test (§8.5, score ≥ 5) passes 196 → 219 plumes at 10 km (+5.4, −1.4 to
++11.9) and 178 → 207 at 5 km (+6.8, +1.2 to +12.6), with 109 → 100 and 81 → 81 false hits on plume-free days. The hint that was removed in
+ALGO 13 (shape test without a mask at the source) would have come up on 85 → 77 plumes and 68 → 44 plume-free days at 10 km, 73 → 68 and
+50 → 38 at 5 km. With the composite at 10 km that is 18 % of the plume days and 4 % of the plume-free ones, a clearer difference than on the
+scenes of §8.5. No pass mark for bringing the hint back was set, so this is a reason to test it again and not the test.
+
+**What it does not show.**
+
+- *The images are new, the places are not.* 94 of the 99 plume sources lie within 5 km of a place looked at before, the other five 9 to 21 km away.
+- *More than half the plumes are still missed*: at 10 km 45 % are hit instead of 33 %, of those ≥ 5 t/h 60 % instead of 49 %.
+- *About one plume-free day in eight gives a false hit at the source*, with either reference. At 5 km the false hits at the plume sources
+  went from 74 to 92 of 647. Scene by scene that is more than chance explains (p = 0.03, not corrected for the number of comparisons);
+  over cells the interval includes 0. So a small rise there is likely, and it is smaller than the gain.
+- *Rates.* On plumes both hit, the median rate / UNEP is 0.94 (10 km) and 0.92 (5 km). Over every composite hit it is 0.86 and 0.83. UNEP's
+  rates are estimates from the same kind of image, not ground truth. The smaller scatter is clear at 10 km only (difference −0.34 to −0.01;
+  5 km: −0.22 to +0.07).
+- *When it is wrong, it is more often very wrong*, see below.
+- *A source position was always given.* Runs without one were not tested.
+- *Clouded or changed days.* The composite's days are chosen by their metadata. On 24 of the 428 plume days three or more of them fail the pixel
+  check of §7; there the composite finds as many plumes as one reference (8 and 8). With two such days it is 20 → 22 of 41, with one 37 → 49 of
+  118, with none 78 → 113 of 245. No group does worse, but the last ones are small. (10 km, looked at after the result.)
+- *Every scene had enough days for a composite.* UNEP watches places with frequent clear passes. Elsewhere the fallback to one reference
+  will be needed more often.
+- "Plume-free" means UNEP listed nothing within 10 km that day in a Sentinel-2 image that was at least 90 % clear. Small plumes may be there; that affects
+  both alike. On 8 of the 1043 days UNEP does list a plume from Landsat or a cloudier image, which the selection missed (found in
+  review). Without them the false hits at 10 km are 125 and 136 of 1035.
+
+**Very large false hits.** This was looked at after the result, so it is a description and no test. On plume-free days, false hits at the source with a
+rate above 100 t/h went from 9 to 20 of 1043 (10 km, p = 0.05) and from 5 to 13 (5 km, p = 0.06). UNEP's highest rate in
+this list is 77 t/h. On plume days there is no such rise: hits at more than 5 times UNEP's rate went from 10 to 7, and the share within a factor of 2 is
+70 % instead of 68 %.
+
+- *Where.* The rise comes from western Turkmenistan: 3 → 14 there, 6 → 6 everywhere else. 13 of the 20 lie at three sources. By 0.5° cell, 7 got
+  worse and 4 better, so the p-value by scene overstates it. It is largest at a cut of 100 t/h (50 t/h: 22 → 29, 200 t/h: 5 → 10).
+- *What the mask follows*, by eye: ground that is wetter or darker than on the reference days in 15 of the 20, among them a salt basin that floods; vegetation in 3, the sea
+  in 1, unclear in 1. The 8 that only the single reference has follow the same kinds of ground.
+- *Why.* Probably because the composite's days lie further away (typically 30 days in these cases, the single reference 10) and the ground changes in
+  between; not shown. Only a part is days that a single reference would not be allowed to use: 35 % of the days here fail the pixel check of §7, 26 % on other days at the
+  same sources, 17 % overall.
+- *Warnings.* `reference_mismatch` is set on 3 of the 20.
+- *A remedy, tried on these opened scenes only:* leave out the days that fail the pixel check and use one reference if fewer than three remain. Large false hits
+  20 → 13 (10 km) and 13 → 8 (5 km), all false hits 136 → 132 and 124 → 113, plumes 192 → 194 and 191 → 197. That looks
+  good, but it needs its own test on unopened scenes before it can be adopted. Taking only the three nearest days loses plumes (192 → 176).
+
+*During the run* the downloads stopped twice when the network changed, and were resumed with the same files; extra workers with the same script
+were added at 5 km. The frozen files were checked again before the result was read.
+
+**Calibration events (§8 item 7), for information.** The events pin one reference each, so the new default does not touch them:
+a run on ALGO 13 gives every rate and σ of baseline v5.4 again. The harness still refuses to freeze a composite baseline, because a baseline
+should move only when the retrieval changes. Run once with `--reference-mode composite`, the same 10 events are quantified:
+
+| Aggregate | Pinned reference (v5.4) | Composite |
+|---|---|---|
+| slope through origin | 0.947 | 0.909 |
+| median ratio | 0.817 | 0.734 |
+| log-scatter | 0.285 | 0.092 |
+| Theil–Sen slope | 0.703 | 0.852 |
+| Spearman ρ | 0.358 (p 0.31) | 0.830 (p 0.003) |
+
+The scatter falls mainly through two events that read far too high with one reference: rub-al-khali 12.9 → 4.7 t/h (published 5.2) and
+kazakhstan-almaty 26.7 → 7.0 (9.6). The median rate gets lower, which fits the 0.86 above. These are ten events that have been
+looked at many times, so this is no independent evidence. Three events stay undetected with either reference (algeria, turkmenistan-caspian, permian).
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

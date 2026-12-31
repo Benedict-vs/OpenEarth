@@ -133,7 +133,7 @@ def test_noise_floor_404_and_survives_rename(
 
     site = client.get("/api/methane/sites").json()[0]
     floor = {"sites": {site["name"]: {"floor_kg_h": 6300.0}}, "global": {"floor_kg_h": 5000.0}}
-    monkeypatch.setattr(svc, "load_floor", lambda: floor)
+    monkeypatch.setattr(svc, "load_floor", lambda _mode: floor)
     client.patch(f"/api/methane/sites/{site['id']}", json={"name": "renamed by user"})
     body = client.get(f"/api/methane/sites/{site['id']}/noise-floor").json()
     assert (body["floor_kg_h"], body["floor_source"]) == (6300.0, "site")

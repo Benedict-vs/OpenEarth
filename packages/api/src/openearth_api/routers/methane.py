@@ -97,8 +97,12 @@ def delete_site(site_id: int, engine: EngineDep) -> Response:
 
 
 @router.get("/methane/sites/{site_id}/noise-floor")
-def get_site_noise_floor(site_id: int, engine: EngineDep) -> NoiseFloorOut:
-    return svc_sites.get_site_floor(engine, site_id)
+def get_site_noise_floor(
+    site_id: int,
+    engine: EngineDep,
+    reference_mode: Annotated[Literal["single", "composite"], Query()] = "composite",
+) -> NoiseFloorOut:
+    return svc_sites.get_site_floor(engine, site_id, reference_mode)
 
 
 @router.get("/methane/sites/{site_id}/scenes", dependencies=[Depends(ensure_ee)])
