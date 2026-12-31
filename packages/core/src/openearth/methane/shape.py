@@ -42,7 +42,7 @@ class ShapeEvidence:
 
     score: float  # σ above the same template over the scene
     # Rate at which half / nine in ten simulated plumes would pass here. Real plumes do
-    # worse: about 7 in 10 above the upper one. None in wind too strong for the scaling and,
+    # worse: about 8 in 10 above the upper one. None in wind too strong for the scaling and,
     # set by the caller, over blind ground.
     q50_t_h: float | None
     q90_t_h: float | None
