@@ -129,10 +129,17 @@ class _Collection:
 
 
 def _replace(targets: Iterable[Any], names: Iterable[str], value: object) -> None:
-    for target in targets:
-        for name in names:
-            if hasattr(target, name):
-                setattr(target, name, value)
+    """Replace each name wherever a target has it; a name no target has stops the server.
+
+    Otherwise a renamed function would silently keep its real, Earth Engine version.
+    """
+    targets = list(targets)
+    for name in names:
+        holders = [target for target in targets if hasattr(target, name)]
+        if not holders:
+            raise AttributeError(f"{name!r} is in none of {[t.__name__ for t in targets]}")
+        for target in holders:
+            setattr(target, name, value)
 
 
 def install_fakes(origin: str) -> None:
@@ -161,17 +168,17 @@ def install_fakes(origin: str) -> None:
     _replace([tiles, embeddings], ["mint_tile_url"], mint)
     _replace([thumbnails, timelapse], ["thumb_url"], thumb_url)
     _replace([tiles, timelapse], ["compute_vis_range"], lambda *_a, **_k: (0.0, 0.8))
-    timelapse.rgb_range_stats = lambda *_a, **_k: (0.02, 0.28)  # type: ignore[assignment]
-    embeddings.seed_vector = lambda *_a, **_k: [0.125] * 64  # type: ignore[assignment]
-    embeddings.available_years = lambda *_a, **_k: [2022, 2023, 2024]  # type: ignore[assignment]
-    inspect.sample_point = lambda *_a, **_k: 0.42  # type: ignore[assignment]
-    export.export_geotiff = _write_geotiff  # type: ignore[assignment]
-    timeseries.daily_timeseries = _daily  # type: ignore[assignment]
-    providers.get_collection = lambda *_a, **_k: _Collection()  # type: ignore[assignment]
-    ee_client.ee_call = lambda fn, *a, **k: fn(*a, **k)  # type: ignore[assignment]
-    scenes._fetch_scene_features = _scene_features  # type: ignore[assignment]
-    detect.fetch_chip = _fetch_chip  # type: ignore[assignment]
-    detect.sample_wind_at = _wind  # type: ignore[assignment]
+    _replace([timelapse], ["rgb_range_stats"], lambda *_a, **_k: (0.02, 0.28))
+    _replace([embeddings], ["seed_vector"], lambda *_a, **_k: [0.125] * 64)
+    _replace([embeddings], ["available_years"], lambda *_a, **_k: [2022, 2023, 2024])
+    _replace([inspect], ["sample_point"], lambda *_a, **_k: 0.42)
+    _replace([export], ["export_geotiff"], _write_geotiff)
+    _replace([timeseries], ["daily_timeseries"], _daily)
+    _replace([providers], ["get_collection"], lambda *_a, **_k: _Collection())
+    _replace([ee_client], ["ee_call"], lambda fn, *a, **k: fn(*a, **k))
+    _replace([scenes], ["_fetch_scene_features"], _scene_features)
+    _replace([detect], ["fetch_chip"], _fetch_chip)
+    _replace([detect], ["sample_wind_at"], _wind)
 
 
 def main() -> None:

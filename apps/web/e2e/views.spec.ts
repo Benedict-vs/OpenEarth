@@ -2,9 +2,14 @@ import { expect, nextTile, openView, recordPosts, test } from "./fixtures";
 
 test("Compare draws both sides and re-mints only the side that changed", async ({ app }) => {
   const mints = recordPosts(app, "/api/tiles");
+  const drawn = new Set<string>(); // the minted layers whose tiles a map has loaded
+  app.on("response", (response) => {
+    const layer = /\/fake-ee\/tiles\/(\d+)\//.exec(response.url())?.[1];
+    if (layer && response.ok()) drawn.add(layer);
+  });
   await openView(app, "Compare");
-  await expect.poll(() => mints.length).toBe(2);
-  await nextTile(app).catch(() => undefined);
+  await expect.poll(() => drawn.size).toBe(2);
+  expect(mints).toHaveLength(2);
   await app.getByRole("button", { name: "Independent" }).click();
   await app
     .locator(".compare-layer-picker")
@@ -12,7 +17,8 @@ test("Compare draws both sides and re-mints only the side that changed", async (
     .getByRole("combobox")
     .last()
     .selectOption("NDWI");
-  await expect.poll(() => mints.length).toBe(3);
+  await expect.poll(() => drawn.size).toBe(3);
+  expect(mints).toHaveLength(3);
   expect(mints[2]).toMatchObject({ product: "NDWI" });
   await expect(app.getByRole("alert")).toHaveCount(0);
 });
