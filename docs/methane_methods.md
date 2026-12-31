@@ -186,6 +186,15 @@ frozen-LUT field (`sigma_mask`) and the retrieval-noise σ on the reporting fiel
 (`sigma_noise_delta_omega`); `result_json` names them separately, and
 `mask_domain: "frozen_lut_delta_omega"` records the choice.
 
+**How small the masks are, and what that does to the rate** *(measured 2026-12-31, not fixed).* On 156 UNEP
+plumes outside the calibration set, a mask that finds the plume covers a median 11 % of UNEP's outline. That
+does not make the rate low by itself, because IME and L shrink together. Synthetic plumes of known rate, added
+to real plume-free fields, come out at 0.97 to 1.08 of the true rate from 5 to 40 t/h, with a log-scatter of 0.09
+to 0.30; at 3 t/h the ones that are found read about 1.5 times too high. So the small mask costs precision, not
+accuracy. Against UNEP's own rates the 39 found plumes have a median ratio of 0.97 (log-scatter 0.17), but 0.74
+for the 19 at ≥ 5 t/h and 1.14 below. Part of that split is selection (splitting on a noisy published rate), part
+may be a real difference between the methods. The bigger limit is detection: of 56 plumes at ≥ 5 t/h, 34 % are found.
+
 ## 4. Quantification — IME + Monte-Carlo uncertainty
 
 Emission rate follows the Integrated Mass Enhancement mass balance (Varon et al. 2021):
@@ -595,7 +604,8 @@ original text is kept as the record of what was measured.
 
    Do not read 0.947 as accuracy. Ten events is the minimum the harness accepts, the rank correlation
    is not significant, single events are off by up to a factor of three (marib 0.34, kazakhstan 2.8),
-   and marib and rub-al-khali are doubtful detections.
+   and marib and rub-al-khali are doubtful detections. The overlap rule is also at its limit: rub-al-khali has 49 %
+   of its mask inside the outline. Asking for half would drop it and leave nine events, below the minimum.
 
 ### 8.1 Two-event exit gate (Phase 3)
 
