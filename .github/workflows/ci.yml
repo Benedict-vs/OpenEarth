@@ -76,6 +76,49 @@ jobs:
       - name: Build
         run: pnpm build
 
+  # The built web app in Chromium against the real API, with Earth Engine replaced
+  # (apps/web/e2e/server.py) — offline, no credentials.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # The api package only: no torch, so this stays quick.
+      - name: Sync API
+        run: uv sync --package openearth-api
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install
+        working-directory: apps/web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Browser tests
+        working-directory: apps/web
+        run: pnpm e2e
+
+      # Screenshot + trace of each failure; open with `playwright show-trace`.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: apps/web/test-results/
+
   # Validate the compose file on every PR/push — cheap, catches YAML/service drift.
   compose:
     runs-on: ubuntu-latest
