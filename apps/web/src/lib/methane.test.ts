@@ -2,36 +2,37 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
 import type { DetectionDetail, Site } from "../api/types";
 import {
-  BELOW_FLOOR_TAG,
   DEFAULT_ANALYSIS_KM,
-  EMPTY_FEED_FILTER,
-  FLAG_HINTS,
   MIN_ANALYSIS_KM,
   analysisAreaPx,
   analysisAreaToBBox,
-  describeApiError,
   defaultAnalysisArea,
+} from "./analysisArea";
+import { describeApiError } from "./apiError";
+import {
+  BELOW_FLOOR_TAG,
+  EMPTY_FEED_FILTER,
+  detectionTags,
+  isFeedFilterActive,
+  matchesFeedFilter,
+  nextTagMode,
+  tagCounts,
+} from "./feedFilter";
+import {
   detectionNumbers,
   disagreementBadge,
   formatEmission,
   formatFloorTh,
-  detectionTags,
   histogramOption,
-  isFeedFilterActive,
-  isIntInRange,
   kghToTh,
-  matchesFeedFilter,
-  mgrsTile,
   mlDetectionNumbers,
-  nextTagMode,
-  parseNumberInput,
   pctFraction,
-  referenceCheck,
-  referenceDeltaDays,
-  tagCounts,
   toImageCoordinates,
   verdictBadge,
 } from "./methane";
+import { isIntInRange, parseNumberInput } from "./numberInput";
+import { FLAG_HINTS } from "./qcFlags";
+import { mgrsTile, referenceCheck, referenceDeltaDays } from "./referenceScene";
 
 function siteWith(bbox: { west: number; south: number; east: number; north: number }): Site {
   return { id: 1, name: "t", bbox: { kind: "bbox", ...bbox } } as Site;

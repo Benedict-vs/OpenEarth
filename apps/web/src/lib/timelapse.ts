@@ -1,10 +1,12 @@
 /** Pure timelapse helpers: frame-transport math + form → request mapping. */
 import type {
+  Aoi,
   ExtrasConfig,
   GradeConfig,
   Preflight,
   PreflightRequest,
   RoiIn,
+  RoiPreset,
   TimelapseRequest,
 } from "../api/types";
 import type { TimelapseForm } from "../stores/timelapseStore";
@@ -238,4 +240,24 @@ export function middleWindow(preflight: Preflight): { start: string; end: string
   const w = pool[Math.floor(pool.length / 2)];
   if (!w) return null;
   return { start: w.start, end: addDays(w.end, 1) };
+}
+
+/** Resolve the ROI-source key to a concrete ROI (current map / AOI / preset). */
+export function resolveRoi(
+  source: string,
+  currentRoi: RoiIn | null,
+  aois: Aoi[] | undefined,
+  presets: RoiPreset[] | undefined,
+): RoiIn | null {
+  if (source === "current") return currentRoi;
+  if (source.startsWith("aoi:")) {
+    const id = Number(source.slice(4));
+    return aois?.find((a) => a.id === id)?.roi ?? null;
+  }
+  if (source.startsWith("preset:")) {
+    const name = source.slice(7);
+    const preset = presets?.find((p) => p.name === name);
+    return preset?.polygon ?? preset?.bbox ?? null;
+  }
+  return null;
 }

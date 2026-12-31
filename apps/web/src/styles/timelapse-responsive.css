@@ -1,0 +1,28 @@
+/* Visible keyboard focus for the Cut controls (the app has no global button
+   focus ring, and the editing-suite palette dims the browser default). */
+.cut-studio button:focus-visible,
+.cut-studio a:focus-visible,
+.cut-studio [role="tab"]:focus-visible,
+.cut-studio summary:focus-visible {
+  outline: 2px solid var(--rec);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cut-screen-empty .rec-dot,
+  .cut-idle-title .rec-dot {
+    animation: none;
+  }
+}
+
+/* Narrow: stack the editing suite into a scroll column. */
+@media (max-width: 900px) {
+  .cut-studio {
+    grid-template-columns: 1fr;
+    grid-template-rows: 44px auto auto auto;
+    grid-template-areas: "bar" "monitor" "inspector" "dock";
+    overflow: auto;
+  }
+  .cut-monitor-wrap {
+    min-height: 280px;
+  }
+}

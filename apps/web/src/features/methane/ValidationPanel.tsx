@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useImportValidation, useValidationEvents } from "../../api/methaneQueries";
-import { describeApiError } from "../../lib/methane";
+import { describeApiError } from "../../lib/apiError";
 
 /** Reference-event import (file + source) and the imported-events table. */
 export function ValidationPanel() {

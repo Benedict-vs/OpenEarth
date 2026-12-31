@@ -3,7 +3,8 @@ import { useCatalog } from "../../api/queries";
 import { useSiteScenes } from "../../api/methaneQueries";
 import type { SceneInfo } from "../../api/types";
 import { productBounds } from "../../lib/coverage";
-import { analysisAreaToBBox, mgrsTile, referenceCheck } from "../../lib/methane";
+import { analysisAreaToBBox } from "../../lib/analysisArea";
+import { mgrsTile, referenceCheck } from "../../lib/referenceScene";
 import { PeriodPicker } from "../explore/PeriodPicker";
 import { useMethaneStore } from "../../stores/methaneStore";
 

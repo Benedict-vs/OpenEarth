@@ -156,6 +156,13 @@ export class WindParticleLayer implements CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  /** The u/v range the wind texture's bytes encode; both passes decode it. */
+  private setWindRange(gl: GL, prog: GlProgram): void {
+    const { windMin, windMax } = this.wind!;
+    gl.uniform2f(prog.u_wind_min as WebGLUniformLocation, windMin[0], windMin[1]);
+    gl.uniform2f(prog.u_wind_max as WebGLUniformLocation, windMax[0], windMax[1]);
+  }
+
   private updateParticles(gl: GL): void {
     const prog = this.updateProgram!;
     const res = this.particleStateRes;
@@ -170,16 +177,7 @@ export class WindParticleLayer implements CustomLayerInterface {
     gl.uniform1i(prog.u_wind as WebGLUniformLocation, 0);
     gl.uniform1i(prog.u_particles as WebGLUniformLocation, 1);
     gl.uniform2f(prog.u_wind_res as WebGLUniformLocation, this.wind!.width, this.wind!.height);
-    gl.uniform2f(
-      prog.u_wind_min as WebGLUniformLocation,
-      this.wind!.windMin[0],
-      this.wind!.windMin[1],
-    );
-    gl.uniform2f(
-      prog.u_wind_max as WebGLUniformLocation,
-      this.wind!.windMax[0],
-      this.wind!.windMax[1],
-    );
+    this.setWindRange(gl, prog);
     gl.uniform1f(prog.u_rand_seed as WebGLUniformLocation, Math.random());
     gl.uniform1f(prog.u_speed_factor as WebGLUniformLocation, this.speedFactor);
     gl.uniform1f(prog.u_drop_rate as WebGLUniformLocation, this.dropRate);
@@ -218,16 +216,7 @@ export class WindParticleLayer implements CustomLayerInterface {
     );
     const streakDeg = (this.bbox[3] - this.bbox[1]) * this.streakFraction;
     gl.uniform1f(prog.u_streak_deg as WebGLUniformLocation, streakDeg);
-    gl.uniform2f(
-      prog.u_wind_min as WebGLUniformLocation,
-      this.wind!.windMin[0],
-      this.wind!.windMin[1],
-    );
-    gl.uniform2f(
-      prog.u_wind_max as WebGLUniformLocation,
-      this.wind!.windMax[0],
-      this.wind!.windMax[1],
-    );
+    this.setWindRange(gl, prog);
     gl.uniform1f(prog.u_opacity as WebGLUniformLocation, this.opacity);
     gl.drawArrays(gl.LINES, 0, this.numParticles * 2);
   }

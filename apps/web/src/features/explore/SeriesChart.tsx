@@ -1,8 +1,4 @@
-/**
- * Thin imperative ECharts wrapper: init once on a ref, setOption on data
- * change, dispose on unmount, resize via ResizeObserver. No echarts-for-react
- * — the bundle stays lean with explicit component registration.
- */
+/** The time-series chart: daily values and their 7-day mean (ECharts line). */
 import { LineChart } from "echarts/charts";
 import {
   DataZoomComponent,
@@ -13,8 +9,9 @@ import {
 import * as echarts from "echarts/core";
 import type { EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
-import { useEffect, useRef } from "react";
+import { useMemo } from "react";
 import { rollingMean, type SeriesPoint } from "../../lib/series";
+import { useEChart } from "../../lib/useEChart";
 
 echarts.use([
   LineChart,
@@ -132,26 +129,6 @@ function buildOption(points: SeriesPoint[], unit: string): EChartsCoreOption {
 }
 
 export function SeriesChart({ points, unit }: { points: SeriesPoint[]; unit: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<ReturnType<typeof echarts.init> | null>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const chart = echarts.init(el, undefined, { renderer: "canvas" });
-    chartRef.current = chart;
-    const observer = new ResizeObserver(() => chart.resize());
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      chart.dispose();
-      chartRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    chartRef.current?.setOption(buildOption(points, unit), { notMerge: true });
-  }, [points, unit]);
-
+  const ref = useEChart(useMemo(() => buildOption(points, unit), [points, unit]));
   return <div ref={ref} className="series-chart" data-testid="series-chart" />;
 }

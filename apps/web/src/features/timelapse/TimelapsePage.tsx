@@ -26,6 +26,7 @@ import {
   buildTimelapseRequest,
   middleWindow,
   pacingSummary,
+  resolveRoi,
 } from "../../lib/timelapse";
 import { useRoiStore } from "../../stores/roiStore";
 import { useTimelapseStore } from "../../stores/timelapseStore";
@@ -33,8 +34,8 @@ import { AvailabilityTimeline } from "./AvailabilityTimeline";
 import { Inspector } from "./Inspector";
 import { ProgramMonitor, type LiveRun } from "./ProgramMonitor";
 import { RenderGallery } from "./RenderGallery";
-
-type DockTab = "availability" | "renders";
+import { StudioBar } from "./StudioBar";
+import { StudioDock, type DockTab } from "./StudioDock";
 
 /** Timelapse Studio ("Cut"): an editing-suite for broadcast-quality, honest timelapse. */
 export function TimelapsePage() {
@@ -248,30 +249,16 @@ export function TimelapsePage() {
     setActiveRenderId(r.id);
   };
 
-  const clipLabel = clipTimecode(roi, form.title, pacing);
-  const steps = flowState(!!roi && !!productKey, running);
-
   return (
     <div className="cut-studio">
-      <header className="cut-bbar">
-        <span className="cut-rec" aria-hidden />
-        <span className="cut-brand">Studio</span>
-        <div className="cut-flow" aria-label="Flow">
-          {steps.map((s) => (
-            <span key={s.label} className={`cut-flow-step ${s.state}`}>
-              {s.label}
-            </span>
-          ))}
-        </div>
-        <span className="cut-clip mono">{clipLabel}</span>
-        <button
-          className="mini cut-new"
-          onClick={clearMonitor}
-          title="Clear the monitor for a new clip"
-        >
-          ＋ New
-        </button>
-      </header>
+      <StudioBar
+        roi={roi}
+        title={form.title}
+        pacing={pacing}
+        setup={!!roi && !!productKey}
+        running={running}
+        onNew={clearMonitor}
+      />
 
       <div className="cut-monitor-wrap">
         <ProgramMonitor
@@ -309,111 +296,34 @@ export function TimelapsePage() {
         submitError={error}
       />
 
-      <section className="cut-dock">
-        <div className="cut-dock-tabs" role="tablist" aria-label="Dock">
-          <button
-            role="tab"
-            id="dock-tab-availability"
-            aria-controls="dock-panel"
-            aria-selected={dockTab === "availability"}
-            className={dockTab === "availability" ? "sel" : ""}
-            onClick={() => setDockTab("availability")}
-          >
-            Availability
-          </button>
-          <button
-            role="tab"
-            id="dock-tab-renders"
-            aria-controls="dock-panel"
-            aria-selected={dockTab === "renders"}
-            className={dockTab === "renders" ? "sel" : ""}
-            onClick={() => setDockTab("renders")}
-          >
-            Renders
-          </button>
-        </div>
-        <div
-          className="cut-dock-body"
-          role="tabpanel"
-          id="dock-panel"
-          aria-labelledby={
-            dockTab === "availability" ? "dock-tab-availability" : "dock-tab-renders"
-          }
-        >
-          {dockTab === "availability" ? (
-            <AvailabilityTimeline
-              preflight={preflight}
-              loading={preflightQ.isFetching}
-              error={
-                preflightQ.error instanceof ApiError
-                  ? preflightQ.error.detail
-                  : preflightQ.error
-                    ? String(preflightQ.error)
-                    : null
-              }
-              primary={datasetId}
-            />
-          ) : (
-            <RenderGallery
-              activeId={activeRenderId}
-              onSelect={selectRender}
-              onDeleted={(id) => {
-                if (id === activeRenderId) clearMonitor();
-              }}
-              onRenderFinal={renderFinal}
-            />
-          )}
-        </div>
-      </section>
+      <StudioDock
+        tab={dockTab}
+        onTab={setDockTab}
+        availability={
+          <AvailabilityTimeline
+            preflight={preflight}
+            loading={preflightQ.isFetching}
+            error={
+              preflightQ.error instanceof ApiError
+                ? preflightQ.error.detail
+                : preflightQ.error
+                  ? String(preflightQ.error)
+                  : null
+            }
+            primary={datasetId}
+          />
+        }
+        renders={
+          <RenderGallery
+            activeId={activeRenderId}
+            onSelect={selectRender}
+            onDeleted={(id) => {
+              if (id === activeRenderId) clearMonitor();
+            }}
+            onRenderFinal={renderFinal}
+          />
+        }
+      />
     </div>
   );
-}
-
-/** The four flow labels + their state for the top bar. */
-function flowState(setup: boolean, running: boolean) {
-  return [
-    { label: "Area", state: setup ? "done" : "now" },
-    { label: "Span", state: setup ? "done" : "" },
-    { label: "Look", state: setup && !running ? "now" : setup ? "done" : "" },
-    { label: "Render", state: running ? "now" : "" },
-  ] as const;
-}
-
-function clipTimecode(
-  roi: RoiIn | null,
-  title: string,
-  pacing: { frames: number; fps: number } | null,
-): string {
-  const name = title.trim() || (roi ? "Untitled clip" : "No region");
-  if (!pacing) return name;
-  const secs = pacing.fps > 0 ? pacing.frames / pacing.fps : 0;
-  return `${name} · ${pacing.frames} frames · ${secs.toFixed(1)}s`;
-}
-
-type Aoi = { id: number; name: string; roi: RoiIn };
-type Preset = {
-  name: string;
-  bbox: { west: number; south: number; east: number; north: number };
-  polygon?: RoiIn | null;
-};
-
-/** Resolve the ROI-source key to a concrete ROI (current map / AOI / preset). */
-function resolveRoi(
-  source: string,
-  currentRoi: RoiIn | null,
-  aois: Aoi[] | undefined,
-  presets: Preset[] | undefined,
-): RoiIn | null {
-  if (source === "current") return currentRoi;
-  if (source.startsWith("aoi:")) {
-    const id = Number(source.slice(4));
-    return aois?.find((a) => a.id === id)?.roi ?? null;
-  }
-  if (source.startsWith("preset:")) {
-    const name = source.slice(7);
-    const p = presets?.find((x) => x.name === name);
-    if (!p) return null;
-    return p.polygon ?? { kind: "bbox", ...p.bbox };
-  }
-  return null;
 }

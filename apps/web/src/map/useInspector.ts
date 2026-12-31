@@ -133,17 +133,7 @@ async function sampleAt(
 
   const { window, period } = useDateStore.getState();
   const roi = useRoiStore.getState().roi;
-  const tiles = buildTilesRequest(
-    {
-      dataset: layer.dataset,
-      product: layer.product,
-      vizOverrides: layer.vizOverrides,
-      autoRange: layer.autoRange,
-      ref: layer.ref,
-    },
-    roi,
-    window,
-  );
+  const tiles = buildTilesRequest(layer, roi, window);
   // Reuse the layer's composite params; a point value ignores viz, and the
   // server ignores the extra field — no separate request builder needed.
   const request: InspectRequest = { ...tiles, lon: wrapLon(lngLat.lng), lat: lngLat.lat };

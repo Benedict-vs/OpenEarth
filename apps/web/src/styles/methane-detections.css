@@ -1,0 +1,458 @@
+/* Detection feed */
+.detection-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.detection-card {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.detection-card:hover {
+  border-color: var(--muted);
+}
+.detection-card.active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card-q {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 4px 0;
+}
+.card-meta {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.method-tag,
+.flag-tag,
+.status-chip {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.method-tag {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.flag-tag {
+  background: #3a2a12;
+  color: #f0a336;
+}
+.status-chip.candidate {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.status-chip.accepted {
+  background: #12331c;
+  color: #3fb950;
+}
+.status-chip.rejected {
+  background: #3a1417;
+  color: var(--danger);
+}
+
+/* Detail */
+.detection-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.detail-date {
+  font-size: 15px;
+  font-weight: 600;
+}
+.numbers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.numbers-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 3px 0;
+}
+.numbers-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mc-histogram {
+  height: 160px;
+  width: 100%;
+}
+.hist-block h4 {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.review-row {
+  display: flex;
+  gap: 8px;
+}
+.notes-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.notes-row textarea {
+  min-height: 44px;
+  resize: vertical;
+}
+.validate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.verdict {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.verdict.confirmed {
+  background: #12331c;
+  color: #3fb950;
+}
+.verdict.plausible {
+  background: #3a2a12;
+  color: #f0a336;
+}
+.verdict.contradicted,
+.verdict.unvalidated,
+.verdict.none {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+/* ML tier — candidate ranker (never an autonomous detector) */
+.ml-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.ml-scan-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ml-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #2a1f45;
+  color: #b794f6;
+}
+.ml-scan-caption {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+.ml-scan-window {
+  font-size: 11px;
+  margin: 0;
+}
+.ml-scan-button {
+  margin-top: 2px;
+}
+.source-filter {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+/* Detection-feed flag filter */
+.feed-filter {
+  margin-bottom: 8px;
+}
+.feed-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feed-filter-toggle {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.feed-filter-count {
+  font-size: 11px;
+  margin-left: auto;
+}
+.feed-filter-body {
+  margin-top: 6px;
+  padding: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.tag-chip:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.tag-chip.require {
+  background: var(--accent-dim);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.tag-chip.exclude {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.tag-chip.exclude .tag-label {
+  text-decoration: line-through;
+}
+.tag-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.feed-filter-help {
+  margin: 6px 0 0;
+  font-size: 11px;
+}
+.feed-filter-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.source-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.source-badge.physics {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.source-badge.ml {
+  background: #2a1f45;
+  color: #b794f6;
+}
+.score-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+}
+.ml-candidate-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 8px 10px;
+  border: 1px solid #3a2f55;
+  border-radius: var(--radius);
+  background: #1c1730;
+  color: var(--text);
+}
+.ml-chip-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.model-chip {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.disagreement {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.disagreement.agree {
+  background: #12331c;
+  color: #3fb950;
+}
+/* Physics ran on the same scene but found no plume — ML and physics disagree. */
+.disagreement.no-plume {
+  background: #3a2a12;
+  color: #f0a336;
+}
+/* No physics run exists for the scene — neutral, not a disagreement. */
+.disagreement.not-run {
+  background: #23262d;
+  color: var(--muted);
+}
+.ml-q-note {
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+/* Phase 7 inversion/mask diagnostics (fixes 2, 3, 4) */
+.diagnostics {
+  margin-top: 8px;
+}
+.flag-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.flag-hint {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #3a2a12;
+  color: #f0a336;
+  cursor: help;
+}
+.diag-table td,
+.diag-table th {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Reference mode radio (RunPanel) + reference block (detail) — Phase 8 */
+.reference-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  margin: 0;
+}
+.reference-mode legend {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.reference-mode label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.reference-mode p {
+  margin: 2px 0 0;
+}
+.reference-block {
+  margin-top: 10px;
+}
+.reference-block h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+.contamination-hint {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-left: 3px solid #f0a336;
+  background: color-mix(in srgb, #3a2a12 55%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.contamination-hint p {
+  margin: 0 0 6px;
+}
+
+/* Noise-floor context (fix 1 + fix 9b) */
+.floor-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #3a2a12;
+  color: #f0a336;
+  cursor: help;
+}
+.floor-note {
+  font-size: 12px;
+  margin: 6px 0;
+  cursor: help;
+}
+.floor-note.below {
+  color: #f0a336;
+}
+.floor-context {
+  font-size: 11px;
+  margin-top: 4px;
+  cursor: help;
+}
+.flare-state {
+  font-size: 12px;
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-left: 2px solid #f0a336;
+  background: rgba(240, 163, 54, 0.08);
+  color: #f0a336;
+  cursor: help;
+}
+
+/* Validation panel */
+.validation-panel summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.import-row {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.event-list li {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+.event-source {
+  color: var(--accent);
+}

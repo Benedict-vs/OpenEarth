@@ -1,0 +1,318 @@
+/* ── Catalog browser ───────────────────────────────────────── */
+
+.catalog-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.catalog-browser label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.product-description {
+  font-size: 12px;
+  margin: 0;
+  max-height: 5.5em;
+  overflow-y: auto;
+}
+
+/* ── Layer panel ───────────────────────────────────────────── */
+
+.layer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.layer-row {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layer-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.layer-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+button.icon {
+  padding: 1px 7px;
+  line-height: 1.4;
+}
+button.icon.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.badge {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.badge.error {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.layer-error {
+  font-size: 12px;
+  margin: 0;
+}
+
+.layer-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0;
+}
+.layer-ref-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.layer-ref-inputs {
+  display: flex;
+  gap: 4px;
+}
+.layer-ref-inputs input {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+
+input[type="range"] {
+  width: 100%;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+/* ── ROI toolbar + time model (window / period) ────────────── */
+
+.roi-toolbar,
+.window-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.window-center {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.window-presets {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.window-presets .chip {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.window-presets .chip.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+.window-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.window-custom.active {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.window-custom input {
+  width: 48px;
+  padding: 2px 4px;
+}
+
+.window-caption {
+  margin: 0;
+  font-size: 11px;
+}
+
+/* Archive coverage hint under a picker bounded by the product's mission dates. */
+.window-coverage,
+.period-coverage {
+  margin: 0;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.window-picker.compact {
+  gap: 5px;
+}
+
+.window-picker.compact .window-caption {
+  font-size: 10px;
+}
+
+/* Period control: from/to pair with a leading label. */
+.period-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.period-label {
+  font-size: 12px;
+}
+
+.period-picker.compact {
+  gap: 3px;
+}
+
+.period-picker.compact .date-inputs {
+  gap: 6px;
+}
+
+.roi-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.roi-buttons button.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+.roi-summary {
+  margin: 0;
+  font-size: 12px;
+}
+
+.roi-preset-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.roi-preset-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+button.danger:hover {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.date-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.date-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+}
+
+.date-inputs input {
+  width: 100%;
+}
+
+/* Typeable date field (DateField): text entry + optional native calendar. */
+.date-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.date-field .date-text {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.date-field .date-text.invalid {
+  border-color: var(--danger);
+  outline-color: var(--danger);
+}
+button.date-cal-button {
+  flex: none;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1;
+  background: transparent;
+  color: var(--muted);
+}
+button.date-cal-button:hover {
+  color: inherit;
+}
+/* Rendered (showPicker needs layout) but invisible and inert. */
+.date-native {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.date-note {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  font-size: 10.5px;
+  color: #f0a336;
+  white-space: nowrap;
+}
+.period-shift {
+  display: flex;
+  gap: 4px;
+}
+.period-shift button {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}

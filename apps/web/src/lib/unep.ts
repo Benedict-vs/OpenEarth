@@ -1,5 +1,6 @@
 import type { Site, SiteIn, UnepComparison, UnepPlume, UnepSource } from "../api/types";
-import { KM_PER_DEG, formatEmission, type NumberRow } from "./methane";
+import { KM_PER_DEG } from "./analysisArea";
+import { formatEmission, type NumberRow } from "./methane";
 
 /** Map layers of the published outlines, bottom first; LabMap keeps them above a detection's own. */
 export const UNEP_OUTLINE_LAYERS = ["unep-outline-edge", "unep-outline"] as const;

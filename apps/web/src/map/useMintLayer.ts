@@ -112,19 +112,7 @@ export function useMintLayer(layer: Layer): void {
   const roi = useRoiStore((state) => state.roi);
   const window = useDateStore((state) => state.window);
 
-  const paramsKey = JSON.stringify(
-    buildTilesRequest(
-      {
-        dataset: layer.dataset,
-        product: layer.product,
-        vizOverrides: layer.vizOverrides,
-        autoRange: layer.autoRange,
-        ref: layer.ref,
-      },
-      roi,
-      window,
-    ),
-  );
+  const paramsKey = JSON.stringify(buildTilesRequest(layer, roi, window));
 
   useEffect(() => {
     void mintLayerNow(layer.id);

@@ -17,7 +17,6 @@ import type {
   ScreeningRequest,
   Site,
   SiteIn,
-  SitePatch,
   Validation,
   ValidationImport,
   UnepComparison,
@@ -42,15 +41,6 @@ export function useCreateSite() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: SiteIn) => apiPost<Site>("/api/methane/sites", body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: SITES_KEY }),
-  });
-}
-
-export function usePatchSite() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: SitePatch }) =>
-      apiPatch<Site>(`/api/methane/sites/${id}`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: SITES_KEY }),
   });
 }
@@ -157,14 +147,6 @@ export function usePatchDetection() {
       void qc.invalidateQueries({ queryKey: ["methane", "detections"] });
       void qc.invalidateQueries({ queryKey: ["methane", "detection", vars.id] });
     },
-  });
-}
-
-export function useDeleteDetection() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => apiDelete(`/api/methane/detections/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["methane", "detections"] }),
   });
 }
 

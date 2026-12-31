@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useCreateSite, useDeleteSite, useSites } from "../../api/methaneQueries";
 import type { SiteIn } from "../../api/types";
-import { parseNumberInput } from "../../lib/methane";
+import { parseNumberInput } from "../../lib/numberInput";
 import { useMethaneStore } from "../../stores/methaneStore";
 
 export function SiteList({ onScreen }: { onScreen: () => void }) {

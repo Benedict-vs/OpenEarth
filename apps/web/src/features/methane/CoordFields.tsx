@@ -4,7 +4,8 @@
  * With `optional`, emptying both fields commits `null` (e.g. "no source point").
  */
 import { useState } from "react";
-import { isValidLatLon, parseNumberInput } from "../../lib/methane";
+import { isValidLatLon } from "../../lib/analysisArea";
+import { parseNumberInput } from "../../lib/numberInput";
 
 interface LatLon {
   lat: number;

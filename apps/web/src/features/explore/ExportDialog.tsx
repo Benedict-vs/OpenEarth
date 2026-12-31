@@ -88,17 +88,7 @@ export function ExportDialog({ layer, onClose }: { layer: Layer; onClose: () => 
 
   const submitGeotiff = () => {
     if (!roi) return;
-    const tiles = buildTilesRequest(
-      {
-        dataset: layer.dataset,
-        product: layer.product,
-        vizOverrides: layer.vizOverrides,
-        autoRange: layer.autoRange,
-        ref: layer.ref,
-      },
-      roi,
-      useDateStore.getState().window,
-    );
+    const tiles = buildTilesRequest(layer, roi, useDateStore.getState().window);
     const parsedScale = Number.parseInt(scaleM, 10);
     // Spread carries the (server-ignored) viz field; roi is re-narrowed non-null.
     const body: ExportGeotiffRequest = {
@@ -129,17 +119,7 @@ export function ExportDialog({ layer, onClose }: { layer: Layer; onClose: () => 
   const downloadPng = () => {
     setPngBusy(true);
     setPngError(null);
-    const tiles = buildTilesRequest(
-      {
-        dataset: layer.dataset,
-        product: layer.product,
-        vizOverrides: layer.vizOverrides,
-        autoRange: layer.autoRange,
-        ref: layer.ref,
-      },
-      roi,
-      useDateStore.getState().window,
-    );
+    const tiles = buildTilesRequest(layer, roi, useDateStore.getState().window);
     const body: ThumbnailRequest = { ...tiles, width: 2048 };
     exportPngBlob(body)
       .then((blob) => triggerBlobDownload(blob, `${layer.dataset}_${layer.product}.png`))
