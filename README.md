@@ -91,6 +91,7 @@ Common tasks:
 
 ```bash
 make test                      # offline unit tests (no Earth Engine needed)
+make e2e                       # browser tests, also offline (first: pnpm --dir apps/web exec playwright install chromium)
 make lint typecheck            # ruff + mypy --strict
 make gen                       # regenerate OpenAPI schema + TS client types after API changes
 OPENEARTH_EE_TESTS=1 uv run pytest -m ee   # live EE tests (opt-in; never in CI)

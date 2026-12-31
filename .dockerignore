@@ -5,6 +5,8 @@ data
 **/.venv
 **/node_modules
 **/dist
+apps/web/dist-e2e
+apps/web/test-results
 **/__pycache__
 **/*.pyc
 .mypy_cache
