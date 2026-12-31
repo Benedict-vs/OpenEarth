@@ -314,6 +314,13 @@ are in this repository as calibration events (§8.2).
   identical. Four Corners 33.1 → 19.6 (one pair had read 88.9 t/h against its old reference),
   Basra 16.6 → 15.7, Upper Silesia 32.2 → 41.1; the rest unchanged. In three of the seven no candidate
   passed, and the pair carries `reference_mismatch`.
+  *Update (2026-12-31), v5 beside v4 (`noise_floor_v5.json`, ALGO 15, composite reference, the same 35 targets).* A detection
+  is read against the floor of the reference it was made with: v4 for one reference, v5 for the composite. The pooled floor falls from 23.1 to
+  17.3 t/h, but 29 instead of 26 of the 35 scenes "detect" something. Over the 26 scenes with a rate in both, the median ratio is 0.70. Per site, v4 → v5:
+  Korpezhe 16.4 → 6.0, Hassi Messaoud 23.8 → 5.8, Permian 29.7 → 20.8, Upper Silesia 41.1 → 24.7, Basra 15.7 → 16.0, Four Corners 19.6 → 20.7,
+  Galkynysh 11.8 → 454. The last one is the median of two scenes (78 and 830 t/h); v4 had only one there. In the 830 t/h scene the five days, all
+  9 to 50 days later, agree with each other and the target differs from them over a large area. These runs give no source point, so they
+  report the strongest blob of the chip.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
