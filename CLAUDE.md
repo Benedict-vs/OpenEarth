@@ -94,16 +94,17 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     is mandatory wherever a layer shows.
   - `geometry.py` — `BBox`/`PolygonROI` validate on construction; pure-python `is_global`,
     aspect math (no EE round-trips).
-  - `timelapse.py` — Phase 4 base + Phase 10 production pass. Pure layer: `frame_windows`
-    (interval/monthly/quarterly stepping) + Pillow annotations (`scale_bar_spec`/
-    `render_colorbar`/`annotate_frame`), offline-tested. EE + encoding layer: `render_frames`
+  - `timelapse.py` — Phase 4 base + Phase 10 production pass; the only timelapse module that
+    contacts EE. The pure steps are siblings: `timelapse_windows.py` (`frame_windows`:
+    interval/monthly/quarterly stepping), `timelapse_annotate.py` (`scale_bar_spec`/
+    `render_colorbar`/`annotate_frame`), `timelapse_post.py`, `timelapse_movie.py`. `render_frames`
     (one geometry + ONE exposure per render; per-window `build_composite(mode=mean|median|
     clearest)` over the source ladder — primary → HLS on empty when enabled — → `thumb_url` →
     PNG fetch → post-processing → burn-in, dense re-index, empty-vs-failed status, atomic
     **manifest v2**: per-frame `{source, valid_fraction, filled_fraction}` + `composite`/`post`/
-    `native_max_dim`/`tone`) and `encode_movie` (mp4/webm via imageio-ffmpeg at explicit
-    constant quality `X264_CRF` 18 / `VP9_CRF` 30 — never imageio's implicit quality default —
-    gif via Pillow). Fully-auto RGB vis = sampled sequence exposure (`rgb_range_stats` p1/p99 on
+    `native_max_dim`/`tone`). `timelapse_movie.py`: `encode_movie` (mp4/webm via imageio-ffmpeg at
+    explicit constant quality `X264_CRF` 18 / `VP9_CRF` 30 — never imageio's implicit quality
+    default — gif via Pillow) + cards, crops, watermark. Fully-auto RGB vis = sampled sequence exposure (`rgb_range_stats` p1/p99 on
     ≤5 windows → envelope; HDR sequences get ONE fixed highlight-shoulder LUT recorded as
     manifest `tone`, so snow keeps texture without exposure pumping). Resolution may upscale
     past native (decision-9 REVERSED in acceptance): `native_max_dim` is a readout, not a

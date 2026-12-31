@@ -20,16 +20,15 @@ ML training (packages/ml)            ← Phase 5 (torch; the API serves ONNX onl
 - **`openearth-core`** with the v1 library ported and all audited defects fixed:
   - unified **catalog** (`DatasetSpec`/`ProductSpec` generalize the three v1 registries;
     46 products across s5p/s2/s1; ROI presets + 7 methane sites with date hints),
-  - **providers** for S2 (L2A default, TOA-pinned methane proxies, s2cloudless null-guard,
-    single-scene guard), S1 (orbit-pass/relative-orbit filters, optional speckle reduction),
-    S5P (valid-range masking), ERA5 (fixed direction conventions),
+  - **providers** for S2 (L2A default, TOA-pinned methane proxies, s2cloudless null-guard), S1 (orbit-pass/relative-orbit filters, optional speckle reduction),
+    S5P (valid-range masking),
   - **`ee.client.ee_call()`** — one global semaphore (default 8) + tenacity retry with
     exponential backoff/jitter on quota/timeout, classified via the ported error taxonomy,
   - **`ee.render`** — tile URL minting with `expires_at` (~4 h getMapId assumption),
     cosine-corrected thumbnail dimensions (pure function), GeoTIFF fast path,
   - **`methane.wind`** — overpass-matched ERA5 sampling; `wind_to_deg`/`wind_from_deg`
     explicit and unit-tested (v1 mislabeled the convention),
-  - composites, vegetation/water masking, source classification, smoothing.
+  - composites, vegetation/water masking, source classification.
 
 ## Built in Phase 1
 
@@ -129,7 +128,7 @@ in `packages/core/src/openearth/methane/`, all offline unit-tested.
 Compare + Timelapse, then the v1 Streamlit app retired (parity reached — see
 `docs/parity-checklist.md`).
 
-- **Timelapse core** (`packages/core/src/openearth/timelapse.py`) — pure layer: `frame_windows`
+- **Timelapse core** (`packages/core/src/openearth/timelapse*.py`) — pure layer: `frame_windows`
   (interval/monthly/quarterly stepping, budget-guarded) and Pillow annotation helpers
   (`scale_bar_spec`, `render_colorbar`, `annotate_frame`), all offline-tested. EE + encoding
   layer: `render_frames` (one geometry + one vis range for the whole render, per-window mean
