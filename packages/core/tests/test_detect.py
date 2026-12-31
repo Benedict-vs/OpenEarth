@@ -203,17 +203,16 @@ def test_mbmp_flare_state_transition_suppressed(monkeypatch: pytest.MonkeyPatch)
     assert result.n_hot_reference == 16  # the 4×4 cluster (post-floor, pre-dilation)
     assert result.n_hot_target == 0
     assert not result.plume.mask[10:14, 10:14].any()
-    assert result.flare_distance_m is None  # no source: a flare in the area is only a fact
-    assert "flare_at_source" not in result.flags
+    assert result.flare_distance_m is None  # no source to measure from
 
-    # It is a warning only close to a given source, where it can hide a plume.
-    for rc, near in (((12, 20), True), ((12, 45), False)):
+    # With a source its distance is recorded. It is a fact and raises no flag (methods §8.8).
+    for rc in ((12, 20), (12, 45)):
         result = analyze(
             _BBOX, target.scene_id, source_lonlat=_lonlat_of(*rc), mc=McParams(n=50, seed=0)
         )
         # The nearest hot pixel is in column 13, and a pixel is 20 m wide.
         assert result.flare_distance_m == pytest.approx((rc[1] - 13) * 20, rel=0.05)
-        assert ("flare_at_source" in result.flags) is near
+        assert not [f for f in result.flags if "flare" in f]
 
 
 def test_progress_called_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -356,14 +355,14 @@ def test_reference_contamination_needs_enhancement_at_the_plume(
         mc=McParams(n=50, seed=1),
     )
     assert result.plume.n_pixels > 0
-    # At a given source it came up as often without a plume on the reference day (methods §8.7).
+    # At a given source it came up as often without a plume on the reference day (methods §8.8).
     assert ("possible_reference_contamination" in result.flags) is (expected and not with_source)
 
 
 def test_reference_from_another_tile_or_orbit_is_no_warning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """It adds 2 to 6 % noise, not enough to doubt a result (methods §8.7)."""
+    """It adds 2 to 6 % noise, not enough to doubt a result (methods §8.8)."""
     target = S2Scene(
         "20180619T074619_20180619T075534_T39RUN",
         datetime(2018, 6, 19, 7, 46, tzinfo=UTC),
@@ -692,7 +691,7 @@ def test_linked_mask_counts_as_at_the_source(monkeypatch: pytest.MonkeyPatch) ->
         _BBOX, "20180619T074619_x", source_lonlat=_lonlat_of(30, 12), mc=McParams(n=50, seed=1)
     )
     assert result.plume.source_linked
-    assert result.flags == []  # as often right as a direct hit (methods §8.7)
+    assert result.flags == []  # as often right as a direct hit (methods §8.8)
     assert result.source_distance_m is not None
     assert result.source_distance_m > 200
 

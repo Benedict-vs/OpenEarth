@@ -3,7 +3,7 @@
 Loads the packaged ``noise_floor_v4.json`` (frozen by ``scripts/noise_floor.py``) and
 resolves the floor of a site: the median Q this pipeline retrieves from plume-free scene
 pairs there, or a pooled global floor for unknown/custom sites. Context shown before a run.
-Never a verdict on a result: on UNEP's images most real plumes lie below it (methods §8.7).
+Never a verdict on a result: on UNEP's images most real plumes lie below it (methods §8.8).
 """
 
 from __future__ import annotations

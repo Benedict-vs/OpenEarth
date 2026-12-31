@@ -73,7 +73,6 @@ test("a plume too faint for the mask is no plume, without a hint of one", async 
 for (const [what, used, source, label, reason] of [
   ["a mark far from the source", CLEAN, FAR_SOURCE, "Not at your source", "does not touch"],
   ["a clouded reference", CLOUDED, SOURCE, "Comparison day unusable", "looks different"],
-  ["a flare next to the source", FLARE, SOURCE, "Flare at the source", "burns within 300 m"],
   [
     "a mark that also stands out on the reference",
     CONTAMINATED,
@@ -93,6 +92,16 @@ for (const [what, used, source, label, reason] of [
     if (used !== CLOUDED) await expect(tags).toHaveCount(1);
   });
 }
+
+test("a flare next to the source is a note, not a warning", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, FLARE);
+  await expect(app.getByRole("list", { name: "Notes" })).toContainText(
+    /Burning gas flares.*on the comparison day, the nearest \d+ m from the source/,
+  );
+  await expect(warnings(app)).toHaveCount(0);
+  await expect(app.locator(".detection-card.active .flag-tag")).toHaveCount(0);
+});
 
 test("the feed is filtered by warning", async ({ app }) => {
   await openSite(app);

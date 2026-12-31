@@ -1,8 +1,8 @@
-/** What the Lab says about a result: five plain warnings (plus one for ML), and notes.
+/** What the Lab says about a result: three plain warnings (plus one for ML), and notes.
  *
- * The detector raises finer flags. Only those that passed the test on UNEP's images became a
- * warning, several of them under one name (docs/methane_methods.md §8.7). A note states a fact
- * about the run and is no reason to doubt it. */
+ * The detector raises finer flags. Only those that held up on UNEP's images became a warning,
+ * several of them under one name (docs/methane_methods.md §8.8). A note states a fact about
+ * the run. It did not tell right results from wrong ones there. */
 import type { DetectionDetail } from "../api/types";
 
 export interface LabWarning {
@@ -27,7 +27,7 @@ const WARNINGS: readonly WarningSpec[] = [
     label: "Not at your source",
     flags: { source_not_in_mask: "The marked spot does not touch your source point." },
     meaning:
-      "So the rate is not that source's rate. “Source → mask” says how far off it is: a few hundred metres can still be the same plume, more than 1 km never was in our test.",
+      "So the rate is not that source's rate. “Source → mask” says how far off it is: a few hundred metres can still be the same plume, more than 1 km almost never was in our test.",
   },
   {
     id: "comparison_unusable",
@@ -40,16 +40,6 @@ const WARNINGS: readonly WarningSpec[] = [
     },
     meaning:
       "That can hide a plume or read as one. Pin another comparison day. If the target image itself is cloudy, no other day helps.",
-  },
-  {
-    id: "ground_too_bright",
-    label: "Ground too bright to tell",
-    flags: {
-      blind_ground:
-        "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, or has no usable data.",
-    },
-    meaning:
-      "A plume over it is weakened or vanishes: “no plume” is not an answer here, and a rate can be too low.",
   },
   {
     id: "looks_like_ground",
@@ -66,15 +56,6 @@ const WARNINGS: readonly WarningSpec[] = [
       "The method can mistake that for methane. Look at the image before you trust the rate.",
   },
   {
-    id: "flare_at_source",
-    label: "Flare at the source",
-    flags: {
-      flare_at_source: "A gas flare burns within 300 m of your source on one of the two days.",
-    },
-    meaning:
-      "Its heat covers methane next to it: “no plume” is not an answer here, and a rate can be wrong.",
-  },
-  {
     id: "ml_negative",
     label: "ML footprint is negative",
     flags: {
@@ -85,6 +66,8 @@ const WARNINGS: readonly WarningSpec[] = [
 ];
 
 const NOTES: Record<string, string> = {
+  blind_ground:
+    "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, or has no usable data. A plume over it looks weaker or vanishes. In our test plumes were still found about as often as elsewhere.",
   sparse_chip: "Less than 70% of the area has data in the target image.",
   source_outside_chip:
     "The source point lies outside the analysis area and was not used. Centre the area on the source.",
@@ -116,7 +99,7 @@ export function warningInfo(id: string): { label: string; meaning: string } {
   return { label: spec?.label ?? id, meaning: spec?.meaning ?? "" };
 }
 
-/** Facts about the run that are no reason to doubt it, one sentence each. */
+/** Facts about the run, not warnings. */
 export function labNotes(detail: Pick<DetectionDetail, "flags" | "result">): string[] {
   const known = new Set([NO_PLUME, ...WARNINGS.flatMap((w) => Object.keys(w.flags))]);
   const notes = detail.flags

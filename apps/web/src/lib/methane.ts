@@ -162,7 +162,7 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =
-  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: of UNEP's strong plumes on fresh scenes the test found 23 of 28 above the upper rate, and still 3 of 27 below the lower one. So finding nothing does not prove that the source emits less";
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes are harder: of UNEP's plumes on fresh images we found 72 of 120 above the upper rate, 49 of 98 between the two and 22 of 104 below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =

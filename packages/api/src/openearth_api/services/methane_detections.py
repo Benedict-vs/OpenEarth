@@ -139,7 +139,7 @@ def _physics_agreements(session: Session, marks: Sequence[_MlMark]) -> list[str]
     ``agree``: a physics run of the same site and scene marks some of the same ground.
     ``physics_elsewhere``: it marks another place. ``physics_no_plume``: it found nothing.
     ``physics_not_run``: there is none. That physics marks *anything* that day says nothing
-    about the ML mark (methods §8.7), so the places are compared.
+    about the ML mark (methods §8.8), so the places are compared.
     """
     if not marks:
         return []
@@ -181,7 +181,7 @@ def derive_physics_agreement(
 
 
 # Flags an earlier version stored that the app no longer shows, because they failed the test
-# on UNEP's images (methods §8.5 and §8.7). The row keeps them.
+# on UNEP's images (methods §8.5 and §8.8). The row keeps them.
 _RETIRED_FLAGS = frozenset(
     {
         "possible_plume",
@@ -189,7 +189,7 @@ _RETIRED_FLAGS = frozenset(
         "cloudy_chip",
         "cross_tile_reference",
         "different_orbit_reference",
-        "flare_lit_reference",  # the counts are in the result; the flag is now flare_at_source
+        "flare_lit_reference",  # the counts and the distance are in the result
         "flare_lit_target",
         "nan_in_mask",
         "not_b12_dimming",
@@ -287,7 +287,7 @@ def get_detection_detail(engine: Engine, det_id: str) -> DetectionDetailOut:
         result = json.loads(row.result_json)
         if "flags" in result:
             result["flags"] = _flags_of(row)  # same list as the row's own `flags`
-            # Rows from before ALGO 14 hold these two facts only as flags.
+            # Rows from before ALGO 16 hold these two facts only as flags.
             stored = _stored_flags(row.result_json)
             result.setdefault("reference_other_orbit", "different_orbit_reference" in stored)
             result.setdefault("reference_other_tile", "cross_tile_reference" in stored)

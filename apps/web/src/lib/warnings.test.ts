@@ -11,8 +11,6 @@ describe("warnings", () => {
     expect(labels("source_not_in_mask")).toEqual(["Not at your source"]);
     expect(labels("reference_mismatch")).toEqual(["Comparison day unusable"]);
     expect(labels("incomplete_reference")).toEqual(["Comparison day unusable"]);
-    expect(labels("blind_ground")).toEqual(["Ground too bright to tell"]);
-    expect(labels("flare_at_source")).toEqual(["Flare at the source"]);
     expect(labels("net_negative_ime")).toEqual(["ML footprint is negative"]);
     for (const flag of [
       "surface_change",
@@ -32,10 +30,6 @@ describe("warnings", () => {
     expect(warnings[0]?.text).not.toMatch(/comparison day/);
   });
 
-  it("says that no plume is not an answer where the ground hides it", () => {
-    expect(labWarnings(["blind_ground", "no_plume"])[0]?.text).toMatch(/not an answer/);
-  });
-
   it("names a warning for the filter", () => {
     expect(warningInfo("not_at_source").label).toBe("Not at your source");
   });
@@ -48,14 +42,24 @@ describe("notes", () => {
     expect(notes(["no_plume", "surface_change"])).toEqual([]);
   });
 
+  it("keeps bright ground as a fact, because plumes were found as often on it", () => {
+    expect(labels("blind_ground", "no_plume")).toEqual([]);
+    expect(notes(["blind_ground", "no_plume"])).toEqual([
+      expect.stringMatching(/too bright.*found about as often/),
+    ]);
+  });
+
   it("never drops a flag it does not know", () => {
     expect(notes(["brand_new_flag"])).toEqual(["brand_new_flag"]);
   });
 
-  it("mentions a flare away from the source as a fact", () => {
+  it("mentions a flare as a fact, also right at the source", () => {
     expect(notes([], { n_hot_target: 0, n_hot_reference: 0 })).toEqual([]);
     expect(notes([], { n_hot_target: 16, n_hot_reference: 0, flare_distance_m: 641.3 })[0]).toMatch(
       /16 px on the target day, the nearest 641 m from the source/,
+    );
+    expect(notes([], { n_hot_target: 9, n_hot_reference: 0, flare_distance_m: 180 })[0]).toMatch(
+      /9 px on the target day, the nearest 180 m from the source/,
     );
   });
 });

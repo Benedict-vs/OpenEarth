@@ -66,7 +66,7 @@ def test_chip_flags() -> None:
     }
     assert "sparse_chip" in chip_flags(sparse)
 
-    # Bright desert is as blue as thin cloud, so brightness alone says nothing (methods §8.7).
+    # Bright desert is as blue as thin cloud, so brightness alone says nothing (methods §8.8).
     bright = {"B12": np.full(shape, 0.3), "B2": np.full(shape, 0.4)}
     assert chip_flags(bright) == []
 

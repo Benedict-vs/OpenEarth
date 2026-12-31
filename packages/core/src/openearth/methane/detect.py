@@ -93,10 +93,8 @@ AMF_SPREAD_MAX = 0.25
 _DEFAULT_MC = McParams()
 
 # Flag when >5% of masked pixels hit the reporting-LUT high edge (fix 3): on UNEP's images
-# a signal that strong is mostly ground, not a strong plume (methods §8.7).
+# a signal that strong is mostly ground, not a strong plume (methods §8.8).
 _LUT_HI_CLIP_FLAG_FRACTION = 0.05
-# A flare this close to the source (m) can hide a plume there: its pixels are cut out.
-_FLARE_AT_SOURCE_M = 300.0
 
 
 @dataclass(frozen=True)
@@ -147,7 +145,7 @@ class DetectionResult:
     n_hot_target: int = 0
     n_hot_reference: int = 0
     # Ground distance (m) from a given source to the nearest flare pixel of either day; None
-    # without a source or a flare. Flag ``flare_at_source`` up to _FLARE_AT_SOURCE_M.
+    # without a source or a flare. A fact, not a flag: it did not tell where plumes are missed.
     flare_distance_m: float | None = None
     # Ground distance (m) from a given source to the nearest masked pixel; None when
     # no source was given or no plume was found. The flag says *whether* the mask
@@ -444,7 +442,7 @@ def _retrieve_pass(chip: RetrievalChip, amf: float, lut: CH4Lut, mask_lut: CH4Lu
     reference can mimic a plume at the stack. Drop the hot pixels (dilated) from
     the calibration (exclude + robust_cut) and NaN them in ΔR before inversion, so
     a hotspot neither biases c nor invents a plume. The post-floor pixels are kept in
-    ``hot``: near the source they mean that a plume there can be missed (flare_at_source).
+    ``hot``, for their number and their distance to the source.
     """
     spacecraft = chip.scene.spacecraft
     hot = nhi_hot_mask(chip.bands, spacecraft)
@@ -489,7 +487,7 @@ def _reference_contaminated(
 
     Run the same detector on the reference's OWN mask-LUT ΔΩ. If it marks the reported plume's
     peak too, both days show something there. On UNEP's images that is a sign of ground, not of
-    a second plume (methods §8.7), and at a given source it says nothing, so it is not asked
+    a second plume (methods §8.8), and at a given source it says nothing, so it is not asked
     there. Blobs elsewhere do not count: nearly every real chip has one. With no plume at all
     there is no location to test, so any enhancement counts. Zero extra EE round-trips.
     """
@@ -705,15 +703,13 @@ def analyze(
     else:
         flags.extend(_plume_flags(plume, target_chip, ground_change))
     clip_fractions = _clip_fractions(plume, t_pass, r_pass, lut)
-    # The conversion ends there. On real scenes this is mostly ground, not gas (methods §8.7).
+    # The conversion ends there. On real scenes this is mostly ground, not gas (methods §8.8).
     if clip_fractions["target_hi"] > _LUT_HI_CLIP_FLAG_FRACTION:
         flags.append("lut_hi_clipped_mask")
     flare_distance_m: float | None = None
     if source_lonlat is not None and source_rc is not None:
         passes = [t_pass] if r_pass is None else [t_pass, r_pass]
         flare_distance_m = _flare_distance_m(passes, grid, source_lonlat)
-        if flare_distance_m is not None and flare_distance_m <= _FLARE_AT_SOURCE_M:
-            flags.append("flare_at_source")
 
     return DetectionResult(
         target=target,
