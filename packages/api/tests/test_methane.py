@@ -547,6 +547,27 @@ def test_physics_agreement_three_states(tmp_path: Path) -> None:
     assert svc_detections.derive_physics_agreement(engine, 2, "SCENE_PLUME") == "physics_not_run"
 
 
+def test_a_flag_the_app_no_longer_shows_is_dropped_from_stored_runs(tmp_path: Path) -> None:
+    import json
+
+    from sqlmodel import Session
+
+    engine = create_db_engine(tmp_path / "retired.db")
+    migrate(engine)
+    row = _detection_row("old", None)
+    kept = ["source_not_in_mask", "net_negative_ime", "no_plume", "blind_ground"]
+    row.result_json = json.dumps({"flags": [*kept[:3], "possible_plume", kept[3]], "l_m": 1.0})
+    with Session(engine) as session:
+        session.add(row)
+        session.commit()
+
+    detail = svc_detections.get_detection_detail(engine, "old")
+    assert detail.flags == kept
+    assert detail.result == {"flags": kept, "l_m": 1.0}  # nor in the raw result beside it
+    feed = svc_detections.list_detections(engine, None, None, None, limit=10, offset=0)
+    assert [d.flags for d in feed] == [kept]
+
+
 # ── deleted sites never leave dangling detection site_ids (ids are reused) ──
 
 

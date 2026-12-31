@@ -128,7 +128,7 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
                 }
                 for s in result.skipped_references
             ],
-            # Plume-shaped test at the source (ALGO 11): a hint and what it could have seen.
+            # Plume-shaped test at the source (ALGO 11): its score, and what it could have seen.
             "shape_score": result.shape.score if result.shape else None,
             "visible_q50_t_h": result.shape.q50_t_h if result.shape else None,
             "visible_q90_t_h": result.shape.q90_t_h if result.shape else None,

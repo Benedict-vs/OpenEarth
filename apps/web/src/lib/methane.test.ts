@@ -356,10 +356,7 @@ it("shows the ground change only when it was measured", () => {
   expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
 });
 
-it("calls the shape test unconfirmed and says what a plume needs to show up", () => {
-  expect(FLAG_HINTS.possible_plume).toMatch(
-    /unconfirmed.*not evidence.*No rate.*15 of 118.*5 of 125.*half of the sources.*10 km.*13 of 125/,
-  );
+it("says what a plume needs to show up", () => {
   const row = (result: Record<string, unknown>) =>
     detectionNumbers({ flags: [], result } as unknown as DetectionDetail).find(
       (r) => r.label === "Visible from (simulated)",

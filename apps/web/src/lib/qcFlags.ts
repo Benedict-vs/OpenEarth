@@ -35,8 +35,6 @@ export const FLAG_HINTS: Record<string, string> = {
     "the ground under the mask changed brightness by more than 10 % against the reference scene, in bands methane barely affects (soot, a burn scar, water, construction). MBMP reads that as methane, so the rate can be far too high; pin a reference from after the change",
   incomplete_reference:
     "the reference scene has data for less than 95% of the area (or of the 2 km around the source): it is cut off by its tile or swath edge, and nothing can be detected in the missing part. Pin a reference that covers it",
-  possible_plume:
-    "possible plume, unconfirmed: the mask rule finds nothing at the source, but the area downwind of it looks more like a plume than most places in this scene. A reason to look closer, not evidence. No rate is given for it; a Q shown here belongs to another object. On fresh scenes with a 5 km area it came up on 15 of 118 days with a strong plume (5 t/h or more) and on 5 of 125 days without one, but at about half of the sources it made no difference. With a 10 km area it was 15 of 118 and 13 of 125, so there it says almost nothing: a 5 km area is the better try. No hint does not mean no plume",
   blind_ground:
     'more than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane on both days, so the map is exactly zero there, or there is no usable data at all. A plume over it is weakened or vanishes: "no plume" is not an answer here, and a rate can be too low',
   reference_mismatch:
