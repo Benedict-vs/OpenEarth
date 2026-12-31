@@ -79,10 +79,10 @@ export function defaultAnalysisArea(site: Site): AnalysisArea {
  * same-overpass scene — an adjacent tile of the same acquisition images the
  * same plume, so differencing against it would cancel the signal.
  */
-export const REFERENCE_WINDOW_DAYS = 130;
-export const REFERENCE_MIN_DAYS = 1;
+const REFERENCE_WINDOW_DAYS = 130;
+const REFERENCE_MIN_DAYS = 1;
 /** The scene table's ● threshold — the auto picker's `max_cloud`. */
-export const REFERENCE_CLEAR_PCT = 30;
+const REFERENCE_CLEAR_PCT = 30;
 
 const DAY_MS = 86_400_000;
 
@@ -320,7 +320,7 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
 }
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
-export const VISIBLE_FROM_TOOLTIP =
+const VISIBLE_FROM_TOOLTIP =
   "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes do worse: of UNEP's strong plumes on fresh scenes the test found 23 of 28 above the upper rate, and still 3 of 27 below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */

@@ -13,7 +13,7 @@ export function parseManifest(detail: RenderDetail | null | undefined): Timelaps
 }
 
 /** Rendered frames only (a real movie index), in playback order. */
-export function renderedFrames(m: TimelapseManifest): ManifestFrame[] {
+function renderedFrames(m: TimelapseManifest): ManifestFrame[] {
   return m.frames
     .filter((f): f is ManifestFrame & { index: number } => f.index !== null)
     .sort((a, b) => a.index - b.index);

@@ -9,7 +9,6 @@ export type TileResponse = components["schemas"]["TileResponse"];
 export type BBoxIn = components["schemas"]["BBoxIn"];
 export type PolygonIn = components["schemas"]["PolygonIn"];
 export type RoiIn = BBoxIn | PolygonIn;
-export type DateRange = components["schemas"]["DateRangeIn"];
 export type VizOverrides = components["schemas"]["VizOverrides"];
 export type RoiPreset = components["schemas"]["RoiPresetOut"];
 export type AppConfig = components["schemas"]["ConfigOut"];
@@ -19,7 +18,6 @@ export type InspectResult = components["schemas"]["InspectResult"];
 export type ThumbnailRequest = components["schemas"]["ThumbnailRequest"];
 export type ExportGeotiffRequest = components["schemas"]["ExportGeotiffRequest"];
 export type WindField = components["schemas"]["WindFieldOut"];
-export type WindSample = components["schemas"]["WindSampleOut"];
 
 // ── Saved AOIs & workspaces ────────────────────────────────
 export type Aoi = components["schemas"]["AoiOut"];
@@ -27,11 +25,9 @@ export type AoiIn = components["schemas"]["AoiIn"];
 export type Workspace = components["schemas"]["WorkspaceOut"];
 export type WorkspaceIn = components["schemas"]["WorkspaceIn"];
 export type WorkspaceState = components["schemas"]["WorkspaceState"];
-export type WorkspaceLayer = components["schemas"]["WorkspaceLayer"];
 
 // ── Jobs & timeseries ──────────────────────────────────────
 export type JobCreated = components["schemas"]["JobCreated"];
-export type JobOut = components["schemas"]["JobOut"];
 export type TimeseriesRequest = components["schemas"]["TimeseriesRequest"];
 export type TimeseriesResult = components["schemas"]["TimeseriesResultOut"];
 export type TimeseriesPoint = components["schemas"]["TimeseriesPoint"];
@@ -39,7 +35,6 @@ export type TimeseriesPoint = components["schemas"]["TimeseriesPoint"];
 // ── Methane Lab ────────────────────────────────────────────
 export type Site = components["schemas"]["SiteOut"];
 export type SiteIn = components["schemas"]["SiteIn"];
-export type SitePatch = components["schemas"]["SitePatch"];
 export type SceneInfo = components["schemas"]["SceneInfoOut"];
 export type AnalyzeRequest = components["schemas"]["AnalyzeRequest"];
 export type Detection = components["schemas"]["DetectionOut"];
@@ -60,8 +55,6 @@ export type UnepComparison = components["schemas"]["UnepComparisonOut"];
 // ── EMIT plumes (Phase 6) ──────────────────────────────────
 export type EmitPlume = components["schemas"]["EmitPlumeOut"];
 export type EmitPlumes = components["schemas"]["EmitPlumesOut"];
-export type EmitMatch = components["schemas"]["EmitMatchOut"];
-export type EmitMatchResult = components["schemas"]["EmitMatchResult"];
 
 // ── Embeddings Explorer (Phase 6) ──────────────────────────
 export type EmbeddingTile = components["schemas"]["EmbeddingTileOut"];
@@ -88,8 +81,6 @@ export type TimelapseRequest = components["schemas"]["TimelapseRequest"];
 export type TimelapseCreated = components["schemas"]["TimelapseCreated"];
 export type Render = components["schemas"]["RenderOut"];
 export type RenderDetail = components["schemas"]["RenderDetailOut"];
-export type StepConfig = components["schemas"]["StepIn"];
-export type AnnotationsConfig = components["schemas"]["AnnotationsIn"];
 export type GradeConfig = components["schemas"]["GradeIn"];
 export type ExtrasConfig = components["schemas"]["ExtrasIn"];
 export type PreflightRequest = components["schemas"]["PreflightRequest"];
