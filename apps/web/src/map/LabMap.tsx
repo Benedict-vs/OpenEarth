@@ -12,6 +12,7 @@ import type { BBoxIn, EmitPlume, EmitPlumes, Site } from "../api/types";
 import { wrapLon } from "../lib/geo";
 import { analysisAreaToBBox, toImageCoordinates } from "../lib/methane";
 import { UNEP_OUTLINE_LAYERS } from "../lib/unep";
+import { UnepAttribution } from "../features/methane/UnepAttribution";
 import { useMethaneStore } from "../stores/methaneStore";
 import { BASEMAP_STYLES, DEFAULT_BASEMAP } from "./basemap";
 import { UnepLayer } from "./UnepLayer";
@@ -461,7 +462,11 @@ export function LabMap() {
               </span>
             </>
           ) : null}
-          {unepEnabled && unep ? <span>{unep.attribution}</span> : null}
+          {unepEnabled && unep ? (
+            <span>
+              <UnepAttribution />
+            </span>
+          ) : null}
         </div>
       ) : null}
       <UnepLayer mapRef={mapRef} ready={ready} />

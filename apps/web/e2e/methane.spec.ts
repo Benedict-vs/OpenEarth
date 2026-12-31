@@ -106,4 +106,5 @@ test("a UNEP source opens as a site, and UNEP's plume is compared on the same im
   await expect(section).toContainText("Our mask overlaps the plume UNEP published.");
   await expect(section).toContainText("6.5 ± 1.5 t/h");
   await expect(section).toContainText("not independent evidence");
+  await expect(section.getByRole("link", { name: "CC-BY-NC-SA 4.0" })).toBeVisible();
 });

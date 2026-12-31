@@ -269,11 +269,13 @@ that its analysts confirmed in single Sentinel-2 or Landsat images, from 439 sou
   calibration (§8 item 7). With no overlap, the two rates are not about the same object, and the Lab says so.
 
 This is a second analysis of the same image, so it is not independent evidence as EMIT is (§10), and it
-sets no verdict. The table lists confirmed plumes only and its Sentinel-2 images end on 2024-12-30: no entry
-never means "no plume". For four calibration events the overlaps shown equal the frozen baseline v5.4.
+sets no verdict. The table lists confirmed plumes only, does not say which images were looked at without
+finding one, and its Sentinel-2 images end on 2024-12-30: no entry never means "no plume". For four calibration events the overlaps shown equal the frozen baseline v5.4.
 
-The data is CC-BY-NC-SA 4.0. It is downloaded to `data_dir/mars_s2l/` when the layer is first switched on, and
-is never part of this repository.
+The data is CC-BY-NC-SA 4.0 ([dataset](https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L), described in
+[arXiv:2511.21777](https://arxiv.org/abs/2511.21777)). The table and its outlines are downloaded to `data_dir/mars_s2l/`
+when the layer is first switched on, and are never committed. Position, time and rate of sixteen of its plumes
+are in this repository as calibration events (§8.2).
 
 ## 7. Limitations
 

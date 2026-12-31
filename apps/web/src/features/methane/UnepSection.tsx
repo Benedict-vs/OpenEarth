@@ -3,6 +3,7 @@ import type { DetectionDetail } from "../../api/types";
 import { describeApiError } from "../../lib/methane";
 import { comparisonRows, comparisonVerdict, noPlumeText } from "../../lib/unep";
 import { useMethaneStore } from "../../stores/methaneStore";
+import { UnepAttribution } from "./UnepAttribution";
 
 /** What UNEP published for the same image. A comparison only: it changes nothing of ours. */
 export function UnepSection({ detId, detail }: { detId: string; detail: DetectionDetail }) {
@@ -54,7 +55,9 @@ export function UnepSection({ detId, detail }: { detId: string; detail: Detectio
               UNEP analysed the same image, so this is a comparison and not independent evidence.
             </p>
           ) : null}
-          <p className="muted emit-note">{data.attribution}</p>
+          <p className="muted emit-note">
+            <UnepAttribution />
+          </p>
         </>
       ) : null}
     </div>

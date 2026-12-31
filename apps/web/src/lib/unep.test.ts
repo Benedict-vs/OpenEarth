@@ -58,6 +58,8 @@ it("sets our numbers beside UNEP's and says when they are not the same object", 
 
 it("never reads a missing entry as plume-free", () => {
   const empty = { plumes: [], table_end: "2024-12-30", attribution: "" } as UnepComparison;
-  expect(noPlumeText(empty, "2024-07-20T07:16:31Z")).toMatch(/does not mean there was none/);
+  expect(noPlumeText(empty, "2024-07-20T07:16:31Z")).toMatch(
+    /does not mean there was none.*whether UNEP looked/,
+  );
   expect(noPlumeText(empty, "2025-02-01T07:16:31Z")).toMatch(/newer than UNEP's table/);
 });

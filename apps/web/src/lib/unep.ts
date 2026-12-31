@@ -77,5 +77,5 @@ export function comparisonVerdict(plume: UnepPlume): string {
 export function noPlumeText(comparison: UnepComparison, sceneTime: string): string {
   return sceneTime.slice(0, 10) > comparison.table_end
     ? `This image is newer than UNEP's table, which ends on ${comparison.table_end}.`
-    : "UNEP published no plume for this image in this area. That does not mean there was none.";
+    : "UNEP published no plume for this image in this area. That does not mean there was none: the table does not say whether UNEP looked at this image.";
 }
