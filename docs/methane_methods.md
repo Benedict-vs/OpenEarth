@@ -999,8 +999,8 @@ nothing tuned. Of 626 scenes it changed the hint in three, none of them in the i
 **What a scene can show at all.** The test's own noise gives a limit for each scene. For 1500 synthetic plumes added to
 plume-free fields, half are seen at 3.2 · noise · U10 and nine in ten at 6.4 · noise · U10 (Lab: "Visible from (simulated)").
 In UNEP's plume scenes with a limit the medians are 4.4 and 8.7 t/h. That leaves out strong wind and blind ground, and
-with them 56 of 149 strong plumes. Of the other 93, 39 % are above the upper rate of their scene, and 81 % of
-those are found (29 of 36); between the two rates 54 %; below, 31 %. So real plumes do worse than synthetic
+with them 56 of 149 strong plumes. Of the other 93, the test finds 29 of the 36 above the upper rate of their
+scene (81 %), 15 of the 28 between the two rates (54 %) and 9 of the 29 below the lower one (31 %). So real plumes do worse than synthetic
 ones, which would give 66 % found overall against 57 %. The synthetic plumes had winds of 2.7 to 3.8 m/s. For real
 ones the scaling holds up to 6 m/s (33 of 43 above the upper rate found, all rates) and fails beyond (1 of 6),
 so no limit is given there. None is given either where the
