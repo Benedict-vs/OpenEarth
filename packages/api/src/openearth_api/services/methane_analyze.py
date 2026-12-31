@@ -203,7 +203,7 @@ def persist_detection(
         created_at=now,
         updated_at=now,
     )
-    insert_detection(engine, row)
+    insert_detection(engine, settings, row)
     return det_id
 
 

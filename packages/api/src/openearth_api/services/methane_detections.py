@@ -42,9 +42,13 @@ def write_arrays(settings: Settings, det_id: str, **arrays: Any) -> str:
     path = settings.data_dir / array_path
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    with tmp.open("wb") as fh:
-        np.savez_compressed(fh, **arrays)
-    tmp.rename(path)
+    try:
+        with tmp.open("wb") as fh:
+            np.savez_compressed(fh, **arrays)
+        tmp.rename(path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     return array_path
 
 
@@ -55,18 +59,24 @@ def overlay_bounds(grid: GridSpec) -> list[list[float]]:
     return [[west, north], [east, north], [east, south], [west, south]]
 
 
-def insert_detection(engine: Engine, row: Detection) -> None:
+def insert_detection(engine: Engine, settings: Settings, row: Detection) -> None:
     """Insert a runner-written detection row (physics analyze and ML scan).
 
     A site deleted while its job ran must not leave a dangling ``site_id`` — the
     same id-reuse hazard ``delete_site`` guards against — so the row is
     stored unlinked instead of failing the job and losing the finished result.
+    If the insert fails, the row's ``.npz`` goes too: nothing would ever delete it.
     """
-    with Session(engine) as session:
-        if row.site_id is not None and session.get(Site, row.site_id) is None:
-            row.site_id = None
-        session.add(row)
-        session.commit()
+    array_path = row.array_path
+    try:
+        with Session(engine) as session:
+            if row.site_id is not None and session.get(Site, row.site_id) is None:
+                row.site_id = None
+            session.add(row)
+            session.commit()
+    except BaseException:
+        (settings.data_dir / array_path).unlink(missing_ok=True)
+        raise
 
 
 def require_detection(session: Session, det_id: str) -> Detection:

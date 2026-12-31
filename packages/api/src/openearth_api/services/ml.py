@@ -75,22 +75,34 @@ def _model_paths(settings: Settings) -> tuple[Path, Path]:
 
 
 def load_model(settings: Settings) -> dict[str, Any]:
-    """Lazy singleton ORT session + manifest + stats. 503 if the model is absent."""
+    """Lazy singleton ORT session + manifest + stats. 503 if the model is absent or damaged."""
     onnx, manifest_path = _model_paths(settings)
     if not onnx.exists() or not manifest_path.exists():
         raise HTTPException(503, "ML model not installed — see docs/phase5-stage4b-handoff.md")
     with _lock:
         if not _cache:
-            import onnxruntime as ort
-
-            manifest = json.loads(manifest_path.read_text())
-            cs = manifest["channel_stats"]
-            _cache.update(
-                session=ort.InferenceSession(str(onnx), providers=["CPUExecutionProvider"]),
-                manifest=manifest,
-                stats=ChannelStats(tuple(cs["channels"]), tuple(cs["median"]), tuple(cs["mad"])),
-            )
+            try:
+                _cache.update(_read_model(onnx, manifest_path))
+            except Exception as exc:  # onnxruntime's own errors share no narrower base
+                raise HTTPException(
+                    503, f"The ML model or its manifest is unreadable: {exc!r}"
+                ) from exc
     return _cache
+
+
+def _read_model(onnx: Path, manifest_path: Path) -> dict[str, Any]:
+    import onnxruntime as ort
+
+    manifest = json.loads(manifest_path.read_text())
+    missing = {"model_version", "threshold", "min_px", "channel_stats"} - manifest.keys()
+    if missing:
+        raise ValueError(f"manifest without {sorted(missing)}")
+    cs = manifest["channel_stats"]
+    return {
+        "session": ort.InferenceSession(str(onnx), providers=["CPUExecutionProvider"]),
+        "manifest": manifest,
+        "stats": ChannelStats(tuple(cs["channels"]), tuple(cs["median"]), tuple(cs["mad"])),
+    }
 
 
 def ml_status(settings: Settings) -> MlStatusOut:
@@ -238,7 +250,7 @@ def _persist_candidate(
         created_at=now,
         updated_at=now,
     )
-    insert_detection(engine, row)
+    insert_detection(engine, settings, row)
     return det_id
 
 

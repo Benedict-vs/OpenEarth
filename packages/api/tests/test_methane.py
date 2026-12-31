@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from openearth.settings import Settings
 from openearth_api.db import _MIGRATIONS, create_db_engine, migrate
 from openearth_api.deps import ensure_ee
 from openearth_api.services import methane_analyze as svc_analyze
@@ -585,7 +586,8 @@ def test_delete_site_unlinks_detections_and_reused_id_inherits_nothing(tmp_path:
     migrate(engine)
     box = {"kind": "bbox", "west": 53.9, "south": 38.4, "east": 54.0, "north": 38.5}
     site = svc_sites.create_site(SiteIn.model_validate({"name": "A", "bbox": box}), engine)
-    svc_detections.insert_detection(engine, _detection_row("d1", site.id))
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+    svc_detections.insert_detection(engine, settings, _detection_row("d1", site.id))
 
     svc_sites.delete_site(site.id, engine)
     assert _site_ids_of(engine) == {"d1": None}
@@ -599,8 +601,40 @@ def test_delete_site_unlinks_detections_and_reused_id_inherits_nothing(tmp_path:
 def test_insert_detection_unlinks_a_site_deleted_mid_job(tmp_path: Path) -> None:
     engine = create_db_engine(tmp_path / "midjob.db")
     migrate(engine)
-    svc_detections.insert_detection(engine, _detection_row("late", 999))  # site already gone
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+    # The site is already gone.
+    svc_detections.insert_detection(engine, settings, _detection_row("late", 999))
     assert _site_ids_of(engine) == {"late": None}
+
+
+@pytest.mark.parametrize("fails", ["array", "row"])
+def test_failed_detection_leaves_no_array_file(
+    client: TestClient,
+    analyze_ready: None,
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    fails: str,
+) -> None:
+    def write_half_then_fail(fh: Any, **_arrays: Any) -> None:
+        fh.write(b"half")
+        raise OSError("disk full")
+
+    class RefusingSession(svc_detections.Session):
+        def commit(self) -> None:
+            raise OSError("database is locked")
+
+    if fails == "array":
+        monkeypatch.setattr(svc_detections.np, "savez_compressed", write_half_then_fail)
+    else:
+        monkeypatch.setattr(svc_detections, "Session", RefusingSession)
+    body = {
+        "roi": KORPEZHE_SUB,
+        "target_scene_id": "20180619T074619_x",
+        "method": "mbsp",
+    }
+    job = client.post("/api/methane/analyze", json=body).json()
+    _wait_status(client, job["job_id"], "failed")
+    assert list((test_settings.data_dir / "detections").iterdir()) == []
 
 
 def test_migration6_clears_existing_dangling_site_ids(tmp_path: Path) -> None:

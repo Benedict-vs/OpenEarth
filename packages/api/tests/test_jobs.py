@@ -24,7 +24,7 @@ from openearth.settings import Settings
 from openearth_api.app import create_app
 from openearth_api.db import create_db_engine, migrate
 from openearth_api.jobs import MAX_RUNNING_JOBS, JobContext, JobManager
-from openearth_api.models import TERMINAL_STATUSES, Job, utcnow_iso
+from openearth_api.models import Job, utcnow_iso
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -49,7 +49,7 @@ async def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = 5.0) -> 
     deadline = loop.time() + timeout
     while loop.time() < deadline:
         row = mgr.get(job_id)
-        if row is not None and row.status in TERMINAL_STATUSES:
+        if row is not None and row.status not in ("queued", "running"):
             return row
         await asyncio.sleep(0.01)
     raise AssertionError(f"job {job_id} did not terminate within {timeout}s")

@@ -173,17 +173,19 @@ def _encode_all(frames: list[Path], out_dir: Path, plan: _RenderPlan) -> int:
         encode_movie(paths, dest, fmt=plan.fmt, fps=plan.fps, tween=plan.tween)
 
     def encode_with_extras(dest: Path, work: Path, crop: CropRatio | None = None) -> None:
-        composed = compose_extra_frames(
-            frames,
-            work,
-            crop=crop,
-            watermark=extras.watermark,
-            title_card=extras.title_card,
-            end_card=extras.end_card,
-            card_hold=max(1, round(plan.fps * 1.5)),
-        )
-        encode(composed, dest)
-        shutil.rmtree(work, ignore_errors=True)
+        try:
+            composed = compose_extra_frames(
+                frames,
+                work,
+                crop=crop,
+                watermark=extras.watermark,
+                title_card=extras.title_card,
+                end_card=extras.end_card,
+                card_hold=max(1, round(plan.fps * 1.5)),
+            )
+            encode(composed, dest)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
     main = out_dir / f"movie.{plan.fmt}"
     if extras.title_card or extras.end_card or extras.watermark:
@@ -254,6 +256,9 @@ def _run_render(
         if manifest.rendered_count >= (2 if manifest.cancelled else 1):
             movie_bytes = _encode_all(manifest.frame_paths, out_dir, plan)
     except BaseException:
+        # A failed render offers no download, so don't keep the movies it did finish.
+        for movie in out_dir.glob("movie*"):
+            movie.unlink(missing_ok=True)
         _update_row(engine, render_id, status="cancelled" if ctx.cancelled.is_set() else "failed")
         raise
 

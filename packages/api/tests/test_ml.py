@@ -24,6 +24,8 @@ from openearth_api.services import ml as svc_ml
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
+    from openearth.settings import Settings
+
 
 def _wait_succeeded(client: TestClient, job_id: str, timeout: float = 5.0) -> dict:
     deadline = time.monotonic() + timeout
@@ -106,6 +108,29 @@ def test_ml_status_absent_when_no_model(client: TestClient) -> None:
     body = client.get("/api/methane/ml/status").json()
     assert body["model_loaded"] is False
     assert body["model_version"] is None
+
+
+@pytest.mark.parametrize("manifest", ["{ truncated", "[]", '{"model_version": "v1"}'])
+def test_ml_damaged_manifest_is_unavailable_not_an_error(
+    client: TestClient, app: FastAPI, test_settings: Settings, manifest: str
+) -> None:
+    app.dependency_overrides[ensure_ee] = lambda: None
+    models = test_settings.data_dir / "ml" / "models"
+    models.mkdir(parents=True)
+    (models / "plume_unet_v1.onnx").write_bytes(b"not a model")
+    (models / "plume_unet_v1.json").write_text(manifest)
+
+    status = client.get("/api/methane/ml/status")
+    assert status.status_code == 200
+    assert status.json()["model_loaded"] is False
+
+    site_id = client.get("/api/methane/sites").json()[0]["id"]
+    scan = client.post(
+        "/api/methane/ml/scan",
+        json={"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"},
+    )
+    assert scan.status_code == 503
+    assert "unreadable" in scan.json()["detail"]
 
 
 # A chip-sized sub-area — seeded site ROIs are browse-scale and exceed the 20 m limit.

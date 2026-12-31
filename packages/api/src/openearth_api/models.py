@@ -19,8 +19,6 @@ from sqlmodel import Field, SQLModel
 # The lifecycle of a job. Terminal states never transition again.
 JobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]
 
-TERMINAL_STATUSES: frozenset[str] = frozenset({"succeeded", "failed", "cancelled", "interrupted"})
-
 
 def utcnow_iso() -> str:
     """Current UTC time as an ISO-8601 string (second precision is enough)."""
