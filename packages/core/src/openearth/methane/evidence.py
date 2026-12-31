@@ -40,8 +40,8 @@ SURFACE_CHANGE_CUT = 0.10
 SPARSE_FINITE_FRACTION = 0.7
 # A usable reference holds data for at least this fraction of the target's pixels …
 REFERENCE_COVERAGE_MIN = 0.95
-# … and at most this fraction of them looks different. Set on 39 hand-labelled scene pairs
-# and checked on 90 others (methods §7).
+# … and at most this fraction of them looks different. Set on hand-labelled scene pairs and
+# checked on 40 others (methods §7).
 REFERENCE_CHANGED_MAX = 0.12
 # A pixel looks different when B11 changed by about ±30 % relative to the scene (cloud,
 # shadow, flood). The absolute step keeps snow and open water out: they are so dark in

@@ -292,7 +292,8 @@ is a human PATCH only).
   dedicated mask-calibration study is the proper fix.
 - **Reference contamination at recurrent emitters.** A persistently active source may have *no*
   in-period plume-free acquisition, so the "reference" itself carries a plume and MBMP
-  over-subtracts (libya-sirte 1.7 vs 14.7 t/h, §8.2). This is flagged
+  over-subtracts. (libya-sirte used to be the example here; its low rate came from a reference
+  tile that does not cover the source, §8 item 7.) This is flagged
   (`possible_reference_contamination`) rather than silently biasing the rate. Phase 8 adds an
   **opt-in composite reference** as one answer to this. Whether it helps is untested: the A/B in
   §7.1 is void (see the correction there).
@@ -309,6 +310,30 @@ is a human PATCH only).
   (Permian) of the time. Rates and masks are unaffected; flags stored in the frozen baselines,
   the noise-floor files and existing detections predate the change. A reference whose enhancement is
   only *linked* to the source (§3) does not set the flag.
+- **A bad reference spoils the run (`incomplete_reference`, `reference_mismatch`, ALGO 9).** The
+  picker knew a scene only by its metadata: the cloud percentage of the whole 110 km tile, and no
+  word on whether the tile covers the chip. Three calibration events were pinned to such scenes
+  (§8.2). `evidence.reference_quality` now compares the pixels with the target:
+  - *Coverage*: the reference has data for ≥ 95 % of the target's pixels. Outside its tile or swath a
+    scene reads 0, not NaN, so testing for finite values is not enough.
+  - *Match*: at most 12 % of the shared pixels look different. A pixel does when B11 changed by more
+    than ±30 % relative to the scene *and* by more than 0.05 (snow and water are so dark in B11 that
+    noise alone passes a relative test), or when B2 changed by more than 0.10 (a chip that is all
+    cloud has no clear part left to compare with).
+  - With a source point, the 2 km around it must pass on its own.
+
+  An automatic run takes the first of the five best-ranked candidates that passes. If none does, it
+  takes the least bad one and sets the flag. A pinned or composite reference is always used and only
+  flagged. Rejected scenes are stored in `skipped_references`.
+
+  *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
+  the images before scoring. The thresholds were set on 39 pairs. On 40 pairs from ten further sites it
+  catches 15 of the 17 where cloud, shadow or snow hides part of one image, and rejects none of the 21 good ones; both
+  misses have cloud over about a tenth of the chip. (A set of 50 in between is not independent: its
+  scores were seen while choosing. There: 20 of 23 caught, none of 19 good ones rejected.) On 440 UNEP scenes it passed over
+  the first choice 37 times. By eye nearly all of those references are clouded, shadowed, snowed over
+  or cut off; in a few cases it is the target that is clouded or hazy, and then no reference helps.
+  The ML scan still takes the first-ranked reference unchecked, as its training data did.
 - **Changed ground reads as methane (`surface_change`, ALGO 8).** MBMP assumes the ground is the same
   in both scenes. After the Karaturun blowout it was not: burnt ground gives rates of hundreds of t/h
   (§8.4). `evidence.surface_change` measures it in B8A and B11, which methane barely affects: the
@@ -544,8 +569,28 @@ original text is kept as the record of what was measured.
    matches the sensitivity check in item 4 (0.81). marib keeps its rate and is now marked as linked. Still elsewhere: 5 of 13
    (algeria, permian, turkmenistan-caspian, libya-sirte, hassi-messaoud).
 
-How the calibration should treat source misses (exclude, re-anchor, enlarge the window) is an
-open methodology decision. Nothing here changes the exclusion rules.
+7. **Baseline v5.4** (LUT v5, ALGO 9, append-only beside v5.3): n = 10, slope 0.947, median ratio
+   0.817, log-scatter 0.285, Theil–Sen 0.703, Spearman ρ 0.358 (p 0.31). Two things changed, both
+   decided from the images and before any aggregate was computed:
+   - **Three references replaced.** Each new one is the reference UNEP used for the same scene.
+
+     | Event | Old reference | Ours before → now (published), t/h |
+     |---|---|---|
+     | hassi-messaoud | 2020-01-09, clouded over the chip | 8.9, 3.0 km off → 6.3 at the source (7.0) |
+     | libya-sirte | tile T34RET, covers 13 % of the chip and not the source | 1.7, 2.9 km off → 17.3 at the source (14.7) |
+     | turkmenistan-south | tile T39SYB, covers 59 % of the chip | 16.5 → 26.9 (25.1) |
+
+     The long-standing explanation of libya-sirte, a reference that is itself emitting, was wrong.
+   - **Only a mask on the published plume counts.** It must overlap the outline UNEP publishes for the
+     scene, by any amount, or be at the source where there is no outline (Korpezhe). Otherwise the
+     event is `not_detected` and its rate is kept apart. That removes algeria, permian and
+     turkmenistan-caspian, whose rates come from other objects (two of them close to the published
+     value by chance). neuquen and amudarya stay: their masks miss the ±60 m source window but lie
+     inside the outline.
+
+   Do not read 0.947 as accuracy. Ten events is the minimum the harness accepts, the rank correlation
+   is not significant, single events are off by up to a factor of three (marib 0.34, kazakhstan 2.8),
+   and marib and rub-al-khali are doubtful detections.
 
 ### 8.1 Two-event exit gate (Phase 3)
 
@@ -617,7 +662,7 @@ Baseline (LUT v3, MC seed 0, n = 500; committed at `scripts/data/calibration_bas
 engineering diagnostics, not hypothesis tests. The central calibration is essentially
 unbiased; the wide scatter is honest and has known causes we do **not** chase per-event:
 (i) *reference quality* — recurrent emitters may have no in-period plume-free reference, so a
-contaminated reference over-subtracts (libya-sirte 1.7 vs 14.7); (ii) IMEO/Varon rates embed
+contaminated reference over-subtracts (libya-sirte 1.7 vs 14.7; since found to be a wrong tile, §8 item 7); (ii) IMEO/Varon rates embed
 *their* wind source while ours is ERA5; (iii) single-scene surface heterogeneity. This baseline
 is the reference against which Stage 2 (frozen-mask-LUT footprints) and Stage 3 (LUT v4) are measured;
 the harness `--compare` reruns and diffs a fresh run without overwriting it.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -750,3 +751,16 @@ def test_explicit_reference_is_kept_but_flagged(monkeypatch: pytest.MonkeyPatch)
     assert "incomplete_reference" in result.flags
     assert result.skipped_references == []
     assert len(fetched) == 2
+
+
+def test_a_clear_target_in_a_cloudy_tile_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    target = replace(_target_scene(), cloud_pct=95.0)
+    _install_fakes(monkeypatch, target_delta=_truth_delta_omega(), target=target)
+    unfiltered = detect_mod.list_scenes
+
+    def list_scenes_with_limit(*args: object, max_cloud: float, **_k: object) -> list[S2Scene]:
+        return [s for s in unfiltered(*args) if s.cloud_pct <= max_cloud]  # type: ignore[arg-type]
+
+    monkeypatch.setattr(detect_mod, "list_scenes", list_scenes_with_limit)
+    result = analyze(_BBOX, target.scene_id, mc=McParams(n=50))
+    assert result.plume.n_pixels > 0

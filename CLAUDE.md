@@ -59,7 +59,8 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `load_mask_lut` = frozen `ch4_lut_mask.npz` used ONLY to build footprints, decoupled from
     the reporting LUT so masks are invariant to LUT recalibration — Phase 3.5 Stage 2),
     `scenes.py` (S2 L1C search + `pick_reference`, excludes the same-overpass tile; Phase 8
-    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite),
+    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; ALGO 9: `analyze`
+    walks `rank_references` until one passes the pixel check `evidence.reference_quality`),
     `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips; bands are unpadded B4/B3/B2),
     `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through
     the un-opened threshold when nothing solid sits there → flag `source_linked_mask`, weaker
@@ -121,7 +122,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **8**: source link for plumes the opening cuts, §3 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **9**: the automatic reference choice checks the pixels, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).

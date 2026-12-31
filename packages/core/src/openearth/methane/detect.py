@@ -295,7 +295,9 @@ def analyze(
     target_day = _scene_date(target_scene_id)
     start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
-    scenes = list_scenes(bbox, start, end, max_cloud=90.0)
+    # No cloud limit: the figure is for the whole tile, and a target the user picked can be
+    # clear here under 95 %. References are limited to 30 % when they are ranked.
+    scenes = list_scenes(bbox, start, end, max_cloud=100.0)
     by_id = {s.scene_id: s for s in scenes}
     target = by_id.get(target_scene_id)
     if target is None:
