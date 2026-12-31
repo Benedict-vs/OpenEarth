@@ -712,31 +712,31 @@ def render_frames(
     sequence = _Sequence(maker)
     total = len(windows)
     cancelled = False
-    with ThreadPoolExecutor(max_workers=FRAME_FETCH_WORKERS) as pool:
-        futures = [pool.submit(maker.make, w) for w in windows]
-        for i, fut in enumerate(futures):
-            if should_cancel is not None and should_cancel():
-                for pending in futures[i:]:
-                    pending.cancel()
-                cancelled = True
-                break  # salvage what rendered so far (after the pool drains)
-            out = fut.result()
-            index = sequence.add(out)
-            if on_frame is not None:
-                on_frame(index, out.status, total)
-            if on_progress is not None:
-                on_progress(i + 1, total)
-            if i + 1 == EARLY_ABORT_PROBE and sequence.rendered == 0 and sequence.failed >= 1:
-                for pending in futures[i + 1 :]:
-                    pending.cancel()
-                _cleanup_staging(out_dir)
-                raise JobError(
-                    f"Earth Engine failing consistently — aborted after {EARLY_ABORT_PROBE} "
-                    "windows with no usable frame."
-                )
-
-    sequence.finish()
-    _cleanup_staging(out_dir)
+    try:
+        with ThreadPoolExecutor(max_workers=FRAME_FETCH_WORKERS) as pool:
+            futures = [pool.submit(maker.make, w) for w in windows]
+            for i, fut in enumerate(futures):
+                if should_cancel is not None and should_cancel():
+                    for pending in futures[i:]:
+                        pending.cancel()
+                    cancelled = True
+                    break  # salvage what rendered so far (after the pool drains)
+                out = fut.result()
+                index = sequence.add(out)
+                if on_frame is not None:
+                    on_frame(index, out.status, total)
+                if on_progress is not None:
+                    on_progress(i + 1, total)
+                if i + 1 == EARLY_ABORT_PROBE and sequence.rendered == 0 and sequence.failed >= 1:
+                    for pending in futures[i + 1 :]:
+                        pending.cancel()
+                    raise JobError(
+                        f"Earth Engine failing consistently — aborted after {EARLY_ABORT_PROBE} "
+                        "windows with no usable frame."
+                    )
+        sequence.finish()
+    finally:  # after the pool has drained: a frame in flight still writes its file
+        _cleanup_staging(out_dir)
 
     if sequence.rendered == 0:
         raise JobError(

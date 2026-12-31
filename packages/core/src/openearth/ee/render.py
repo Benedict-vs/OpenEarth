@@ -43,7 +43,7 @@ def vis_params(
 def _percentiles(
     image: ee.Image, percentiles: list[float], roi: ROI | None, scale_m: int
 ) -> dict[str, Any]:
-    """Percentiles per band over *roi*, as EE names them (``<band>_p<percentile>``)."""
+    """Percentiles per band over *roi*, keyed ``<band>_p<whole number>`` by EE (0.5 → ``p0``)."""
     kwargs: dict[str, Any] = {
         "reducer": ee.Reducer.percentile(percentiles),
         "scale": scale_m,
@@ -77,7 +77,7 @@ def compute_vis_range(
     band = spec.band
     p_lo = stats.get(f"{band}_p0")
     p_hi = stats.get(f"{band}_p100")
-    # EE names the keys after the integer part of the percentile:
+    # EE names the keys after the percentile as a whole number:
     # 0.5 → "p0", 99.5 → "p100". Fall back to explicit rounding variants.
     if p_lo is None:
         p_lo = stats.get(f"{band}_p1")
