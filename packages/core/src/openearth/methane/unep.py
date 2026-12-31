@@ -6,7 +6,8 @@ the source positions, which a user may hand to ``detect.analyze`` like any other
 a side-by-side with our own result on the same image. Nothing in the retrieval, the mask or
 the rate may import this module, or the comparison would no longer be one.
 
-The data is CC-BY-NC-SA 4.0: it is downloaded at run time and never part of this repository.
+The table is CC-BY-NC-SA 4.0: it is downloaded at run time and never committed. (Sixteen of its
+plumes are calibration events, with position, time and rate: ``calibration_events.json``.)
 """
 
 from __future__ import annotations
