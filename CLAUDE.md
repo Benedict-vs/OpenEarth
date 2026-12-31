@@ -59,8 +59,8 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `load_mask_lut` = frozen `ch4_lut_mask.npz` used ONLY to build footprints, decoupled from
     the reporting LUT so masks are invariant to LUT recalibration — Phase 3.5 Stage 2),
     `scenes.py` (S2 L1C search + `pick_reference`, excludes the same-overpass tile; Phase 8
-    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; ALGO 9: `analyze`
-    walks `rank_references` until one passes the pixel check `evidence.reference_quality`),
+    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; ALGO 9: a single automatic
+    reference is the first of `rank_references` that passes the pixel check `evidence.reference_quality`; a composite's days are not checked one by one),
     `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips; bands are unpadded B4/B3/B2),
     `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through
     the un-opened threshold when nothing solid sits there → `source_linked`), `ime.py` (IME + seeded joint MC;
@@ -69,7 +69,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     default `"composite"` since ALGO 15: median-composite MBMP reference, k=5, median-AMF + spread flag,
     single fallback below 3 members; a pinned `reference_scene_id` always runs alone. The evidence is the
     pre-registered test in `docs/methane_methods.md` §8.7 — the Phase 8 A/B is VOID (duplicate overpasses
-    in the member sets), never cite it. Scripts that freeze numbers name their mode explicitly), `tropomi.py` (S5P screening),
+    in the member sets), never cite it. Scripts that freeze numbers name their mode or pin their reference), `tropomi.py` (S5P screening),
     `validation.py` (IMEO/SRON parse + cross-match; Phase 7 unit-safe importer — explicit
     `rate_unit` + per-alias scaling, no unit guessing, `rates_dropped` for out-of-range),
     `unep.py` (UNEP MARS-S2L table: known sources + same-image comparison; CC-BY-NC-SA, downloaded at run

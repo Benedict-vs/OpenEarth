@@ -76,7 +76,7 @@ _REFERENCE_POOL_MAX_CLOUD = 90.0
 # Each costs one chip download; past the nearest few, the season has moved on anyway.
 REFERENCE_ATTEMPTS = 5
 
-# ── Composite reference (opt-in, Phase 8) ──────────────────────────
+# ── Composite reference (the automatic choice, methods §8.7) ────────
 # k same-orbit, same-spacecraft reference chips whose per-pixel median replaces
 # the single reference (a 50 % breakdown point against an intermittent plume
 # contaminating the background). Fewer than COMPOSITE_MIN eligible members →
@@ -357,11 +357,19 @@ def _composite_reference(
     members: list[S2Scene],
     bbox: BBox,
     source_rc: tuple[int, int] | None,
+    steps: _Steps,
 ) -> _Reference:
-    """The per-pixel median over *members* (nearest first)."""
+    """The per-pixel median over *members* (nearest first).
+
+    A member that cannot be downloaded fails the run: a median over whichever members
+    happened to arrive would give the same request different results."""
     # Serial fetches — each rides the shared ee_call semaphore; never a new
     # parallel EE path (k = COMPOSITE_SIZE round-trips per analyze).
-    chip = _median_composite_chip([fetch_chip(m, bbox) for m in members])
+    chips = []
+    for i, member in enumerate(members, 1):
+        steps.start(3, f"Fetching reference {i} of {len(members)}")
+        chips.append(fetch_chip(member, bbox))
+    chip = _median_composite_chip(chips)
     amfs = [m.amf for m in members]
     return _Reference(
         scene=members[0],  # nearest member = the display anchor
@@ -394,8 +402,7 @@ def _automatic_reference(
     if composite:
         members = pick_reference_set(target.scene, pool, COMPOSITE_SIZE)
         if len(members) >= COMPOSITE_MIN:
-            steps.start(3, f"Fetching {len(members)} reference chips")
-            reference = _composite_reference(target, members, bbox, source_rc)
+            reference = _composite_reference(target, members, bbox, source_rc, steps)
             if reference.amf_spread > AMF_SPREAD_MAX:
                 flags.append("composite_amf_spread")
             return reference, flags
@@ -584,15 +591,16 @@ def analyze(
 
     ``method='mbmp'`` (default) differences a reference scene (auto-selected
     unless *reference_scene_id* is given); ``'mbsp'`` skips the reference pass.
-    The automatic choice looks at each candidate's pixels and passes over one that is
-    cloudy here or does not cover the chip; a given scene is used as it is, but flagged.
-    A target or given reference from an unsupported spacecraft is refused.
+    A given reference scene is used as it is, but flagged when it does not match the
+    target. A target or given reference from an unsupported spacecraft is refused.
     ``reference_mode='composite'`` (default; MBMP only, ignored when an explicit
     *reference_scene_id* is given) takes the per-pixel median over up to
     ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes as the reference: it finds more
-    known plumes than one scene does (docs/methane_methods.md §8.7). Too few eligible
-    members falls back to ``'single'``, the best-ranked usable scene (``flags`` gains
-    ``'composite_reference_unavailable'``).
+    known plumes than one scene does (docs/methane_methods.md §8.7). Its members are
+    chosen by their metadata; only the finished median is compared with the target's
+    pixels, and flagged. Too few eligible members falls back to ``'single'`` (``flags``
+    gains ``'composite_reference_unavailable'``): the best-ranked scene that passes the
+    pixel check, so one that is cloudy here or does not cover the chip is passed over.
     No plume above threshold is a valid result (``flags`` gains ``'no_plume'``),
     not an exception.
     """

@@ -284,6 +284,7 @@ def test_the_automatic_reference_is_the_composite_unless_a_scene_is_given() -> N
     pinned = AnalyzeRequest(target_scene_id="T", reference_scene_id="R")
     assert pinned.reference_mode == "single"
     assert pinned.model_dump()["reference_mode"] == "single"  # what the detection row stores
+    assert AnalyzeRequest(target_scene_id="T", method="mbsp").reference_mode == "single"
     with pytest.raises(ValueError, match="cannot be combined"):
         AnalyzeRequest(target_scene_id="T", reference_scene_id="R", reference_mode="composite")
 

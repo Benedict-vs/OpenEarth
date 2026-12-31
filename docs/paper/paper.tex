@@ -572,7 +572,8 @@ experiment}\label{sec:composite}
 
 MBMP needs a plume-free reference, and the published baseline never solved
 selection --- \citet{varon2021} picked references by hand.
-OpenEarth's default picker is metadata-scored (cloud fraction, time
+OpenEarth's picker for a single reference (the default until December 2026)
+is metadata-scored (cloud fraction, time
 distance, same-orbit and same-spacecraft preferences), excludes the
 same-overpass adjacent tile (which images the same plume), and flags
 suspected contamination by re-running plume detection on the reference
@@ -580,7 +581,8 @@ itself. (Until December 2026 any enhancement in the reference chip raised
 this flag; it now has to lie at the source. The firing counts reported
 below predate that change.)
 
-Phase 8 added an \textbf{opt-in composite reference}: up to $k{=}5$
+Phase 8 added a \textbf{composite reference}, at first opt-in and since
+December 2026 the default (see the update at the end of this section): up to $k{=}5$
 same-orbit, \emph{same-spacecraft} reference chips combined by per-pixel
 median upstream of an unchanged retrieval, with the reference pass
 inverted at the median member AMF (a declared approximation, flagged when
@@ -596,7 +598,7 @@ run against the frozen single-reference baseline
 \centering\small
 \caption{Composite-reference A/B on the 17-event harness (LUT v5, seed 0).
 Hypotheses were pre-registered; the headline hypothesis was refuted, so
-the mode ships opt-in and default-off. \emph{Corrected November 2026:} the
+the mode was shipped opt-in and default-off. \emph{Corrected November 2026:} the
 composite column is void for 6 of the 14 MBMP events, whose members
 duplicated acquisitions across MGRS tiles (see the correction below the
 discussion). Unlike the single-reference
@@ -633,7 +635,7 @@ also differ by one event (one fewer quantifies under the composite). The
 pre-registered secondary hypothesis --- scatter drops at homogeneous
 sites --- was assessed only on the full-set log-scatter, which moved
 marginally ($-0.016$); no homogeneous-subset statistic was computed.
-Consequently the composite ships default-off, no baseline was re-frozen
+Consequently the composite was shipped default-off, no baseline was re-frozen
 around it, and the literature's regression-background design remains the
 recorded upgrade path.
 
@@ -677,7 +679,9 @@ points, 95\,\% interval $+7.8$ to $+15.3$, bootstrap over $0.5^\circ$ cells),
 with 136 instead of 126 false hits on 1043 plume-free days ($+1.0$ points,
 $-1.2$ to $+3.1$). On $5$\,km the gain is $+9.8$ points ($+5.6$ to $+14.3$);
 false hits at the plume sources rise from 74 to 92 of 647 there, a small rise
-that is probably real. All five criteria held, so the composite became the
+that is probably real. Very large false hits (above $100\perh$) became more
+frequent, 20 instead of 9 on the $10$\,km area, nearly all where wet or dark
+ground changes within weeks. All five criteria held, so the composite became the
 automatic choice. The images were new but the places were not, more than half
 of the plumes are still missed, and whether the composite helps at a source
 that emits on most days remains untested. Every calibration event keeps its
@@ -1207,19 +1211,22 @@ worked example.
 
 OpenEarth is MIT-licensed at
 \url{https://github.com/Benedict-vs/OpenEarth}. Every quantitative claim
-in this paper maps to a committed artifact, with one scoped exception
+in this paper maps to a committed artifact, with two scoped exceptions
 noted below: the LUT and its full
 generation provenance (\code{ch4\_lut\_v5.npz}), the frozen mask LUT, the
 intercomparison baselines for LUT v3/v4/v5 and the event list
 (\code{calibration\_baseline\_*.json}, \code{calibration\_events.json}), the
-noise-floor measurement (\code{noise\_floor\_v1.json}), the ML evaluation
+noise-floor measurements (\code{noise\_floor\_v*.json}), the ML evaluation
 (\code{ml\_eval\_v2.json}, aggregate metrics only), and the methods
-document the suite is developed against. The exception is the
+document the suite is developed against. The first exception is the
 composite-reference A/B (Table~\ref{tab:composite}): its numbers are
 recorded from a single documented live run in the methods document, with
 no frozen per-event artifact --- re-running it requires live Earth
 Engine --- and they are void for 6 of its 14 MBMP events
-(Sect.~\ref{sec:composite}). Live-Earth-Engine reproduction
+(Sect.~\ref{sec:composite}). The second is the December 2026 test of the
+repaired composite: its pass mark, aggregate results and the checksums of
+its scene list are in the methods document, but the scene list and UNEP's
+per-scene data are not redistributed. Live-Earth-Engine reproduction
 scripts (\code{validate\_events.py}, \code{calibration\_harness.py})
 require user credentials; the offline test suite requires none. CH4Net
 derivatives (chips, masks, weights) are not distributed, per

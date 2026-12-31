@@ -7,6 +7,7 @@ import threading
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -479,7 +480,7 @@ def test_source_flags_when_the_plume_is_not_at_the_source(
     assert off.source_distance_m > 200
 
 
-# ── Phase 8: composite reference (opt-in) ──
+# ── Composite reference (the default) ──
 
 
 def _member(scene_id: str, day: int, *, sun_zenith: float = 40.0) -> S2Scene:
@@ -592,6 +593,50 @@ def test_composite_amf_spread_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert "composite_amf_spread" in result.flags
     assert result.composite_amf_spread > detect_mod.AMF_SPREAD_MAX
+
+
+def test_composite_is_inverted_at_the_median_air_mass_factor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    members = [_member(f"R{z}", d, sun_zenith=float(z)) for d, z in ((9, 60), (4, 30), (2, 45))]
+    _install_composite_fakes(monkeypatch, target_delta=_truth_delta_omega(), members=members)
+    amfs: list[float] = []
+    retrieve = detect_mod._retrieve_pass
+
+    def spy(chip: RetrievalChip, amf: float, *luts: Any) -> Any:
+        amfs.append(amf)
+        return retrieve(chip, amf, *luts)
+
+    monkeypatch.setattr(detect_mod, "_retrieve_pass", spy)
+    analyze(_BBOX, "20180619T074619_x", mc=McParams(n=50))
+    assert amfs == [_target_scene().amf, members[2].amf]  # target, then the 45° member's
+
+
+def test_a_run_can_be_cancelled_between_reference_downloads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    members = [_member(f"R{d}", d) for d in (9, 7, 5, 3, 1)]
+    counts = _install_composite_fakes(
+        monkeypatch, target_delta=_truth_delta_omega(), members=members
+    )
+    cancel = threading.Event()
+    labels: list[str] = []
+
+    def on_progress(step: int, _total: int, label: str) -> None:
+        labels.append(label)
+        if label == "Fetching reference 2 of 5":
+            cancel.set()
+
+    with pytest.raises(JobError, match="cancelled"):
+        analyze(
+            _BBOX,
+            "20180619T074619_x",
+            mc=McParams(n=50),
+            on_progress=on_progress,
+            cancel=cancel,
+        )
+    assert labels[-2:] == ["Fetching reference 1 of 5", "Fetching reference 2 of 5"]
+    assert counts["fetch_chip"] == 3  # the target and two references, not all five
 
 
 def test_explicit_reference_scene_id_ignores_composite(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -787,6 +832,17 @@ def test_automatic_reference_passes_over_cloudy_and_incomplete_scenes(
     assert result.reference_quality.usable
     assert not {"incomplete_reference", "reference_mismatch"} & set(result.flags)
     assert result.plume.n_pixels > 0
+
+
+@pytest.mark.parametrize(("n_clouded", "flagged"), [(0, False), (2, False), (3, True), (5, True)])
+def test_a_composite_is_flagged_once_half_its_days_are_clouded(
+    monkeypatch: pytest.MonkeyPatch, n_clouded: int, flagged: bool
+) -> None:
+    """Its days are not checked one by one: the median outvotes two of five, not three."""
+    _install_reference_series(monkeypatch, {f"R{i}": "0.5" for i in range(1, n_clouded + 1)})
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert [m.scene_id for m in result.reference_members] == ["R1", "R2", "R3", "R4", "R5"]
+    assert ("reference_mismatch" in result.flags) is flagged
 
 
 def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(

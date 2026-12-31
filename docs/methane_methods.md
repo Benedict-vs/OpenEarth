@@ -321,8 +321,9 @@ are in this repository as calibration events (§8.2).
   17.3 t/h, but 29 instead of 26 of the 35 scenes "detect" something. Over the 26 scenes with a rate in both, the median ratio is 0.70. Per site, v4 → v5:
   Korpezhe 16.4 → 6.0, Hassi Messaoud 23.8 → 5.8, Permian 29.7 → 20.8, Upper Silesia 41.1 → 24.7, Basra 15.7 → 16.0, Four Corners 19.6 → 20.7,
   Galkynysh 11.8 → 454. The last one is the median of two scenes (78 and 830 t/h); v4 had only one there. In the 830 t/h scene the five days, all
-  9 to 50 days later, agree with each other and the target differs from them over a large area. These runs give no source point, so they
-  report the strongest blob of the chip.
+  10 to 50 days later, agree with each other and the target differs from them over a large area. These runs give no source point, so they
+  report the strongest blob of the chip. *Do not read a rate at Galkynysh against this floor:* nearly every real plume lies below it.
+  The Lab says how many scenes a floor rests on.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
@@ -370,7 +371,9 @@ are in this repository as calibration events (§8.2).
   A single automatic reference is the first of the five best-ranked candidates that passes. If none does, it
   takes the least bad one, the one that matches the largest share of the target's pixels, and sets the
   flag. A pinned or composite reference is always used and only
-  flagged. Rejected scenes are stored in `skipped_references`.
+  flagged. Rejected scenes are stored in `skipped_references`. For a composite only the finished median is compared with the
+  target, not each of its days. Two clouded or changed days of five are outvoted, three are not: then a plume can be lost or one
+  appear that is not there, and `reference_mismatch` is set (synthetic scenes; real ones in §8.7).
 
   *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
   the images before scoring: *bad* where cloud, shadow or snow hides part of one image, *good*, or
@@ -581,7 +584,7 @@ Consequences for the text above:
   (spacecraft, datatake), preferring the target's tile, for both pickers and the ML scan's
   target list.
 
-The opt-in, default-off status stands on the safe side, but its evidential basis is gone. A
+The opt-in, default-off status of that time was on the safe side, but its evidential basis is gone. A
 re-run of the composite A/B on the fixed picker — with hypotheses re-registered before the run —
 belongs with the Phase 11 reference-ladder work.
 
@@ -1100,7 +1103,8 @@ places are not: all 54 sources lie near ones used before.
 With the ten scenes, as the check was first run: 56 and 57 of 126 strong plumes at 5 km (−7 to +9 points), 58 and 60 at 10 km.
 
 **Verdict: not adopted.** The gain on the scenes opened before did not repeat. A true effect anywhere between −8 and
-+9 points is not excluded. The single reference stays the automatic choice.
++9 points is not excluded. (The automatic choice has since become the composite of §7.1, another way to combine days, after its
+own test, §8.7.)
 
 **Weaker plumes** were only looked at on scenes opened before: of 129 plumes below 5 t/h the mask finds 34 instead of
 28 (p = 0.26) and the shape test 54 instead of 39 (p = 0.003). The final check held only plumes at ≥ 5 t/h, so for
@@ -1133,7 +1137,14 @@ as shipped. The box is the Lab's own, 10 km (its default) and 5 km around the so
 
 A *hit* is a mask that touches the source. Intervals come from a bootstrap over 0.5° cells. Scene list, pass mark, code and report script were
 fixed, with checksums, before any scene was opened, and the report was run once, after every scene had finished. No image of these days within
-10 km had been used before in any role: test sets, calibration, noise floor, notes, or any earlier download.
+10 km had been used before in any role: test sets, calibration, noise floor, notes, or any earlier download. The scene list and UNEP's
+data are not in this repository (CC-BY-NC-SA). SHA-256 of the pass mark:
+`bf31f8d3e752d9f0120839bfb050d73de8a0527292c36c34184b8dea7df53af9`, of the scene list:
+`284ebd4d99d8eb812ead76a09f8a7c438d9d61db866ad1a9f59ba9442b5e52fe`.
+
+In review every number of the two tables was computed again from the raw results with a separate script, and all 1471 scenes were run again
+from the stored images, at both sizes and with both references: no difference. Clustering by source or by 1° cells
+moves the limits by less than 1.5 points. Every composite had at least three days (1466 of them five).
 
 **Pass mark and result.** All five had to hold.
 
@@ -1152,31 +1163,60 @@ fixed, with checksums, before any scene was opened, and the report was run once,
 | … of these 2 to 5 t/h | 60 of 259 | 90 of 259 | +11.6 (+7.5 to +15.7) |
 | Plume-free, all places, 10 km | 126 of 1043 | 136 of 1043 | +1.0 (−1.2 to +3.1) |
 | … of these at the plume sources | 88 of 647 | 100 of 647 | +1.9 (−1.0 to +4.7) |
+| … of these at other places | 38 of 396 | 36 of 396 | −0.5 |
 | **Plumes ≥ 2 t/h, 5 km** | **149 of 428** | **191 of 428** | **+9.8 (+5.6 to +14.3)** |
+| … of these ≥ 5 t/h | 88 of 169 | 100 of 169 | +7.1 (+0.6 to +13.9) |
 | Plume-free, all places, 5 km | 106 of 1043 | 124 of 1043 | +1.7 (−0.6 to +4.1) |
 | … of these at the plume sources | 74 of 647 | 92 of 647 | +2.8 (−0.6 to +6.1) |
+| … of these at other places | 32 of 396 | 32 of 396 | 0 |
 
 **Verdict: adopted.** The composite is the automatic reference from ALGO 15 on. The gain does not hang on one region: it stays between
-10.4 and 12.2 points when any single cell is left out.
+10.4 and 12.2 points when any single cell is left out. Nor does it hang on masks beside the plume: counting only hits that also touch UNEP's
+outline, it is 132 → 181 of 428 at 10 km (+11.4, +8.0 to +15.2) and 138 → 179 at 5 km (+9.6, +4.9 to +14.4).
+
+*Also promised with the pass mark, whatever the outcome.* The plume-shape test (§8.5, score ≥ 5) passes 196 → 219 plumes at 10 km (+5.4, −1.4 to
++11.9) and 178 → 207 at 5 km (+6.8, +1.2 to +12.6), with 109 → 100 and 81 → 81 false hits on plume-free days. The hint that was removed in
+ALGO 13 (shape test without a mask at the source) would have come up on 85 → 77 plumes and 68 → 44 plume-free days at 10 km, 73 → 68 and
+50 → 38 at 5 km. With the composite at 10 km that is 18 % of the plume days and 4 % of the plume-free ones, a clearer difference than on the
+scenes of §8.5. No pass mark for bringing the hint back was set, so this is a reason to test it again and not the test.
 
 **What it does not show.**
 
-- *The images are new, the places are not.* Every plume source lies within 5 km of a place looked at before.
+- *The images are new, the places are not.* 94 of the 99 plume sources lie within 5 km of a place looked at before, the other five 9 to 21 km away.
 - *More than half the plumes are still missed*: at 10 km 45 % are hit instead of 33 %, of those ≥ 5 t/h 60 % instead of 49 %.
 - *About one plume-free day in eight gives a false hit at the source*, with either reference. At 5 km the false hits at the plume sources
   went from 74 to 92 of 647. Scene by scene that is more than chance explains (p = 0.03, not corrected for the number of comparisons);
   over cells the interval includes 0. So a small rise there is likely, and it is smaller than the gain.
 - *Rates.* On plumes both hit, the median rate / UNEP is 0.94 (10 km) and 0.92 (5 km). Over every composite hit it is 0.86 and 0.83. UNEP's
-  rates are estimates from the same kind of image, not ground truth.
-- *When it is wrong, it is more often very wrong.* On plume-free days, false hits at the source with a rate above 100 t/h went from 9 to 20 of
-  1043 (10 km, p = 0.05) and from 5 to 13 (5 km, p = 0.06); UNEP's highest rate in this list is 77 t/h. On the plumes there is no such rise
-  (4 and 4 of 428 at 10 km), and the share of rates within a factor of 2 of UNEP's is 70 % instead of 68 %. This was looked at
-  after the result. A possible cause: a single automatic reference has to match the target pixel by pixel (§7), the composite's days do not.
-  Checking them the same way would be a change of its own and needs its own test.
+  rates are estimates from the same kind of image, not ground truth. The smaller scatter is clear at 10 km only (difference −0.34 to −0.01;
+  5 km: −0.22 to +0.07).
+- *When it is wrong, it is more often very wrong*, see below.
 - *A source position was always given.* Runs without one were not tested.
+- *Clouded or changed days.* The composite's days are chosen by their metadata. On 24 of the 428 plume days three or more of them fail the pixel
+  check of §7; there the composite finds as many plumes as one reference (8 and 8). With two such days it is 20 → 22 of 41, with one 37 → 49 of
+  118, with none 78 → 113 of 245. No group does worse, but the last ones are small. (10 km, looked at after the result.)
 - *Every scene had enough days for a composite.* UNEP watches places with frequent clear passes. Elsewhere the fallback to one reference
   will be needed more often.
-- "Plume-free" means UNEP looked and listed nothing within 10 km that day. Small plumes may be there; that affects both alike.
+- "Plume-free" means UNEP listed nothing within 10 km that day in a Sentinel-2 image that was at least 90 % clear. Small plumes may be there; that affects
+  both alike. On 8 of the 1043 days UNEP does list a plume from Landsat or a cloudier image, which the selection missed (found in
+  review). Without them the false hits at 10 km are 125 and 136 of 1035.
+
+**Very large false hits.** This was looked at after the result, so it is a description and no test. On plume-free days, false hits at the source with a
+rate above 100 t/h went from 9 to 20 of 1043 (10 km, p = 0.05) and from 5 to 13 (5 km, p = 0.06). UNEP's highest rate in
+this list is 77 t/h. On plume days there is no such rise: hits at more than 5 times UNEP's rate went from 10 to 7, and the share within a factor of 2 is
+70 % instead of 68 %.
+
+- *Where.* The rise comes from western Turkmenistan: 3 → 14 there, 6 → 6 everywhere else. 13 of the 20 lie at three sources. By 0.5° cell, 7 got
+  worse and 4 better, so the p-value by scene overstates it. It is largest at a cut of 100 t/h (50 t/h: 22 → 29, 200 t/h: 5 → 10).
+- *What the mask follows*, by eye: ground that is wetter or darker than on the reference days in 15 of the 20, among them a salt basin that floods; vegetation in 3, the sea
+  in 1, unclear in 1. The 8 that only the single reference has follow the same kinds of ground.
+- *Why.* Probably because the composite's days lie further away (typically 30 days in these cases, the single reference 10) and the ground changes in
+  between; not shown. Only a part is days that a single reference would not be allowed to use: 35 % of the days here fail the pixel check of §7, 26 % on other days at the
+  same sources, 17 % overall.
+- *Warnings.* `reference_mismatch` is set on 3 of the 20. "Looks like ground, not gas" is raised on 15 (§8.8).
+- *A remedy, tried on these opened scenes only:* leave out the days that fail the pixel check and use one reference if fewer than three remain. Large false hits
+  20 → 13 (10 km) and 13 → 8 (5 km), all false hits 136 → 132 and 124 → 113, plumes 192 → 194 and 191 → 197. That looks
+  good, but it needs its own test on unopened scenes before it can be adopted. Taking only the three nearest days loses plumes (192 → 176).
 
 *During the run* the downloads stopped twice when the network changed, and were resumed with the same files; extra workers with the same script
 were added at 5 km. The frozen files were checked again before the result was read.
@@ -1236,8 +1276,9 @@ warning, a warning for a flare within 300 m of the source, and the comparison of
 §8.7 (428 plumes of 2 t/h or more, 1,043 plume-free days, none used before), at 10 and 5 km, with one reference day and with the
 composite. Definitions, pass marks and what follows from them were written down first, with checksums. Two additions were made before any
 result was seen: a flare counts only on the target day (the old scenes never supported the reference day), and the composite, with the same
-marks. *Found* here means a mask at the source that also touches UNEP's outline. That is stricter than the hit of §8.7: 181 instead of 192 of the 428 plumes
-with the composite at 10 km, 132 instead of 143 with one day. The masks of both runs are identical in all 1,471 scenes.
+marks. *Found* here means a mask at the source that also touches UNEP's outline, the stricter count of §8.7: 181 instead of 192 of the 428 plumes
+with the composite at 10 km, 132 instead of 143 with one day. The masks of both runs are identical in all 1,471 scenes. The 8 plume-free days
+on which UNEP does list a plume (§8.7) are still counted as plume-free here, as the rules were written before that was known.
 
 | | One day, 10 km | Composite, 10 km | One day, 5 km | Composite, 5 km | |
 |---|---|---|---|---|---|

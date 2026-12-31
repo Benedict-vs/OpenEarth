@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 import pytest
@@ -53,6 +54,23 @@ def test_packaged_floor_schema(mode: ReferenceMode, version: int) -> None:
     assert "floor_kg_h" in floor["global"]
     for entry in floor["sites"].values():
         assert {"n_pairs", "detect_rate", "q_noise_kg_h", "floor_kg_h"} <= set(entry)
+
+
+@pytest.mark.parametrize("mode", ["single", "composite"])
+def test_packaged_floors_follow_from_their_own_runs(mode: ReferenceMode) -> None:
+    floor = load_floor(mode)
+    pooled: list[float] = []
+    for site in floor["sites"].values():
+        rates = [run["q_kg_h"] for run in site["pairs"] if run["q_kg_h"] is not None]
+        assert site["n_pairs"] == len(site["pairs"])
+        assert site["detect_rate"] == pytest.approx(len(rates) / len(site["pairs"]), abs=1e-3)
+        if rates:
+            assert site["floor_kg_h"] == pytest.approx(median(rates), abs=0.01)
+        else:
+            assert site["floor_kg_h"] is None
+        pooled += rates
+    assert floor["global"]["n_detected"] == len(pooled)
+    assert floor["global"]["floor_kg_h"] == pytest.approx(median(pooled), abs=0.01)
 
 
 def test_site_noise_floor_route(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

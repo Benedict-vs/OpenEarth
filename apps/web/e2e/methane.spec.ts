@@ -124,12 +124,20 @@ test("the automatic reference is a composite, and unpinning a scene goes back to
   app,
 }) => {
   const runs = recordPosts(app, "/api/methane/analyze");
+  const floors: (string | null)[] = [];
+  app.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.pathname.endsWith("/noise-floor")) floors.push(url.searchParams.get("reference_mode"));
+  });
   await openSite(app);
+  await expect(app.getByText(/median of the 5 of 5 plume-free scenes here/)).toBeVisible();
   const composite = app.getByRole("radio", { name: /Composite/ });
   await expect(composite).toBeChecked();
   await scene(app, TARGET).click();
   await scene(app, CLEAN).getByRole("button", { name: "Pin as reference" }).click();
   await expect(app.getByRole("radio", { name: "Single scene" })).toBeChecked();
+  await expect(app.getByText(/median of the 4 of 5 plume-free scenes here/)).toBeVisible();
+  expect(floors).toEqual(["composite", "single"]); // each kind of reference has its own
   await app.getByRole("button", { name: "use auto" }).click();
   await expect(composite).toBeChecked();
 

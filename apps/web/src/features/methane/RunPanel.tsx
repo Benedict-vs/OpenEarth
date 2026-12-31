@@ -102,9 +102,10 @@ export function RunPanel() {
             </label>
             {params.referenceMode === "composite" ? (
               <p className="muted small">
-                Automatic choice. In a test on new images it found a third more known plumes at the
-                source than a single scene, with about as many false hits. A run takes about three
-                times as long.
+                Automatic choice. In a test on new images of known sources it found a third more
+                plumes than a single scene, with about as many false hits. Where the ground changes
+                within weeks, a false hit can read very high. A run takes three to four times as
+                long.
               </p>
             ) : reference === "auto" ? (
               <p className="muted small">
@@ -126,10 +127,10 @@ export function RunPanel() {
         ) : null}
         {floor.data?.floor_kg_h != null ? (
           <p className="muted floor-context" title={NOISE_FLOOR_TOOLTIP}>
-            Site noise floor: {formatFloorTh(floor.data.floor_kg_h)} ({floor.data.floor_source}
+            Site noise floor: {formatFloorTh(floor.data.floor_kg_h)} (
             {floor.data.detect_rate != null && floor.data.n_pairs != null
-              ? ` · ${Math.round(floor.data.detect_rate * 100)}% of ${floor.data.n_pairs} plume-free pairs "detected"`
-              : ""}
+              ? `median of the ${Math.round(floor.data.detect_rate * floor.data.n_pairs)} of ${floor.data.n_pairs} plume-free scenes here that "detected" something`
+              : "all sites together"}
             )
           </p>
         ) : null}

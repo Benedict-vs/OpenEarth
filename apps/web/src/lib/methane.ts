@@ -166,7 +166,7 @@ const VISIBLE_FROM_TOOLTIP =
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
-  "the median rate this method reports on plume-free image pairs from this site (or from all sites). Context only, not a test of a result: most real plumes we find lie below it too";
+  "the median rate this method reports on plume-free scenes from this site (or from all sites). Context only, not a test of a result: most real plumes we find lie below it too";
 
 /** Format a floor Q (kg/h) as "6.3 t/h", or "—". */
 export function formatFloorTh(kgh: number | null | undefined): string {
