@@ -53,7 +53,7 @@ function MlModelStatus() {
           {status.model_loaded ? (
             <span className="status-ok">installed</span>
           ) : (
-            <span className="error-text">not installed</span>
+            <span className="error-text">not available</span>
           )}
         </dd>
         {status.model_loaded ? (
@@ -69,7 +69,10 @@ function MlModelStatus() {
       </dl>
       <p className="muted">
         Candidate ranker for the Methane Lab — proposes scenes for human review, never an autonomous
-        detector. {status.model_loaded ? "" : "Install the ONNX model under data_dir/ml/models/."}
+        detector.{" "}
+        {status.model_loaded
+          ? ""
+          : "Install the ONNX model and its manifest under data_dir/ml/models/; if they are there, the server log says why they can't be read."}
       </p>
     </>
   );

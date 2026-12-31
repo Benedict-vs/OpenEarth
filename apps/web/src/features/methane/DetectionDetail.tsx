@@ -28,6 +28,8 @@ export function DetectionDetail() {
   const { data: detail } = useDetectionDetail(detId);
   const patch = usePatchDetection();
   const validate = useValidateDetection();
+  // The hook outlives a change of detection; its state belongs to the one it was started for.
+  const validatingThis = validate.variables === detId;
 
   if (!detId || !detail) return <p className="muted">Run or pick a detection to see details.</p>;
 
@@ -98,7 +100,7 @@ export function DetectionDetail() {
         </button>
       </div>
 
-      {/* Keyed by detection: a draft never follows you to the next detection. */}
+      {/* Keyed by detection: a draft or an error never follows you to the next one. */}
       <NotesEditor key={`notes-${detId}`} detId={detId} saved={detail.notes ?? null} />
 
       <div className="validate-row">
@@ -106,9 +108,9 @@ export function DetectionDetail() {
         <button
           className="mini"
           onClick={() => validate.mutate(detId)}
-          disabled={validate.isPending}
+          disabled={validate.isPending && validatingThis}
         >
-          {validate.isPending ? "Matching…" : "Validate"}
+          {validate.isPending && validatingThis ? "Matching…" : "Validate"}
         </button>
         {/* "Contradicted" is a human verdict only (never automatic); it survives re-validation. */}
         <button
@@ -129,13 +131,15 @@ export function DetectionDetail() {
           {verdict === "contradicted" ? "Clear contradicted" : "Mark contradicted"}
         </button>
       </div>
-      {validate.isError ? <p className="error-text">{describeApiError(validate.error)}</p> : null}
+      {validate.isError && validatingThis ? (
+        <p className="error-text">{describeApiError(validate.error)}</p>
+      ) : null}
 
       <ValidationPanel />
 
       <UnepSection detId={detId} detail={detail} />
 
-      <EmitSection detId={detId} detail={detail} />
+      <EmitSection key={`emit-${detId}`} detId={detId} detail={detail} />
     </div>
   );
 }

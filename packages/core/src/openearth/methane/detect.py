@@ -51,6 +51,7 @@ from openearth.methane.scenes import (
     list_scenes,
     pick_reference_set,
     rank_references,
+    require_supported,
 )
 from openearth.methane.scenes import mgrs_tile as _mgrs_tile
 from openearth.methane.shape import ShapeEvidence, shape_evidence
@@ -301,7 +302,9 @@ class _Steps:
 
 
 def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S2Scene]]:
-    """The target, and every scene around it that could serve as its reference, by id."""
+    """The target, and all scenes around it by id: itself, and cloudy ones too.
+
+    The automatic reference choice narrows them down; a given reference may be cloudy."""
     target_day = _scene_date(target_scene_id)
     start = (target_day - timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
     end = (target_day + timedelta(days=_REFERENCE_WINDOW_DAYS)).date().isoformat()
@@ -314,6 +317,7 @@ def _find_scenes(bbox: BBox, target_scene_id: str) -> tuple[S2Scene, dict[str, S
             f"Target scene {target_scene_id!r} not found over this ROI, "
             "or its metadata is incomplete."
         )
+    require_supported(target)
     return target, by_id
 
 
@@ -340,11 +344,12 @@ def _given_reference(
     bbox: BBox,
     source_rc: tuple[int, int] | None,
 ) -> _Reference:
-    """The scene the caller asked for: always used, whatever its pixels look like."""
+    """The scene the caller asked for: used whatever its pixels look like."""
     if scene is None:
         raise RetrievalError(
             f"Reference scene {scene_id!r} not found, or its metadata is incomplete."
         )
+    require_supported(scene)
     chip = fetch_chip(scene, bbox)
     quality = reference_quality(target.bands, chip.bands, source_rc)
     return _Reference(scene, chip, scene.amf, quality)
@@ -512,7 +517,9 @@ def _shape_at_source(
     source_rc: tuple[int, int] | None,
     wind: WindSample,
 ) -> tuple[ShapeEvidence | None, bool]:
-    """The plume-shape test at a given source, and whether the ground there is blind."""
+    """The plume-shape test at a given source, and whether the ground there is blind.
+
+    Without a source there is no shape test, and the whole area is judged for blindness."""
     mask_ends = (float(mask_lut.delta_omega[0]), float(mask_lut.delta_omega[-1]))
     passes = (target.mask_d_omega, reference.mask_d_omega)
     blind = blind_fraction(*passes, mask_ends, source_rc) > BLIND_FRACTION_MAX
@@ -535,7 +542,8 @@ def _plume_flags(
     target: RetrievalChip,
     ground_change: float | None,
 ) -> list[str]:
-    """False-positive evidence on a mask that is not empty (Phase 9; flag-only)."""
+    """What makes a mask that is not empty doubtful (flag-only): where it sits, and
+    whether it behaves like gas (B12 dimming, visible bands, changed ground)."""
     flags: list[str] = []
     if plume.source_hit is False:
         flags.append("source_not_in_mask")
@@ -606,7 +614,8 @@ def analyze(
     ``method='mbmp'`` (default) differences a reference scene (auto-selected
     unless *reference_scene_id* is given); ``'mbsp'`` skips the reference pass.
     The automatic choice looks at each candidate's pixels and passes over one that is
-    cloudy here or does not cover the chip; a given scene is always used, but flagged.
+    cloudy here or does not cover the chip; a given scene is used as it is, but flagged.
+    A target or given reference from an unsupported spacecraft is refused.
     ``reference_mode='composite'`` (opt-in, MBMP only, ignored when an explicit
     *reference_scene_id* is given) replaces the single reference with a per-pixel
     median over up to ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes — a

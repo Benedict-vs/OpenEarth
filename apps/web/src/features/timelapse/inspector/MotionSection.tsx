@@ -42,7 +42,7 @@ export function MotionSection({ pacing }: { pacing: PacingSummary | null }) {
       )}
       {pacing ? <p className="cut-pacing mono">{pacing.label}</p> : null}
       <div className="cut-field-row">
-        <label className="cut-field">
+        <div className="cut-field">
           <span>Smoothing</span>
           <Seg
             ariaLabel="Smoothing"
@@ -54,8 +54,8 @@ export function MotionSection({ pacing }: { pacing: PacingSummary | null }) {
               { value: "3", label: "4×" },
             ]}
           />
-        </label>
-        <label className="cut-field">
+        </div>
+        <div className="cut-field">
           <span>Format</span>
           <Seg
             ariaLabel="Format"
@@ -67,7 +67,7 @@ export function MotionSection({ pacing }: { pacing: PacingSummary | null }) {
               { value: "gif", label: "GIF" },
             ]}
           />
-        </label>
+        </div>
       </div>
     </Section>
   );

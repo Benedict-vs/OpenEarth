@@ -5,6 +5,7 @@ end cards, a watermark and crops. Works on the kept frames only, never on Earth 
 from __future__ import annotations
 
 import os
+from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
@@ -90,7 +91,7 @@ def encode_movie(
             _encode_gif(plan, tmp, fps_out)
         else:
             _encode_video(plan, tmp, fmt=fmt, fps=fps_out)
-    except Exception:
+    except BaseException:
         tmp.unlink(missing_ok=True)
         raise
     os.replace(tmp, out_path)
@@ -146,10 +147,16 @@ def _encode_video(plan: list[BlendStep], dest: Path, *, fmt: MovieFormat, fps: i
             quality=None,
             output_params=crf_params,
         )
-        writer.send(None)  # prime the generator
-        for step in plan:
-            writer.send(_plan_frame(step).tobytes())
-        writer.close()
+        # Closing waits for ffmpeg, also after an error: it would write the file again
+        # after the caller has removed it.
+        with closing(writer):
+            writer.send(None)  # prime the generator
+            for step in plan:
+                writer.send(_plan_frame(step).tobytes())
+        # imageio-ffmpeg ignores ffmpeg's exit code: a full disk leaves a cut-off file.
+        written, _ = imageio_ffmpeg.count_frames_and_secs(str(dest))
+        if written != len(plan):
+            raise JobError(f"only {written} of {len(plan)} frames were written; is the disk full?")
     except Exception as exc:  # surface ffmpeg's own stderr
         raise JobError(f"Movie encoding failed ({codec}): {exc}") from exc
 

@@ -1,6 +1,7 @@
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef, type RefObject } from "react";
 import type { EmitPlume, EmitPlumes } from "../../api/types";
+import { isPlacing } from "../../stores/methaneStore";
 
 const PLUME_SRC = "emit-plumes";
 
@@ -97,11 +98,15 @@ function addPlumeLayers(map: maplibregl.Map, fc: GeoJSON.FeatureCollection): () 
   });
 
   const popup = new maplibregl.Popup({ closeButton: false, maxWidth: "260px" });
-  const enter = () => void (map.getCanvas().style.cursor = "pointer");
-  const leave = () => void (map.getCanvas().style.cursor = "");
+  // "Click map…" modes own the next click and the crosshair.
+  const setCursor = (cursor: string) => {
+    if (!isPlacing()) map.getCanvas().style.cursor = cursor;
+  };
+  const enter = () => setCursor("pointer");
+  const leave = () => setCursor("");
   const click = (e: maplibregl.MapLayerMouseEvent) => {
     const f = e.features?.[0];
-    if (!f) return;
+    if (!f || isPlacing()) return;
     popup
       .setLngLat(e.lngLat)
       .setHTML(plumePopupHtml(f.properties ?? {}))

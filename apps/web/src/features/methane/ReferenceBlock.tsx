@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AnalyzeRequest, DetectionDetail } from "../../api/types";
 import { describeApiError } from "../../lib/apiError";
+import { useMethaneStore } from "../../stores/methaneStore";
 import { useStartAnalysis } from "./useStartAnalysis";
 
 interface ReferenceMemberView {
@@ -17,6 +18,7 @@ interface ReferenceMemberView {
  */
 export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
   const startAnalysis = useStartAnalysis();
+  const running = useMethaneStore((s) => s.job?.status === "running");
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
 
@@ -91,7 +93,7 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
                 at the reported plume) — a recurrent emitter may have no plume-free single
                 reference.
               </p>
-              <button className="mini" disabled={retrying} onClick={retryComposite}>
+              <button className="mini" disabled={retrying || running} onClick={retryComposite}>
                 {retrying ? "Retrying…" : "Retry with composite reference"}
               </button>
               {retryError ? <p className="error-text">{retryError}</p> : null}

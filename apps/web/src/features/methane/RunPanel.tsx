@@ -1,7 +1,6 @@
 import { useSiteNoiseFloor } from "../../api/methaneQueries";
 import type { AnalyzeRequest } from "../../api/types";
 import { analysisAreaToBBox } from "../../lib/analysisArea";
-import { describeApiError } from "../../lib/apiError";
 import { NOISE_FLOOR_TOOLTIP, formatFloorTh } from "../../lib/methane";
 import { isIntInRange, parseNumberInput } from "../../lib/numberInput";
 import { referenceDeltaDays } from "../../lib/referenceScene";
@@ -27,7 +26,6 @@ export function RunPanel() {
   const params = useMethaneStore((s) => s.params);
   const setParams = useMethaneStore((s) => s.setParams);
   const job = useMethaneStore((s) => s.job);
-  const setJob = useMethaneStore((s) => s.setJob);
   const area = useMethaneStore((s) => s.analysisArea);
   const sourcePoint = useMethaneStore((s) => s.sourcePoint);
   const floor = useSiteNoiseFloor(site?.id ?? null);
@@ -42,7 +40,7 @@ export function RunPanel() {
       : null;
 
   const run = async () => {
-    if (!site || !target || !area || paramsError) return;
+    if (!site || !target || !area || running || paramsError) return;
     const body: AnalyzeRequest = {
       site_id: site.id,
       roi: analysisAreaToBBox(area),
@@ -61,12 +59,7 @@ export function RunPanel() {
       // Anchors plume selection to a known emitter; unset → the strongest blob in the chip.
       source_lonlat: sourcePoint ? [sourcePoint.lon, sourcePoint.lat] : null,
     };
-    try {
-      await startAnalysis(body, "Queued");
-    } catch (err) {
-      const detail = describeApiError(err);
-      setJob({ jobId: "", step: 0, total: 7, message: detail, status: "error", detail });
-    }
+    await startAnalysis(body, "Queued").catch(() => undefined); // shown in the job line
   };
 
   return (

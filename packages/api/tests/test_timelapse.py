@@ -410,6 +410,35 @@ def test_extras_crops_encoded_and_downloadable(client: TestClient, timelapse_rea
     assert "attachment" in still.headers["content-disposition"]
 
 
+def test_failed_encode_leaves_only_the_frames(
+    client: TestClient,
+    timelapse_ready: None,
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The crop's encode fails after the main movie is done: no movie, no work folder."""
+
+    def fails_on_the_crop(frame_paths, out_path, **_kw):
+        out_path.write_bytes(b"movie")
+        if "1_1" in out_path.name:
+            raise RuntimeError("encoder crashed")
+
+    monkeypatch.setattr(svc, "encode_movie", fails_on_the_crop)
+    out = _submit(
+        client,
+        dataset="s2",
+        product="RGB",
+        extras={"crops": ["1:1"], "watermark": "OpenEarth"},
+    )
+    _wait_status(client, out["json"]["job_id"], "failed")
+    folder = test_settings.data_dir / "timelapse" / out["json"]["render_id"]
+    assert sorted(f.name for f in folder.iterdir()) == [
+        "frame_0000.png",
+        "frame_0001.png",
+        "manifest.json",
+    ]
+
+
 # ── preflight ──
 
 

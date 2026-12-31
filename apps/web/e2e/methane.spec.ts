@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openView, test } from "./fixtures";
+import { expect, openView, recordPosts, test } from "./fixtures";
 
 // The scenes and the plume come from e2e/server.py; the retrieval is the real one.
 const TARGET = "2024-07-20";
@@ -107,4 +107,141 @@ test("a UNEP source opens as a site, and UNEP's plume is compared on the same im
   await expect(section).toContainText("6.5 ± 1.5 t/h");
   await expect(section).toContainText("not independent evidence");
   await expect(section.getByRole("link", { name: "CC-BY-NC-SA 4.0" })).toBeVisible();
+});
+
+test("a double click on Run analysis starts one job", async ({ app }) => {
+  const runs = recordPosts(app, "/api/methane/analyze");
+  // A slow answer keeps the gap between the click and the running job open.
+  await app.route("**/api/methane/analyze", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await openSite(app);
+  await scene(app, TARGET).click();
+  await app.getByRole("button", { name: "Run analysis" }).dblclick();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  expect(runs).toHaveLength(1);
+});
+
+test("leaving the Lab while a run is being submitted does not allow a second one", async ({
+  app,
+}) => {
+  const runs = recordPosts(app, "/api/methane/analyze");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await app.route("**/api/methane/analyze", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openSite(app);
+  await scene(app, TARGET).click();
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await openView(app, "Explore");
+  await openView(app, "Methane Lab");
+  await expect(app.getByRole("button", { name: "Running…" })).toBeDisabled();
+  release();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  expect(runs).toHaveLength(1);
+});
+
+/** The centre of the Lab map, where the fake plume and UNEP source lie, and a spot beside them. */
+async function mapSpots(app: Page) {
+  const map = app.getByTestId("lab-map");
+  const box = (await map.boundingBox())!;
+  return {
+    map,
+    centre: { x: box.width / 2, y: box.height / 2 },
+    beside: { x: 5, y: box.height - 60 },
+  };
+}
+
+test("an EMIT plume opens a readable popup", async ({ app }) => {
+  await openSite(app);
+  await app.getByLabel(/EMIT plumes/).check();
+  const { map, centre } = await mapSpots(app);
+  const popup = map.locator(".emit-popup");
+  await expect(async () => {
+    await map.click({ position: centre });
+    await expect(popup).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await expect(popup).toContainText("Max enhancement: 1234 ppm·m");
+  // As light as the rest of the app's text, on the app's dark popup.
+  const text = await app.locator("body").evaluate((el) => getComputedStyle(el).color);
+  await expect(popup).toHaveCSS("color", text);
+});
+
+for (const [overlay, card] of [
+  [/EMIT plumes/, ".emit-popup"],
+  [/UNEP sources/, ".unep-card"],
+] as const) {
+  test(`placing the source point works over the overlay ${overlay.source}`, async ({ app }) => {
+    await openSite(app);
+    await app.getByLabel(overlay).check();
+    const { map, centre, beside } = await mapSpots(app);
+    const canvas = map.locator("canvas").first();
+    await expect(async () => {
+      await map.hover({ position: beside });
+      await map.hover({ position: centre });
+      await expect(canvas).toHaveCSS("cursor", "pointer", { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+
+    await app.getByRole("button", { name: "Pick on map" }).click();
+    await map.hover({ position: centre });
+    await expect(canvas).toHaveCSS("cursor", "crosshair");
+    await map.hover({ position: beside });
+    await expect(canvas).toHaveCSS("cursor", "crosshair");
+    await map.click({ position: centre });
+    await expect(app.getByLabel("Source latitude")).toHaveValue(/^38\./);
+    await expect(app.locator(card)).toHaveCount(0);
+  });
+}
+
+/** By its flag: the feed has no fixed order for runs that finish within one second. */
+const otherDetection = (app: Page) =>
+  app
+    .locator(".detection-card:not(.active)")
+    .filter({ hasText: "possible_reference_contamination" })
+    .first();
+
+test.describe("when a check of one detection fails", () => {
+  test.use({ allowedApiError: /^502 POST .*\/(emit-match|validate)$/ });
+
+  test("its error does not follow to the next detection", async ({ app }) => {
+    await app.route(/\/api\/methane\/detections\/[^/]+\/(emit-match|validate)$/, (route) =>
+      route.fulfill({ status: 502, json: { detail: "check unavailable" } }),
+    );
+    await openSite(app);
+    await analyze(app, CONTAMINATED);
+    await expect(app.getByText(HINT)).toBeVisible();
+    await analyze(app, CLEAN);
+    await expect(app.getByText(HINT)).toHaveCount(0);
+    await app.getByRole("button", { name: "Match EMIT" }).click();
+    await app.getByRole("button", { name: "Validate", exact: true }).click();
+    await expect(app.getByText("check unavailable")).toHaveCount(2);
+
+    // The other detection is already loaded, so the panel stays mounted.
+    await otherDetection(app).click();
+    await expect(app.getByText(HINT)).toBeVisible();
+    await expect(app.getByText("check unavailable")).toHaveCount(0);
+  });
+
+  test("its waiting state does not follow either", async ({ app }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await app.route(/\/api\/methane\/detections\/[^/]+\/validate$/, async (route) => {
+      await held;
+      await route.fulfill({ status: 502, json: { detail: "check unavailable" } });
+    });
+    await openSite(app);
+    await analyze(app, CONTAMINATED);
+    await expect(app.getByText(HINT)).toBeVisible();
+    await analyze(app, CLEAN);
+    await expect(app.getByText(HINT)).toHaveCount(0);
+    await app.getByRole("button", { name: "Validate", exact: true }).click();
+    await expect(app.getByRole("button", { name: "Matching…" })).toBeDisabled();
+    await otherDetection(app).click();
+    await expect(app.getByText(HINT)).toBeVisible();
+    await expect(app.getByRole("button", { name: "Validate", exact: true })).toBeEnabled();
+    release();
+  });
 });

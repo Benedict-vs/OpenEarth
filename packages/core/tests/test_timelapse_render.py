@@ -5,8 +5,11 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import threading
+import time
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PIL import Image
@@ -15,7 +18,7 @@ import openearth.timelapse as tl
 from openearth.errors import EmptyCollectionError, JobError
 from openearth.geometry import BBox
 from openearth.timelapse import AnnotationOptions, PostOptions, _frame_dimensions, render_frames
-from openearth.timelapse_movie import encode_movie, expand_frames
+from openearth.timelapse_movie import MovieFormat, encode_movie, expand_frames
 from openearth.timelapse_post import GradeOptions, NonDisplayFrameError
 from openearth.timelapse_windows import FrameWindow
 
@@ -330,6 +333,58 @@ def test_dead_pipeline_breaker_aborts_after_probe(
             on_progress=lambda done, total: progress.append(done),
         )
     assert len(progress) == tl.EARLY_ABORT_PROBE  # consumer stopped at the probe
+
+
+def _render(out_dir: Path, n: int, fetch: Any, **kwargs: Any) -> tl.FrameManifest:
+    return render_frames(
+        "s5p",
+        "NO2",
+        BBOX,
+        _windows(n),
+        out_dir=out_dir,
+        max_dim=16,
+        even_dims=True,
+        vis_min=0.0,
+        vis_max=0.0003,
+        annotations=AnnotationOptions(),
+        fetch=fetch,
+        **kwargs,
+    )
+
+
+def _staged(out_dir: Path) -> list[str]:
+    return sorted(p.name for p in out_dir.iterdir() if p.name.startswith("."))
+
+
+def test_early_abort_leaves_no_staged_frame(fake_ee: None, tmp_path: Path) -> None:
+    """Frames still in flight when the breaker trips write their file afterwards."""
+    n = tl.EARLY_ABORT_PROBE + 4
+    failing = {f"http://fake/{w.start}" for w in _windows(n)[: tl.EARLY_ABORT_PROBE]}
+    probe_done = threading.Event()
+
+    def fetch(url: str) -> bytes:
+        if url in failing:
+            raise RuntimeError("HTTP 500")
+        probe_done.wait(5)
+        time.sleep(0.05)  # the abort is under way by now
+        return _png_bytes(8, 8, (10, 20, 30))
+
+    def on_progress(done: int, _total: int) -> None:
+        if done == tl.EARLY_ABORT_PROBE:
+            probe_done.set()
+
+    with pytest.raises(JobError, match="failing consistently"):
+        _render(tmp_path, n, fetch, on_progress=on_progress)
+    assert _staged(tmp_path) == []
+
+
+def test_failing_callback_leaves_no_staged_frame(fake_ee: None, tmp_path: Path) -> None:
+    def on_progress(_done: int, _total: int) -> None:
+        raise RuntimeError("listener gone")
+
+    with pytest.raises(RuntimeError, match="listener gone"):
+        _render(tmp_path, 6, lambda _u: _png_bytes(8, 8, (10, 20, 30)), on_progress=on_progress)
+    assert _staged(tmp_path) == []
 
 
 def test_all_empty_windows_do_not_trip_the_breaker(
@@ -761,6 +816,40 @@ def test_encode_webm(tmp_path: Path) -> None:
     assert out.exists()
     assert out.stat().st_size > 0
     assert out.read_bytes()[:4] == b"\x1a\x45\xdf\xa3"  # EBML (Matroska/WebM) magic
+
+
+@pytest.mark.parametrize("fmt", ["mp4", "webm"])
+def test_failed_encode_leaves_no_partial_movie(tmp_path: Path, fmt: MovieFormat) -> None:
+    """ffmpeg is still running when a later frame turns out to be unreadable."""
+    frames = _make_frames(tmp_path, 6, size=(64, 48))
+    frames[-1].write_bytes(b"not a PNG")
+    out = tmp_path / "out"
+    out.mkdir()
+    with pytest.raises(JobError, match="Movie encoding failed"):
+        encode_movie(frames, out / f"movie.{fmt}", fmt=fmt, fps=4)
+    time.sleep(0.5)  # an encoder left running would finish its file by now
+    assert list(out.iterdir()) == []
+
+
+@pytest.mark.parametrize("fmt", ["mp4", "webm"])
+def test_cut_off_movie_is_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fmt: MovieFormat
+) -> None:
+    """ffmpeg stops early (as on a full disk), and imageio-ffmpeg says nothing about it."""
+    import imageio_ffmpeg
+
+    real = imageio_ffmpeg.write_frames
+
+    def stops_early(*args: Any, output_params: list[str], **kwargs: Any) -> Any:
+        return real(*args, output_params=[*output_params, "-frames:v", "3"], **kwargs)
+
+    frames = _make_frames(tmp_path, 6, size=(64, 48))
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(imageio_ffmpeg, "write_frames", stops_early)
+    with pytest.raises(JobError, match="Movie encoding failed"):
+        encode_movie(frames, out / f"movie.{fmt}", fmt=fmt, fps=4)
+    assert list(out.iterdir()) == []
 
 
 def test_encode_empty_raises(tmp_path: Path) -> None:
