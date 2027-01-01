@@ -1388,7 +1388,8 @@ The list holds many days from western Turkmenistan on purpose, so 35 of 1,101 is
   p stays below 0.03. At 5 km the fall alone is within chance (p = 0.24).
 - **It comes mostly from the fallback.** Where fewer than three days pass, large false rates go from 20 to 6 of 144. Where a composite of fewer days remains, 12 → 10
   of 425 large ones and 60 → 67 of 141 plumes. In 746 runs every day passes and nothing changes.
-- **By eye,** the marks that are gone follow shorelines and a salt basin that floods; the days left out are clouded or flooded differently. Six large ones are new, all on ground.
+- **By eye** (all 45 scenes where a plume or a large false rate changes), the 22 large marks that are gone follow wet or dark ground, shorelines and a salt basin that
+  floods, two of them fields; the days left out are clouded, cut off or flooded differently. Six large ones are new, all on ground.
   Of the four plumes no longer hit, two had been hit by a mask on ground (243 and 63 t/h where UNEP has 27 and 18).
 - **Mostly those that carried a warning are gone.** "Looks like ground" stood on 28 of the 35 and stands on 9 of the 19, so the large false rates *without* a warning went from
   7 to 10 (5 km: 4 to 7). The warning itself separates as before: 37 of 131 false and 17 of 167 right marks (before: 50 of 135 and 16 of 158). "Comparison image unusable" is
