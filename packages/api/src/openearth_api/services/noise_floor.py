@@ -18,11 +18,11 @@ from typing import Any, Literal
 ReferenceMode = Literal["single", "composite"]
 
 # v4 (ALGO 9): one reference scene, chosen automatically (v1 to v3 kept for lineage).
-# v5 (ALGO 15): the same targets with the composite reference. Bump in lockstep with a
-# scripts/noise_floor.py --freeze rerun.
+# v6 (ALGO 17): the same targets with the composite reference, without the days that fail the
+# pixel check (v5: with them). Bump in lockstep with a scripts/noise_floor.py --freeze rerun.
 _FLOOR_FILENAMES: dict[ReferenceMode, str] = {
     "single": "noise_floor_v4.json",
-    "composite": "noise_floor_v5.json",
+    "composite": "noise_floor_v6.json",
 }
 
 

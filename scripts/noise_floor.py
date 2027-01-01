@@ -59,8 +59,9 @@ from openearth.methane.ime import McParams
 from openearth.methane.scenes import S2Scene, list_scenes
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-# The composite reference (ALGO 15): v5 beside the untouched v1-v4 (append-only lineage).
-_FLOOR_VERSION = 5
+# The composite without the days that fail the pixel check (ALGO 17): v6 beside the untouched
+# v1-v5 (append-only lineage).
+_FLOOR_VERSION = 6
 _REFERENCE_MODE = "composite"  # explicit, so a changed default can never move a floor
 _OUT_PATH = (
     _REPO_ROOT

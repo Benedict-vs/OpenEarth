@@ -14,6 +14,7 @@ import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from functools import cache
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -79,8 +80,9 @@ REFERENCE_ATTEMPTS = 5
 # ── Composite reference (the automatic choice, methods §8.7) ────────
 # k same-orbit, same-spacecraft reference chips whose per-pixel median replaces
 # the single reference (a 50 % breakdown point against an intermittent plume
-# contaminating the background). Fewer than COMPOSITE_MIN eligible members →
-# fall back to single (the run proceeds; the Lab says why).
+# contaminating the background). A day that a single reference would be passed over for is
+# left out (methods §8.9). Fewer than COMPOSITE_MIN days left → fall back to single (the
+# run proceeds; the Lab says why).
 COMPOSITE_SIZE = 5
 COMPOSITE_MIN = 3
 # The reporting LUT interpolates the forward curve on a 0.25-wide AMF grid
@@ -213,7 +215,7 @@ def _scene_date(scene_id: str) -> datetime:
 def choose_reference(
     target: RetrievalChip,
     ranked: list[S2Scene],
-    bbox: BBox,
+    fetch: Callable[[S2Scene], RetrievalChip],
     source_rc: tuple[int, int] | None = None,
     check_cancel: Callable[[], None] = lambda: None,
 ) -> tuple[RetrievalChip, ReferenceQuality, list[SkippedReference]]:
@@ -226,7 +228,7 @@ def choose_reference(
     tried: list[tuple[RetrievalChip, ReferenceQuality]] = []
     for scene in ranked[:REFERENCE_ATTEMPTS]:
         check_cancel()
-        chip = fetch_chip(scene, bbox)
+        chip = fetch(scene)
         quality = reference_quality(target.bands, chip.bands, source_rc)
         tried.append((chip, quality))
         if quality.usable:
@@ -355,7 +357,7 @@ def _given_reference(
 def _composite_reference(
     target: RetrievalChip,
     members: list[S2Scene],
-    bbox: BBox,
+    fetch: Callable[[S2Scene], RetrievalChip],
     source_rc: tuple[int, int] | None,
     steps: _Steps,
 ) -> _Reference | None:
@@ -370,7 +372,7 @@ def _composite_reference(
     skipped: list[SkippedReference] = []
     for i, member in enumerate(members, 1):
         steps.start(3, f"Fetching reference {i} of {len(members)}")
-        chip = fetch_chip(member, bbox)
+        chip = fetch(member)
         quality = reference_quality(target.bands, chip.bands, source_rc)
         if quality.usable:
             chips.append(chip)
@@ -412,10 +414,16 @@ def _automatic_reference(
 ) -> tuple[_Reference | None, list[str]]:
     """Choose the reference from *pool*, with the flags of the choice. None: nothing qualifies."""
     flags: list[str] = []
+
+    # The days a composite had to leave out come up again in the search for a single one.
+    @cache
+    def fetch(scene: S2Scene) -> RetrievalChip:
+        return fetch_chip(scene, bbox)
+
     if composite:
         members = pick_reference_set(target.scene, pool, COMPOSITE_SIZE)
         if len(members) >= COMPOSITE_MIN:
-            reference = _composite_reference(target, members, bbox, source_rc, steps)
+            reference = _composite_reference(target, members, fetch, source_rc, steps)
             if reference is not None:
                 if reference.amf_spread > AMF_SPREAD_MAX:
                     flags.append("composite_amf_spread")
@@ -426,7 +434,7 @@ def _automatic_reference(
     ranked = rank_references(target.scene, pool)
     if not ranked:
         return None, flags
-    chip, quality, skipped = choose_reference(target, ranked, bbox, source_rc, steps.check_cancel)
+    chip, quality, skipped = choose_reference(target, ranked, fetch, source_rc, steps.check_cancel)
     return _Reference(chip.scene, chip, chip.scene.amf, quality, skipped), flags
 
 
@@ -609,11 +617,11 @@ def analyze(
     ``reference_mode='composite'`` (default; MBMP only, ignored when an explicit
     *reference_scene_id* is given) takes the per-pixel median over up to
     ``COMPOSITE_SIZE`` same-orbit/same-spacecraft scenes as the reference: it finds more
-    known plumes than one scene does (docs/methane_methods.md §8.7). Its members are
-    chosen by their metadata; only the finished median is compared with the target's
-    pixels, and flagged. Too few eligible members falls back to ``'single'`` (``flags``
+    known plumes than one scene does (docs/methane_methods.md §8.7). Those that fail the
+    pixel check against the target (cloudy or changed here, or not covering the chip) are
+    left out (§8.9). Fewer than ``COMPOSITE_MIN`` left falls back to ``'single'`` (``flags``
     gains ``'composite_reference_unavailable'``): the best-ranked scene that passes the
-    pixel check, so one that is cloudy here or does not cover the chip is passed over.
+    same check.
     No plume above threshold is a valid result (``flags`` gains ``'no_plume'``),
     not an exception.
     """

@@ -45,7 +45,7 @@ def test_load_floor_reads_file_and_handles_absence(tmp_path: Path) -> None:
     assert load_floor("single", tmp_path / "missing.json") == {}
 
 
-@pytest.mark.parametrize(("mode", "version"), [("single", 4), ("composite", 5)])
+@pytest.mark.parametrize(("mode", "version"), [("single", 4), ("composite", 6)])
 def test_packaged_floor_schema(mode: ReferenceMode, version: int) -> None:
     floor = load_floor(mode)  # packaged
     assert floor["version"] == version

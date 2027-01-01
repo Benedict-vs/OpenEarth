@@ -153,7 +153,9 @@ test("the automatic reference is a composite, and unpinning a scene goes back to
   await app.getByRole("button", { name: "Run analysis" }).click();
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
   await expect(app.locator(".detection-card.active")).toContainText("t/h");
-  await expect(app.getByText(/Composite — median of \d same-orbit scenes\./)).toBeVisible();
+  // Five days qualify by their metadata; the clouded one is seen only in its pixels.
+  await expect(app.getByText("Composite — median of 4 same-orbit scenes.")).toBeVisible();
+  await expect(app.getByText(/^Left out, because clouded.*: 20240718$/)).toBeVisible();
   expect(runs[0]).toMatchObject({ reference_mode: "composite", reference_scene_id: null });
 });
 

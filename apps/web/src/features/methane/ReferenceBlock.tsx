@@ -13,6 +13,7 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
   const result = (detail.result ?? {}) as Record<string, unknown>;
   const refMode = result.reference_mode === "composite" ? "composite" : "single";
   const members = (result.reference_members ?? []) as ReferenceMemberView[];
+  const leftOut = (result.skipped_references ?? []) as { scene_id: string }[];
   // The stored request params say whether the user pinned the reference.
   const pinned = typeof (detail.params ?? {}).reference_scene_id === "string";
 
@@ -40,6 +41,12 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
               ))}
             </tbody>
           </table>
+          {leftOut.length ? (
+            <p className="muted small">
+              Left out, because clouded, changed or incomplete here:{" "}
+              {leftOut.map((s) => s.scene_id.slice(0, 8)).join(", ")}
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="muted small">

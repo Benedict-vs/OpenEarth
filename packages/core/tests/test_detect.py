@@ -885,15 +885,43 @@ def test_automatic_reference_passes_over_cloudy_and_incomplete_scenes(
     assert result.plume.n_pixels > 0
 
 
-@pytest.mark.parametrize(("n_clouded", "flagged"), [(0, False), (2, False), (3, True), (5, True)])
-def test_a_composite_is_flagged_once_half_its_days_are_clouded(
-    monkeypatch: pytest.MonkeyPatch, n_clouded: int, flagged: bool
+@pytest.mark.parametrize(
+    ("spoil", "left_out", "used"),
+    [
+        ({}, [], ["R1", "R2", "R3", "R4", "R5"]),
+        ({"R1": "0.5", "R4": "half"}, ["R1", "R4"], ["R2", "R3", "R5"]),
+    ],
+)
+def test_a_composite_leaves_out_days_that_fail_the_pixel_check(
+    monkeypatch: pytest.MonkeyPatch, spoil: dict[str, str], left_out: list[str], used: list[str]
 ) -> None:
-    """Its days are not checked one by one: the median outvotes two of five, not three."""
-    _install_reference_series(monkeypatch, {f"R{i}": "0.5" for i in range(1, n_clouded + 1)})
+    _install_reference_series(monkeypatch, spoil)
     result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
-    assert [m.scene_id for m in result.reference_members] == ["R1", "R2", "R3", "R4", "R5"]
+    assert result.reference_mode == "composite"
+    assert [m.scene_id for m in result.reference_members] == used
+    assert [s.scene_id for s in result.skipped_references] == left_out
+    assert result.reference is not None
+    assert result.reference.scene_id == used[0]  # the nearest day that is in the median
+    assert not {"incomplete_reference", "reference_mismatch"} & set(result.flags)
+
+
+@pytest.mark.parametrize(
+    ("n_clouded", "used", "flagged"),
+    [(3, "R4", False), (5, "R1", True)],  # with five, the first is as good as any
+)
+def test_a_composite_with_too_few_clear_days_gives_way_to_a_single_one(
+    monkeypatch: pytest.MonkeyPatch, n_clouded: int, used: str, flagged: bool
+) -> None:
+    spoil = {f"R{i}": "0.5" for i in range(1, n_clouded + 1)}
+    _refs, fetched = _install_reference_series(monkeypatch, spoil)
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert "composite_reference_unavailable" in result.flags
+    assert result.reference_mode == "single"
+    assert result.reference_members == []
+    assert result.reference is not None
+    assert result.reference.scene_id == used
     assert ("reference_mismatch" in result.flags) is flagged
+    assert fetched[1:] == ["R1", "R2", "R3", "R4", "R5"]  # no day is downloaded twice
 
 
 def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
