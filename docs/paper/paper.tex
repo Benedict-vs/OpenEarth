@@ -68,7 +68,10 @@ anticipated by an empirical detection floor measured on 35 plume-free
 scene pairs (pooled $24.6\perh$); a later audit found that 6 of the 13
 quantified masks lie 0.8--3\,km from the catalogued source and that the
 Korpezhe anchor had been analysed ${\sim}20$\,km from its source
-(Sect.~\ref{sec:calibration}). A U-Net candidate ranker trained on CH4Net is evaluated
+(Sect.~\ref{sec:calibration}). On a later set of 140 events, 75 masks lie on the
+published plume, with a rank correlation of 0.55 and a median ratio of 0.84, of which the
+selection of the events by published rate can explain part or all.
+A U-Net candidate ranker trained on CH4Net is evaluated
 under a leakage-controlled protocol (scene-level $F_1$ 0.571 vs.\ 0.416
 for the physics baseline), with its label-inheritance limits stated. Two
 pre-registered design hypotheses were tested: adding interfering-gas and
@@ -950,8 +953,18 @@ partly a measurement of surface residuals. The corrected baseline v5.2
 1.15, median ratio 0.96, log-scatter 0.47 and Spearman $\rho = 0.20$
 ($p = 0.51$). Restricting to masks within 500\,m ($n = 7$, a cut chosen
 after seeing the data) gives median ratio 0.66, log-scatter 0.33 and
-$\rho = 0.18$. How the intercomparison should treat source misses is
-open.
+$\rho = 0.18$. \emph{January 2027:} source misses are now settled by a rule ---
+an event counts only if the mask overlaps the plume outline UNEP publishes,
+or lies at the source where there is none --- and the
+set was enlarged to 140 events, run with the application's own settings. Of these, 75 at 51 sources count: median
+ratio 0.84 (95\,\% interval 0.76--0.91), through-origin slope 1.09 (0.88--1.47),
+log-scatter 0.20, $\rho = 0.55$. This supersedes the
+17-event figures above. The median below one does not prove a bias: the events
+were selected by UNEP's own rate ($\geq 5\perh$, uncertain by 37\,\%), and on such a
+list a method without bias reads 0.82--0.94 in simulations if the two errors are
+independent, and 0.91--1.00 if half of their variance is shared. In the other 65 events
+the detector found nothing (4) or gave a rate that cannot be attributed to the published plume (61).
+Details are in Sect.~8.10 of the methods document.
 
 \subsection{An empirical detection floor}\label{sec:floor}
 
@@ -1226,11 +1239,12 @@ worked example.
 \section*{Data and software availability}
 
 OpenEarth is MIT-licensed at
-\url{https://github.com/Benedict-vs/OpenEarth}. Every quantitative claim
+\url{https://github.com/Benedict-vs/OpenEarth}, except for the UNEP plume data
+in its calibration files, which stay under CC BY-NC-SA 4.0. Every quantitative claim
 in this paper maps to a committed artifact, with two scoped exceptions
 noted below: the LUT and its full
 generation provenance (\code{ch4\_lut\_v5.npz}), the frozen mask LUT, the
-intercomparison baselines for LUT v3/v4/v5 and the event list
+intercomparison baselines for LUT v3/v4/v5 (v5.5 for the 140 events) and the event lists
 (\code{calibration\_baseline\_*.json}, \code{calibration\_events.json}), the
 noise-floor measurements (\code{noise\_floor\_v*.json}), the ML evaluation
 (\code{ml\_eval\_v2.json}, aggregate metrics only), and the methods
@@ -1242,7 +1256,8 @@ Engine --- and they are void for 6 of its 14 MBMP events
 (Sect.~\ref{sec:composite}). The second are the December 2026 and January
 2027 tests of the repaired composite: their pass marks, aggregate results and
 the checksums of their scene lists are in the methods document, but the scene
-lists and UNEP's per-scene data are not redistributed. Live-Earth-Engine reproduction
+lists and UNEP's per-scene data are not redistributed, except for the 123 plumes
+among them that became calibration events. Live-Earth-Engine reproduction
 scripts (\code{validate\_events.py}, \code{calibration\_harness.py})
 require user credentials; the offline test suite requires none. CH4Net
 derivatives (chips, masks, weights) are not distributed, per

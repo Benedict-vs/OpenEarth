@@ -11,6 +11,8 @@ anchor.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+
 import numpy as np
 from numpy.typing import NDArray
 from scipy.stats import spearmanr
@@ -70,3 +72,56 @@ def spearman(q_ours: NDArray[np.float64], q_ref: NDArray[np.float64]) -> tuple[f
         return float("nan"), float("nan")
     result = spearmanr(q_ours, q_ref)
     return float(result.statistic), float(result.pvalue)
+
+
+def cluster_bootstrap_ci(
+    statistic: Callable[[NDArray[np.float64], NDArray[np.float64]], float],
+    q_ours: NDArray[np.float64],
+    q_ref: NDArray[np.float64],
+    clusters: Sequence[str],
+    *,
+    n_draws: int = 10_000,
+    seed: int = 0,
+) -> tuple[float, float]:
+    """95 % interval of ``statistic(q_ours, q_ref)``, resampling whole *clusters*.
+
+    Events at one source share ground, reference days and often the same leak, so drawing
+    single events would count one place several times and make the interval too narrow.
+    ``(nan, nan)`` for fewer than two clusters.
+    """
+    q_ours = np.asarray(q_ours, dtype=np.float64)
+    q_ref = np.asarray(q_ref, dtype=np.float64)
+    if not len(q_ours) == len(q_ref) == len(clusters):
+        raise ValueError("q_ours, q_ref and clusters must have the same length.")
+    members: dict[str, list[int]] = {}
+    for i, name in enumerate(clusters):
+        members.setdefault(name, []).append(i)
+    groups = [np.asarray(m) for m in members.values()]
+    if len(groups) < 2:
+        return float("nan"), float("nan")
+    rng = np.random.default_rng(seed)
+    draws = np.empty(n_draws)
+    for d in range(n_draws):
+        pick = np.concatenate([groups[g] for g in rng.integers(0, len(groups), len(groups))])
+        draws[d] = statistic(q_ours[pick], q_ref[pick])
+    low, high = np.quantile(draws, [0.025, 0.975])
+    return float(low), float(high)
+
+
+def share_within_sigma(
+    q_ours: NDArray[np.float64], q_ref: NDArray[np.float64], sigma: NDArray[np.float64]
+) -> float:
+    """Share of pairs that differ by at most *sigma*: 0.68 if sigma is an honest 1σ."""
+    diff = np.abs(np.asarray(q_ours, dtype=np.float64) - np.asarray(q_ref, dtype=np.float64))
+    return float(np.mean(diff <= np.asarray(sigma, dtype=np.float64)))
+
+
+def factor_holding(q_ours: NDArray[np.float64], q_ref: NDArray[np.float64], share: float) -> float:
+    """Smallest factor f with *share* of the references within ``[qₒ/f, qₒ·f]``.
+
+    Taken around our rate as it is reported, not around the median ratio, so a bias makes
+    it larger: it answers how far off a single rate may be.
+    """
+    q_ours = np.asarray(q_ours, dtype=np.float64)
+    q_ref = np.asarray(q_ref, dtype=np.float64)
+    return float(np.exp(np.quantile(np.abs(np.log(q_ours / q_ref)), share)))
