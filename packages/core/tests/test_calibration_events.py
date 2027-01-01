@@ -359,7 +359,7 @@ def test_independent_events_are_well_formed(events: list[dict[str, object]]) -> 
     data = json.loads(_INDEPENDENT_PATH.read_text(encoding="utf-8"))
     rows = data["events"]
     assert len({e["id"] for e in rows}) == len(rows)
-    groups = {"other_satellite", "paper_same_image", "metered_release"}
+    groups = {"other_satellite", "paper", "metered_release"}
     assert {e["group"] for e in rows} == groups
     for e in rows:
         assert re.fullmatch(r"\d{8}T\d{6}_\d{8}T\d{6}_T\d{2}[A-Z]{3}", e["target_scene_id"])
@@ -390,8 +390,49 @@ def test_cache_answers_the_second_call_from_disk(tmp_path: Path) -> None:
     offline = harness.EarthEngineCache(tmp_path, offline=True)
     again = offline._cached("fetch_chip", lambda *_a, **_k: pytest.fail("went online"))
     assert again(scene, scale_m=20) == [1, 2]
-    with pytest.raises(RuntimeError, match="not in the cache"):
+    with pytest.raises(harness.CacheMissError, match="not in the cache"):
         again(SimpleNamespace(scene_id="S2"), scale_m=20)
+
+
+@pytest.mark.parametrize("swallowed", [False, True])
+def test_an_offline_run_stops_at_a_gap(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, swallowed: bool
+) -> None:
+    harness = _load_harness()
+    for name in harness.EarthEngineCache.NAMES:  # install() replaces them; restore afterwards
+        monkeypatch.setattr(harness.detect, name, getattr(harness.detect, name))
+
+    def analyze(*_args: object, **_kwargs: object) -> None:
+        try:
+            harness.detect.fetch_chip(SimpleNamespace(scene_id="never fetched"), None)
+        except Exception:
+            if not swallowed:  # analyze itself goes on without a wind, for example
+                raise
+        raise ValueError("another reason")
+
+    monkeypatch.setattr(harness, "analyze", analyze)
+    monkeypatch.setattr(harness, "_CACHE_DIR", tmp_path / "cache")
+    path = tmp_path / "events.json"
+    event = {"id": "x", "region": "r", "site": "s", "source_ref": "doi", "target_scene_id": "T"}
+    event |= {"published_q_t_h": 6.0, "published_sigma_t_h": 1.0, "source_lonlat": [0.5, 0.5]}
+    path.write_text(json.dumps({"events": [event]}), encoding="utf-8")
+    with pytest.raises(harness.CacheMissError, match="without --offline"):
+        harness.run_harness(events_path=path, offline=True)
+
+
+def test_recuration_leaves_events_without_a_box_alone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = _REPO_ROOT / "scripts" / "curate_calibration_events.py"
+    spec = importlib.util.spec_from_file_location("curate_calibration_events", path)
+    assert spec is not None
+    assert spec.loader is not None
+    curate = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, curate)
+    spec.loader.exec_module(curate)
+    monkeypatch.setattr(curate, "initialize", lambda: None)
+    monkeypatch.setattr(curate, "resolve_method", lambda e, _lut: {"id": e["id"], "method": "x"})
+    assert len(curate.recurate(str(_EVENTS_PATH))) == 17
 
 
 def test_a_baseline_is_never_overwritten(

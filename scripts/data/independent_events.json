@@ -1,7 +1,7 @@
 {
   "version": 1,
   "curated_utc": "2027-01-01",
-  "description": "Events whose published rate does not come from UNEP's reading of the same Sentinel-2 image, for calibration_harness.py --events. group other_satellite: a plume of 5 t/h or more that UNEP measured with EMIT, EnMAP or PRISMA, and a Sentinel-2A or 2B image of the same source within 3 hours and 500 m in which UNEP also marks a plume; the nearest in time, all such pairs in the table of 2026-11, chosen before any result. group paper_same_image: rates that published studies took from this Sentinel-2 image. group metered_release: known flow. Rates below 5 t/h are listed but stay out of the medians. See docs/methane_methods.md \u00a78.10.",
+  "description": "Events whose published rate does not come from UNEP's reading of the same Sentinel-2 image, for calibration_harness.py --events. group other_satellite: a plume of 5 t/h or more that UNEP measured with EMIT, EnMAP or PRISMA, and a Sentinel-2A or 2B image of the same source within 3 hours and 500 m in which UNEP also marks a plume; the nearest in time, all such pairs in the table of 2026-11, chosen before any result. group paper: rates from published studies, taken from this Sentinel-2 image, except that for karaturun-2023-06-09 our notes do not say which satellite the rate is from. group metered_release: known flow. Rates below 5 t/h are listed but stay out of the medians. See docs/methane_methods.md \u00a78.10.",
   "third_party_license": {
     "applies_to": "every event with source unep_eye_on_methane: plume and source ids, source position, country, times, rates, rate uncertainties and wind speed",
     "license": "CC-BY-NC-SA-4.0",
@@ -603,7 +603,7 @@
     },
     {
       "id": "korpezhe-2018-06-29",
-      "group": "paper_same_image",
+      "group": "paper",
       "region": "Turkmenistan",
       "site": "korpezhe",
       "source": "pandey2023",
@@ -620,7 +620,7 @@
     },
     {
       "id": "hassi-varon-2019-11-20",
-      "group": "paper_same_image",
+      "group": "paper",
       "region": "Algeria",
       "site": "hassi-messaoud-varon",
       "source": "varon2021",
@@ -637,7 +637,7 @@
     },
     {
       "id": "hassi-blowout-2020-01-04",
-      "group": "paper_same_image",
+      "group": "paper",
       "region": "Algeria",
       "site": "hassi-messaoud-blowout",
       "source": "pandey2023",
@@ -654,7 +654,7 @@
     },
     {
       "id": "russia-2021-06-18",
-      "group": "paper_same_image",
+      "group": "paper",
       "region": "Russia",
       "site": "russia-pipeline",
       "source": "pandey2023",
@@ -671,7 +671,7 @@
     },
     {
       "id": "russia-east-2021-06-18",
-      "group": "paper_same_image",
+      "group": "paper",
       "region": "Russia",
       "site": "russia-pipeline-east",
       "source": "pandey2023",
@@ -688,14 +688,14 @@
     },
     {
       "id": "karaturun-2023-06-09",
-      "group": "paper_same_image",
+      "group": "paper",
       "region": "Kazakhstan",
       "site": "karaturun-east",
       "source": "guanter2024",
       "source_ref": "doi:10.1021/acs.estlett.4c00399, Table S1, row 1",
       "published_q_t_h": 63.3,
       "published_sigma_t_h": 42.0,
-      "published_instrument": "Sentinel-2",
+      "published_instrument": "not recorded",
       "published_time_utc": "2023-06-09T07:37:06Z",
       "target_scene_id": "20230609T072619_20230609T073151_T39TXL",
       "source_lonlat": [

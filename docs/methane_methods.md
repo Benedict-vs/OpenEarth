@@ -1433,7 +1433,7 @@ plume-free days may hold small plumes. And large false rates are fewer, not gone
 them are doubtful. It also pins one reference day per event, while the Lab uses a composite since ALGO 15.
 
 **Events.** The 17 of §8.2 and 123 new ones in `scripts/data/calibration_events.json`. The new ones were drawn from UNEP's table with a fixed seed: 5 t/h or
-more, at most 3 per source with the old ones counted in, out of 805 plume scenes that the tests of §8.5 to §8.9 had already opened, so no unused scene was spent.
+more, at most 3 per source with the old ones counted in, out of 805 plume scenes that the tests of §8.5 to §8.9 had already opened (11 of the reference images were new).
 The draw used UNEP's fields only. Goal, pass marks, counting rule and estimators were written down before the run.
 
 **Method.** The shipped `analyze()` as the Lab calls it: MBMP, composite, a box of 10 km around the source (`--config lab`, the default). An event counts by the rule of §8 item 7:
@@ -1457,11 +1457,17 @@ rate. Intervals are 95 % and resample whole sources (10,000 draws), because even
 | At least 50 counted events at 25 sources, interval of the median within ×/÷ 1.20 | 75 at 51, ×/÷ 1.11: holds |
 | Median moves by less than 5 % without any one source, and without marib and rub-al-khali | −0.3 % to +1.3 %, and 0.0 %: holds |
 | The 17 old events give v5.4 again with their pinned settings | every rate identical: holds |
-| An interval that excludes 1 is reported as a bias and not corrected | it does, see below |
+| An interval that excludes 1 is written down and not corrected | it does, see below |
 
-**Our rates are about 16 % below UNEP's, and this is a bias, not chance.** The wind is not the reason: with UNEP's wind in our formula the median is 0.82. It is not
-corrected, because UNEP's rates are themselves uncertain by 37 % and come from the same image with a like method. Only plumes we find can count, and a
-plume whose signal came out weak is found less often, so the true gap may be larger. The slope depends on a few large rates; use the median.
+**The median is 16 % below UNEP's rates. That is no chance, but also no proof that our method reads too low.** The wind is not the reason: with UNEP's wind in our formula the
+median is 0.82. Two ways of choosing the events act on it, in opposite directions:
+
+- *The cut at 5 t/h is on UNEP's rate*, which is itself uncertain by 37 %. Small plumes are more frequent than large ones, so more rates are lifted over the cut by their error than pushed
+  below it. By the density of UNEP's 4,129 Sentinel-2A/2B rates, this alone gives a median of 0.88 if that error is all random and none of it is shared with us, and 0.94 if half
+  of its variance is. So up to 12 of the 16 % may come from the cut.
+- *Only plumes we find can count*, and one whose signal came out weak is found less often. That lifts the median, by an unknown amount.
+
+So no correction factor follows from this. The slope depends on a few large rates; use the median.
 
 **Found plumes and ratio by size.** Both rates are noisy, so sorting by one of them makes a trend by itself: by the published rate the ratio looks too low for large
 plumes, by ours too high. The geometric mean treats both alike.
@@ -1487,25 +1493,27 @@ Of the 65 events that do not count, 46 have a mask that misses the published plu
   another day, only 3 % of it lies inside UNEP's outline, and no ground warning is raised. They count because the rule asks for any overlap. The low ones are masks
   of 12 to 22 pixels at the source that catch only the core of the plume, two of them on ground that varies as strongly as the gas.
 - **How much the overlap rule matters.** Asking for half of the mask inside the outline leaves 66 events at 48 sources: median 0.79 (0.69 to 0.88), slope 0.93 (0.80 to
-  1.01), 95 % within a factor of 2.6. So the low bias stays and is a little larger, and the slope above 1 comes from masks that spill over. The rule was fixed
+  1.01), 95 % within a factor of 2.6. So the median stays below 1 and is a little lower, and the slope above 1 comes from masks that spill over. The rule was fixed
   beforehand and stays for v5.5.
 - **The uncertainty.** 69 % of the events agree within both σ combined, as they should. That is no proof for our σ alone, since the two rates share the image.
   Single rates stay uncertain: one in three is off by more than a factor of 1.7, one in twenty by more than 3.5.
 
 **Rates that are not UNEP's reading of the same image** (`scripts/data/independent_events.json`, baseline v5.5-independent). Listed before any result, run after the 140. Two rates from one image can agree and both
-be wrong, so this is the more independent check, and the weaker one: few events, and a leak can change in between.
+be wrong, so this is the more independent check, and the weaker one: few events, and a leak can change in between. No outline is used here, so a mask counts when it is at the source.
 
 | Published rate from | Counted | Median ours / published | Factor that holds 68 % |
 |---|---|---|---|
 | EMIT, EnMAP or PRISMA at the same source within 3 hours, 5 t/h or more | 7 of 24 | 0.93 (0.65 to 1.26) | 1.6 |
-| Papers that used the same Sentinel-2 image (Varon 2021, Pandey 2023, Guanter 2024) | 4 of 6 | 0.97 (0.71 to 1.53) | 1.4 |
+| Papers: Varon 2021 and Pandey 2023 from the same Sentinel-2 image, Guanter 2024 (satellite not recorded in our notes) | 4 of 6 | 0.97 (0.71 to 1.53) | 1.4 |
 | Metered releases of 5 t/h or more | 2 of 2 | 1.13 and 0.44 | |
 | All of these | 13 of 32 | 0.93 (0.71 to 1.17) | 1.5 |
 
-- **No contradiction, and no confirmation.** The interval holds 1 as well as 0.84. A bias of a factor of 1.5 would have shown, one of 16 % cannot.
+- **No contradiction, and no confirmation.** The interval holds 1 as well as 0.84. A bias of a factor of 1.5 would have shown, one of 16 % cannot. The cut is on the other satellite's rate
+  here, so it lowers the ratio in the same way.
 - **The satellite row leans high.** The leaks change: in the seven images where we find the plume, UNEP's own Sentinel-2 rate is 1.3 times that of the other satellite, over all 24 it is 0.91 times. We find
   a plume more easily when it is strong at that moment.
-- **Seven of 24 is few.** In nine of the 24 images UNEP itself reads less than 5 t/h from Sentinel-2. Of the other 15 we find 6, against 75 of 140 above; with so few that may be chance.
+- **Seven of 24 is few.** In nine of the 24 images UNEP itself reads less than 5 t/h from Sentinel-2. Of the other 15 we find 6. That is not comparable with
+  the 75 of 140 above, where the mask may also touch the outline away from the source.
 - The two leaks of the Russian pipeline (269 and 195 t/h) do not count because a third of the mask lies above the range in which the conversion to a column is trusted. So the strongest plumes are missing in this calibration.
 - Of three metered releases below 5 t/h, left out of the medians as planned, one is found (3.2 for 3.5 t/h).
 
@@ -1519,6 +1527,7 @@ It names every event whose rate or reference days changed. Other scenes than tho
 
 **What this does not show.** The scenes had been opened in earlier tests, in which the composite was chosen, so the share found is no fresh estimate. UNEP chose which plumes to publish.
 122 of the 140 events lie in Turkmenistan, Algeria, Kazakhstan, the United States or Yemen. Nothing here is about images of Sentinel-2C or rates below 5 t/h.
+The second list opened 12 target images that no test had used, and reference days around them: they are no longer available as unused scenes.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

@@ -211,6 +211,10 @@ def lab_box(lon: float, lat: float, km: float = LAB_BOX_KM) -> BBox:
     return BBox(lon - half_lon, lat - half_lat, lon + half_lon, lat + half_lat)
 
 
+class CacheMissError(RuntimeError):
+    """An offline run asked for something that was never downloaded."""
+
+
 class EarthEngineCache:
     """Keeps what ``analyze`` asks Earth Engine for on disk, so a run can be repeated exactly.
 
@@ -224,6 +228,7 @@ class EarthEngineCache:
         self.folder = folder
         self.offline = offline
         self.downloaded = 0
+        self.missed = 0
         self._lock = threading.Lock()
         self._ready = False
         folder.mkdir(parents=True, exist_ok=True)
@@ -242,7 +247,8 @@ class EarthEngineCache:
             if path.exists():
                 return pickle.loads(zlib.decompress(path.read_bytes()))
             if self.offline:
-                raise RuntimeError(f"not in the cache: {name}")
+                self.missed += 1
+                raise CacheMissError(f"not in the cache: {name}")
             self._connect()
             value = live(*args, **kwargs)
             partial = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}")
@@ -433,6 +439,12 @@ def run_harness(
     with ThreadPoolExecutor(_WORKERS) as pool:
         rows = list(pool.map(run, events))
     print(f"\n{cache.downloaded} answers fetched from Earth Engine", file=sys.stderr)
+    if cache.missed:
+        # run_event turns any error into an exclusion and analyze replaces some (the wind), so
+        # the gap is counted in the cache: an event must not drop out because a file is missing.
+        raise CacheMissError(
+            f"{cache.missed} answers are not in {cache.folder}; run once without --offline"
+        )
     return {
         "schema": 2,
         "events_file": events_path.name,
