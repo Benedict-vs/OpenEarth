@@ -159,6 +159,22 @@ test("the automatic reference is a composite, and unpinning a scene goes back to
   expect(runs[0]).toMatchObject({ reference_mode: "composite", reference_scene_id: null });
 });
 
+test("a Sentinel-2C scene is analysed like the others, against its own days", async ({ app }) => {
+  await openSite(app);
+  await app.getByRole("button", { name: "+1 yr" }).click();
+  const target = scene(app, "2025-07-20");
+  await expect(target).toContainText("S2C");
+  await target.click();
+  await app.getByLabel("Source latitude").fill(SOURCE.lat);
+  await app.getByLabel("Source longitude").fill(SOURCE.lon);
+  await app.getByLabel("Source longitude").press("Enter");
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  await expect(app.locator(".detection-card.active")).toContainText("t/h");
+  await expect(app.getByText("Composite — median of 3 same-orbit scenes.")).toBeVisible();
+  await expect(warnings(app)).toHaveCount(0);
+});
+
 test("the automatic single choice passes over a clouded reference", async ({ app }) => {
   await openSite(app);
   await app.getByRole("radio", { name: "Single scene" }).check();

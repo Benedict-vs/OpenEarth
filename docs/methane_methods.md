@@ -66,7 +66,7 @@ comes from another orbit or tile. It is no warning any more (ALGO 16): such pair
 ## 2. Column conversion — the CH4 absorption LUT
 
 The fractional signal ΔR is mapped to a methane **column enhancement** ΔΩ (mol/m²) through a
-precomputed lookup table, `methane/data/ch4_lut_v4.npz`.
+precomputed lookup table, `methane/data/ch4_lut_v6.npz`.
 
 **Physics (`scripts/generate_ch4_lut.py`, run once with network):** layered Beer–Lambert band
 transmittance, no scattering.
@@ -96,12 +96,18 @@ transmittance, no scattering.
   saturated the band). Both terms are slanted by the same geometric
   `AMF = 1/cos θ_sun + 1/cos θ_view`. Band signal
   `m_b(ΔΩ) = ∫ w e^{−AMF·ΔΩ·k_enh} dν / ∫ w dν − 1` with `w` above, using the ESA Sentinel-2
-  spectral response functions (COPE-GSEG-EOPG-TN-15-0007 issue 3.2; `scripts/data/s2_srf_b11_b12.csv`),
-  combined to `m_MBSP = (1 + m_B12)/(1 + m_B11) − 1`, computed **separately for Sentinel-2A
-  and Sentinel-2B** (their B12 SRFs differ enough to matter).
+  spectral response functions (COPE-GSEG-EOPG-TN-15-0007 issue 4.0; `scripts/data/s2_srf_b11_b12.csv`),
+  combined to `m_MBSP = (1 + m_B12)/(1 + m_B11) − 1`, computed **separately for Sentinel-2A, 2B
+  and 2C** (their B12 SRFs differ enough to matter).
+- **Sentinel-2C (v6, ALGO 18).** Issue 4.0 adds 2C and leaves the 2A and 2B curves of issue 3.2 as
+  they were. 2C's B12 is centred at 2191.3 nm, between 2B (2185.7) and 2A (2202.4). The same
+  methane gives 83 % of 2A's signal and 109 to 112 % of 2B's (ΔΩ up to 1 mol/m², all AMF), so 2C is a little less
+  sensitive than 2A and a little more than 2B. v6 is v5 with 2C added: the generator
+  reproduces the 2A and 2B numbers of v5 to 1e-9 or stops, and the file carries the committed ones bit
+  for bit. The frozen mask table got 2C in the same way, with its own older physics ("mask-2").
 
-The LUT tabulates `m_MBSP` over ΔΩ ∈ [−0.5, 3.0] (351 points; the top end raised from v2's 2.0
-so saturated super-emitter cores don't clip at the grid end) × AMF ∈ [2.0, 4.0] (9 points).
+The LUT tabulates `m_MBSP` over ΔΩ ∈ [−0.5, 6.0] (651 points; the top end raised from v2's 2.0
+and v4's 3.0 so saturated super-emitter cores don't clip at the grid end) × AMF ∈ [2.0, 4.0] (9 points).
 `conversion.py` loads it (cached), interpolates the forward curve along AMF, and inverts it
 (monotonic `np.interp`, clamping ΔR outside the tabulated range to the grid ends). ΔXCH4 in
 ppb is `ΔΩ / Ω_air · 1e9` with the dry-air column `Ω_air = 3.567e5 mol/m²`.
