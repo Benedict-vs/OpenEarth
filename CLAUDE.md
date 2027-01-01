@@ -54,12 +54,12 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   - `methane/` — the physics suite (theory in `docs/methane_methods.md`). `wind.py` (ERA5;
     `wind_to_deg`/`wind_from_deg` distinct tested conventions; `sample_wind_at` +
     `sample_wind_field`). `constants.py` (cited literature + declared modeling constants),
-    `conversion.py` (loads reporting `data/ch4_lut_v5.npz`, Phase 7 ΔΩ grid −0.5→6.0 so MBSP
+    `conversion.py` (loads reporting `data/ch4_lut_v6.npz` = v5 plus a Sentinel-2C curve, Phase 7 ΔΩ grid −0.5→6.0 so MBSP
     blowups invert to finite columns; ΔR→ΔΩ→ΔXCH4 — pure, strict mypy;
     `load_mask_lut` = frozen `ch4_lut_mask.npz` used ONLY to build footprints, decoupled from
     the reporting LUT so masks are invariant to LUT recalibration — Phase 3.5 Stage 2),
     `scenes.py` (S2 L1C search + `pick_reference`, excludes the same-overpass tile; Phase 8
-    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; ALGO 9: a single automatic
+    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; a 2C day is offered to 2C targets only, §8.10; ALGO 9: a single automatic
     reference is the first of `rank_references` that passes the pixel check `evidence.reference_quality`; since ALGO 17 a composite leaves out its days that fail it),
     `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips; bands are unpadded B4/B3/B2),
     `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through
