@@ -289,6 +289,24 @@ def test_pick_reference_skips_spacecraft_without_a_lut() -> None:
     assert pick_reference(target, [nearest_2d]) is None
 
 
+@pytest.mark.parametrize(
+    ("target_sat", "other_sat"),
+    [("Sentinel-2C", "Sentinel-2B"), ("Sentinel-2A", "Sentinel-2C")],
+)
+def test_sentinel_2c_follows_the_reference_rules_of_the_others(
+    target_sat: str, other_sat: str
+) -> None:
+    """Measured on practice scenes (methods §8.10): mixing satellites in a composite gains
+    nothing, and a single day of another one is worth a day of the same one 5 days farther."""
+    target = _scene("t", 28, sat=target_sat)
+    own = [_scene(f"own{day}", day, sat=target_sat) for day in (18, 8)]
+    near, nearer = _scene("near", 22, sat=other_sat), _scene("nearer", 24, sat=other_sat)
+    composite = pick_reference_set(target, [*own, near, nearer], 5)
+    assert [s.scene_id for s in composite] == ["own18", "own8"]
+    ranked = rank_references(target, [*own, near, nearer])
+    assert [s.scene_id for s in ranked] == ["nearer", "own18", "near", "own8"]  # 9, 10, 11, 20
+
+
 def test_supported_spacecraft_match_the_committed_tables() -> None:
     from openearth.methane.constants import SUPPORTED_SPACECRAFT
     from openearth.methane.conversion import load_lut, load_mask_lut
