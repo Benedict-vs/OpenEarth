@@ -413,7 +413,8 @@ def recurate(events_path: str) -> list[dict[str, object]]:
     initialize()
     lut = load_lut()
     with open(events_path) as fh:
-        events = json.load(fh)["events"]
+        # The events without a box run in the Lab's own settings: nothing to resolve there.
+        events = [e for e in json.load(fh)["events"] if "bbox" in e]
     verdicts: list[dict[str, object]] = []
     for i, event in enumerate(events, 1):
         try:

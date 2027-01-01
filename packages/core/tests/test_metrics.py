@@ -14,8 +14,11 @@ import numpy as np
 import pytest
 
 from openearth.methane.metrics import (
+    cluster_bootstrap_ci,
+    factor_holding,
     log_scatter,
     median_ratio,
+    share_within_sigma,
     slope_through_origin,
     spearman,
     theil_sen_slope,
@@ -59,3 +62,37 @@ def test_spearman_rank_correlation() -> None:
     rho, pval = spearman(np.array([1.0, 2.0]), np.array([1.0, 2.0]))
     assert np.isnan(rho)
     assert np.isnan(pval)
+
+
+def test_cluster_bootstrap_is_wider_when_events_share_a_source() -> None:
+    rng = np.random.default_rng(1)
+    ref = np.full(60, 10.0)
+    level = np.repeat(rng.normal(0.0, 0.4, 6), 10)  # six places, ten alike events each
+    ours = ref * np.exp(level + rng.normal(0.0, 0.05, 60))
+    places = [str(i // 10) for i in range(60)]
+    low, high = cluster_bootstrap_ci(median_ratio, ours, ref, places, n_draws=500)
+    low_1, high_1 = cluster_bootstrap_ci(
+        median_ratio, ours, ref, [str(i) for i in range(60)], n_draws=500
+    )
+    assert low < median_ratio(ours, ref) < high
+    assert np.log(high / low) > 1.5 * np.log(high_1 / low_1)
+    assert cluster_bootstrap_ci(median_ratio, ours, ref, places, n_draws=500) == (low, high)
+
+
+def test_cluster_bootstrap_refuses_one_source_and_unequal_lengths() -> None:
+    assert np.isnan(cluster_bootstrap_ci(median_ratio, _SYNTH_OURS, _SYNTH_REF, ["a"] * 4)[0])
+    with pytest.raises(ValueError, match="same length"):
+        cluster_bootstrap_ci(median_ratio, _SYNTH_OURS, _SYNTH_REF, ["a"])
+
+
+def test_share_within_sigma() -> None:
+    # differences 1, 1, 4, 4
+    assert share_within_sigma(_SYNTH_OURS, _SYNTH_REF, np.full(4, 1.0)) == pytest.approx(0.5)
+    assert share_within_sigma(_SYNTH_OURS, _SYNTH_REF, np.full(4, 4.0)) == pytest.approx(1.0)
+
+
+def test_factor_holding_counts_both_directions() -> None:
+    ref = np.array([10.0, 10.0, 10.0])
+    assert factor_holding(np.array([20.0, 5.0, 10.0]), ref, 1.0) == pytest.approx(2.0)
+    assert factor_holding(np.array([20.0, 5.0, 10.0]), ref, 0.5) == pytest.approx(2.0)
+    assert factor_holding(np.array([20.0, 5.0, 10.0]), ref, 0.0) == pytest.approx(1.0)
