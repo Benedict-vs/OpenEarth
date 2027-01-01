@@ -70,7 +70,12 @@ export function referenceCheck(
       `different relative orbit (${candidate.relative_orbit} vs ${target.relative_orbit}): the viewing angle differs, which adds a little noise`,
     );
   }
-  if (candidate.spacecraft !== target.spacecraft) {
+  if (candidate.spacecraft === "Sentinel-2C" && target.spacecraft !== "Sentinel-2C") {
+    // docs/methane_methods.md §8.11
+    warnings.push(
+      "Sentinel-2C day for a 2A or 2B image: in a small check fewer known plumes were marked this way than against a day of the image's own satellite. That could be chance, but it is why a 2C day is never chosen automatically here",
+    );
+  } else if (candidate.spacecraft !== target.spacecraft) {
     warnings.push(
       "different spacecraft — S2A/S2B/S2C SWIR responses differ slightly; the auto picker avoids this",
     );

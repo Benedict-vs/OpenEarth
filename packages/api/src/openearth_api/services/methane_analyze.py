@@ -113,6 +113,7 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             "target_scene_id": result.target.scene_id,
             "reference_scene_id": result.reference.scene_id if result.reference else None,
             "spacecraft": result.target.spacecraft,
+            "reference_spacecraft": result.reference.spacecraft if result.reference else None,
             "amf": result.target.amf,
             # Composite-reference provenance (Phase 8). reference_mode is
             # "single"/"composite"; members carries per-scene {scene_id,

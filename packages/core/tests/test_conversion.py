@@ -321,3 +321,38 @@ def test_top_hat_identity_unchanged_under_constant_solar() -> None:
     m = gen.band_fractional_signal(nu, weight, tau_bg, k, delta_omega, amf)
     expected = np.exp(-amf * delta_omega * 1e-21 * gen.AVOGADRO_PER_MOL * 1e-4) - 1.0
     assert m == pytest.approx(expected, rel=1e-6)
+
+
+def test_band_centres_of_the_three_spacecraft() -> None:
+    """Weighted B12 centres that ESA gives in the same document as the curves (TN-15-0007, 4.0)."""
+    csv = _REPO_ROOT / "scripts" / "data" / "s2_srf_b11_b12.csv"
+    rows = [line for line in csv.read_text().splitlines() if not line.startswith("#")]
+    table = np.genfromtxt(rows, delimiter=",", names=True)
+    wavelength = table["wavelength_nm"]
+    for column, centre in (("s2a_b12", 2202.37), ("s2b_b12", 2185.71), ("s2c_b12", 2191.27)):
+        got = float(np.sum(wavelength * table[column]) / np.sum(table[column]))
+        assert got == pytest.approx(centre, abs=0.02), column
+
+
+def test_a_new_run_keeps_the_committed_2a_and_2b_curves(tmp_path: Path) -> None:
+    gen = _load_generator()
+    grid = -np.linspace(0.01, 0.2, 12).reshape(3, 4)
+    committed = tmp_path / "old.npz"
+    np.savez(committed, m_s2a=grid, m_s2b=2 * grid)
+    fresh = {"s2a": grid * (1 + 1e-11), "s2b": 2 * grid, "s2c": 3 * grid}
+    kept = gen.keep_committed_curves(fresh, committed)
+    np.testing.assert_array_equal(kept["s2a"], grid)
+    np.testing.assert_array_equal(kept["s2c"], 3 * grid)
+    for key, other in (("s2a", grid * 1.001), ("s2b", grid[:2])):
+        with pytest.raises(SystemExit, match=rf"^{key}: this run does not reproduce old\.npz"):
+            gen.keep_committed_curves(fresh | {key: other}, committed)
+
+
+@pytest.mark.parametrize("key", ["m_s2a", "m_s2b"])
+def test_a_table_without_2a_or_2b_is_refused(tmp_path: Path, key: str) -> None:
+    with np.load(_LUT_DIR / "ch4_lut_v5.npz", allow_pickle=False) as npz:
+        arrays = {name: npz[name] for name in npz.files if name != key}
+    path = tmp_path / "damaged.npz"
+    np.savez(path, **arrays)
+    with pytest.raises(KeyError, match=key):
+        conversion.load_lut(path)

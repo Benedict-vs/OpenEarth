@@ -281,6 +281,18 @@ describe("referenceCheck", () => {
     expect(check.warnings.join(" ")).toMatch(/different relative orbit/);
     expect(check.warnings.join(" ")).toMatch(/different MGRS tile/);
   });
+
+  it("says for a 2C day of a 2A image what the check showed, but not for a 2C image", () => {
+    const day = (spacecraft: string) =>
+      scene({ scene_id: "20180629T070619_x", time: "2018-06-29T07:00:00Z", spacecraft });
+    const text = (target: string, reference: string) =>
+      referenceCheck({ ...TARGET, spacecraft: target }, day(reference)).warnings.join(" ");
+    expect(text("Sentinel-2A", "Sentinel-2C")).toMatch(
+      /^Sentinel-2C day for a 2A or 2B image.*fewer known plumes.*never chosen/,
+    );
+    expect(text("Sentinel-2C", "Sentinel-2A")).toMatch(/^different spacecraft/);
+    expect(text("Sentinel-2C", "Sentinel-2C")).toBe("");
+  });
 });
 
 describe("mgrsTile", () => {

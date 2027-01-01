@@ -226,6 +226,8 @@ def _persist_candidate(
         "score": round(float(cand.score), 4),
         "model_version": model_version,
         "n_candidates": cand.n_candidates,
+        "spacecraft": scene.spacecraft,
+        "reference_spacecraft": cand.reference.spacecraft,
         # Scan-time snapshot of physics agreement (historical). Display uses the
         # read-time-derived DetectionOut.physics_agreement, so old rows stay correct.
         "disagreement": derive_physics_agreement(engine, site_id, scene.scene_id, mask_geojson),
