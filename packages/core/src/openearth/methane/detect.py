@@ -358,31 +358,44 @@ def _composite_reference(
     bbox: BBox,
     source_rc: tuple[int, int] | None,
     steps: _Steps,
-) -> _Reference:
-    """The per-pixel median over *members* (nearest first).
+) -> _Reference | None:
+    """The per-pixel median over those *members* (nearest first) that pass the pixel check.
 
+    None when fewer than ``COMPOSITE_MIN`` pass: a median over two days outvotes nothing.
     A member that cannot be downloaded fails the run: a median over whichever members
     happened to arrive would give the same request different results."""
     # Serial fetches — each rides the shared ee_call semaphore; never a new
     # parallel EE path (k = COMPOSITE_SIZE round-trips per analyze).
-    chips = []
+    chips: list[RetrievalChip] = []
+    skipped: list[SkippedReference] = []
     for i, member in enumerate(members, 1):
         steps.start(3, f"Fetching reference {i} of {len(members)}")
-        chips.append(fetch_chip(member, bbox))
-    chip = _median_composite_chip(chips)
-    amfs = [m.amf for m in members]
+        chip = fetch_chip(member, bbox)
+        quality = reference_quality(target.bands, chip.bands, source_rc)
+        if quality.usable:
+            chips.append(chip)
+        else:
+            skipped.append(
+                SkippedReference(member.scene_id, quality.coverage, quality.changed_fraction)
+            )
+    if len(chips) < COMPOSITE_MIN:
+        return None
+    used = [chip.scene for chip in chips]
+    median = _median_composite_chip(chips)
+    amfs = [m.amf for m in used]
     return _Reference(
-        scene=members[0],  # nearest member = the display anchor
-        chip=chip,
+        scene=used[0],  # nearest member = the display anchor
+        chip=median,
         amf=float(np.median(amfs)),
-        quality=reference_quality(target.bands, chip.bands, source_rc),
+        quality=reference_quality(target.bands, median.bands, source_rc),
+        skipped=skipped,
         members=[
             ReferenceMember(
                 scene_id=m.scene_id,
                 days_from_target=(m.time - target.scene.time).total_seconds() / 86400.0,
                 amf=m.amf,
             )
-            for m in members
+            for m in used
         ],
         amf_spread=float(max(amfs) - min(amfs)),
     )
@@ -403,9 +416,10 @@ def _automatic_reference(
         members = pick_reference_set(target.scene, pool, COMPOSITE_SIZE)
         if len(members) >= COMPOSITE_MIN:
             reference = _composite_reference(target, members, bbox, source_rc, steps)
-            if reference.amf_spread > AMF_SPREAD_MAX:
-                flags.append("composite_amf_spread")
-            return reference, flags
+            if reference is not None:
+                if reference.amf_spread > AMF_SPREAD_MAX:
+                    flags.append("composite_amf_spread")
+                return reference, flags
         flags.append("composite_reference_unavailable")  # graceful single fallback
 
     steps.start(3, "Choosing a reference")
