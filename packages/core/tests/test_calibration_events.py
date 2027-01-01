@@ -416,12 +416,16 @@ def test_compare_names_changed_rates_and_reference_days() -> None:
     assert events == ["b-6.0: 5.0 → 5.5 t/h", "c-7.0: other reference days than in the baseline"]
 
 
-_LAB_BASELINE = _REPO_ROOT / "scripts" / "data" / "calibration_baseline_v5.5.json"
-
-
-def test_lab_baseline_follows_from_its_rows(events: list[dict[str, object]]) -> None:
-    baseline = json.loads(_LAB_BASELINE.read_text(encoding="utf-8"))
-    assert (baseline["config"], baseline["events_file"]) == ("lab", _EVENTS_PATH.name)
+@pytest.mark.parametrize(
+    ("version", "events_path"),
+    [("5.5", _EVENTS_PATH), ("5.5-independent", _INDEPENDENT_PATH)],
+)
+def test_lab_baseline_follows_from_its_rows(version: str, events_path: Path) -> None:
+    baseline = json.loads(
+        (_REPO_ROOT / "scripts" / "data" / f"calibration_baseline_v{version}.json").read_text()
+    )
+    events = json.loads(events_path.read_text(encoding="utf-8"))["events"]
+    assert (baseline["config"], baseline["events_file"]) == ("lab", events_path.name)
     assert [r["id"] for r in baseline["events"]] == [e["id"] for e in events]
     for row, event in zip(baseline["events"], events, strict=True):
         assert row["published_q_t_h"] == event["published_q_t_h"]
@@ -429,5 +433,9 @@ def test_lab_baseline_follows_from_its_rows(events: list[dict[str, object]]) -> 
         assert bool(row["exclusion_reason"]) is row["excluded"]
     again = json.loads(json.dumps(_load_harness().summary(baseline["events"])))
     assert again["rate_classes"] == baseline["rate_classes"]
-    for key, value in again["aggregates"].items():
-        assert value == pytest.approx(baseline["aggregates"][key]), key
+    frozen = {"all": baseline["aggregates"], **baseline.get("groups", {})}
+    computed = {"all": again["aggregates"], **again.get("groups", {})}
+    assert computed.keys() == frozen.keys()
+    for name, values in computed.items():
+        for key, value in values.items():
+            assert value == pytest.approx(frozen[name][key]), (name, key)
