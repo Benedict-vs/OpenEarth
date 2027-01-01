@@ -10,6 +10,7 @@ retrieval noise (off-plume bootstrap), and the mass-balance model error.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
@@ -120,6 +121,7 @@ def quantify(
     k_sigma: float = 2.0,
     min_area_px: int = 5,
     source_rc: tuple[int, int] | None = None,
+    outline: Callable[[float], PlumeMask] | None = None,
     mc: McParams = _DEFAULT_MC,
 ) -> tuple[EmissionEstimate, PlumeMask]:
     """Quantify the emission rate and its uncertainty from a ΔΩ field.
@@ -129,12 +131,19 @@ def quantify(
     inversion calibration while the mass (IME) and retrieval-noise bootstrap stay in
     ΔΩ. The display mask (and the returned ``PlumeMask``) is the ``k_sigma`` one; the
     Monte Carlo additionally jitters the threshold over ``mc.k_grid``.
+
+    *outline* replaces the mask rule: it gives the mask at a threshold k (the source test
+    draws its own, ``source_plume.outline_source_plume``).
     """
     u10 = wind.speed_ms
     field = delta_omega if mask_field is None else mask_field
-    display = detect_plume(
-        field, grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=source_rc
-    )
+
+    def mask_at(k: float, rc: tuple[int, int] | None) -> PlumeMask:
+        if outline is not None:
+            return outline(k)
+        return detect_plume(field, grid, k_sigma=k, min_area_px=min_area_px, source_rc=rc)
+
+    display = mask_at(k_sigma, source_rc)
     if display.n_pixels == 0:
         return _nan_estimate(u10, sigma_u10, wind.wind_from_deg, mc.n), display
 
@@ -154,7 +163,7 @@ def quantify(
     # clears the threshold at the source, again a different object.
     sweep_rc = None if display.source_hit is False else source_rc
     for i, k in enumerate(mc.k_grid):
-        pm = detect_plume(field, grid, k_sigma=k, min_area_px=min_area_px, source_rc=sweep_rc)
+        pm = mask_at(k, sweep_rc)
         if display.source_hit and pm.source_hit is False:
             # At this k nothing is anchored at the source and the peak fallback picked a
             # blob elsewhere. That is a different object, not this plume's mask noise:
