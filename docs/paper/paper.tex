@@ -69,8 +69,8 @@ scene pairs (pooled $24.6\perh$); a later audit found that 6 of the 13
 quantified masks lie 0.8--3\,km from the catalogued source and that the
 Korpezhe anchor had been analysed ${\sim}20$\,km from its source
 (Sect.~\ref{sec:calibration}). On a later set of 140 events, 75 masks lie on the
-published plume, with a rank correlation of 0.55 and a median ratio of 0.84, which the
-selection of the events by published rate can explain.
+published plume, with a rank correlation of 0.55 and a median ratio of 0.84, of which the
+selection of the events by published rate can explain part or all.
 A U-Net candidate ranker trained on CH4Net is evaluated
 under a leakage-controlled protocol (scene-level $F_1$ 0.571 vs.\ 0.416
 for the physics baseline), with its label-inheritance limits stated. Two
@@ -959,9 +959,10 @@ or lies at the source where there is none --- and the
 set was enlarged to 140 events, run with the application's own settings. Of these, 75 at 51 sources count: median
 ratio 0.84 (95\,\% interval 0.76--0.91), through-origin slope 1.09 (0.88--1.47),
 log-scatter 0.20, $\rho = 0.55$. This supersedes the
-17-event figures above. The median below one is not evidence of a bias: the events
-were selected by UNEP's own rate ($\geq 5\perh$, uncertain by 37\,\%), which by
-itself lowers the median to 0.80--0.94. In the other 65 events
+17-event figures above. The median below one does not prove a bias: the events
+were selected by UNEP's own rate ($\geq 5\perh$, uncertain by 37\,\%), and on such a
+list a method without bias reads 0.82--0.94 in simulations if the two errors are
+independent, and 0.91--1.00 if half of their variance is shared. In the other 65 events
 the detector found nothing (4) or gave a rate that cannot be attributed to the published plume (61).
 Details are in Sect.~8.10 of the methods document.
 

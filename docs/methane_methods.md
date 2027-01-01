@@ -1465,22 +1465,23 @@ rule never looks at the published rate. Intervals are 95 % and resample whole so
 
 Counted by place instead of by source number, the 75 events lie at 44 places. The interval of the median is then 0.76 to 0.92, and leaving out one place moves it by −1.2 % to +2.1 %.
 
-**The median is 16 % below UNEP's rates, and the way the events were chosen can explain all of it.** So it is no sign that our method reads too low, and no correction factor
-follows from it. This was worked out after the result; the plan would have called the 16 % a bias. Chance alone is unlikely, since the interval excludes 1. The wind is not the reason: with UNEP's wind in our formula the median is 0.82. Two ways of choosing the events act
-on it, in opposite directions:
+**The median is 16 % below UNEP's rates. The way the events were chosen can explain part or all of it, so it is no proof that our method reads too low**, and no correction factor
+follows from it. This was worked out after the result; the plan would have called the 16 % a bias. Chance alone is unlikely, since the interval excludes 1. The wind is not the reason: with UNEP's
+wind in our formula the median is 0.82. Two ways of choosing the events act on it, in opposite directions:
 
 - *The cut at 5 t/h is on UNEP's rate*, which is itself uncertain by 37 %. Small plumes are more frequent than large ones, so more rates are lifted over the cut by their error than pushed
   below it, and a method without any bias then reads too low against them. How much depends on how fast plumes get rarer with size and on how much of UNEP's error is shared with ours, which comes
-  from the same image: for a power law the median ratio is exp(−k·s²·(1 − c)), with its exponent k, the error s = 0.36 of the logarithm and the shared part c of s². With the sizes of the events drawn here (k = 1.7, or a log-normal fit), the cut alone gives a median of 0.80 to 0.85 if none of the error is shared and 0.90 to 0.92 if half of its variance is. With the sizes of
-  all of UNEP's 4,129 Sentinel-2A/2B rates (k = 1.0) it gives 0.88 and 0.94.
-- *Only plumes we find can count*, and one whose signal came out weak is found less often. That lifts the median by 0.05 to 0.1 in
-  simulations whose share found rises with the size about as it does below.
+  from the same image. If the share of plumes above a rate q falls as q^−k, the median ratio is exp(−k·s²·(1 − c)), with the error s = 0.36 of the logarithm and the shared part c of s². With the sizes of the
+  events drawn here (k = 1.7), the cut alone gives 0.80 if none of the error is shared and 0.90 if half of s² is; with the sizes of all of UNEP's 4,129 Sentinel-2A/2B rates (k = 1.0) it gives 0.88 and 0.94.
+- *Only plumes we find can count*, and one whose signal came out weak is found less often. That lifts the median, in simulations that give about the share found below by 0.01 to 0.08, depending on what
+  the chance to be found follows.
 
-Together they give a method without bias a median between about 0.85 and 1, so a small bias of ours in either direction cannot be excluded. Events whose published rate has nothing to do with the choice would be needed to
-find it. The slope depends on a few large rates; use the median.
+Both together: in simulations a method without any bias reads 0.82 to 0.94 on such a list if none of UNEP's error is shared with ours, and 0.91 to 1.00 if half of its variance is. So the list explains 6 to 18 % in
+the first case, which can be all of the 16 %, and 0 to 9 % in the second, where a part remains. How much is shared is not known. Seen the other way round, a bias of ours anywhere between about 25 % too low and 11 % too high fits these data. To narrow it down takes events whose
+published rate has nothing to do with the choice. The slope depends on a few large rates; use the median.
 
 **Found plumes and ratio by size.** Both rates are noisy, so sorting by one of them makes a trend by itself: without any bias the ratio falls with the published rate and rises with ours. The
-geometric mean treats both alike, except near the cut, which is on the published rate only: its lowest class reads about 0.86 in a simulation without bias. So no row
+geometric mean treats both alike, except near the cut, which is on the published rate only: its lowest class reads 0.86 to 0.94 in simulations without bias. So no row
 by itself says that we read too low or too high at that size.
 
 | t/h | Found | Ratio by published rate | by our rate | by the geometric mean |
@@ -1493,7 +1494,7 @@ by itself says that we read too low or too high at that size.
 Below 5 t/h are 24 of our rates and 9 of the geometric means; they are in no row.
 
 **The 65 events that do not count.** In 46 the mask misses the published plume, in 15 more than 20 % of it lies outside the valid range, and 4 have no mask. In 14 of the 15 the mask does not touch the source
-either, so in up to 60 of the 65 it is another object. What the Lab shows for them: 4 times "no plume", and 61 times a rate that cannot be taken for the plume's, up to 460 t/h. 57 of the
+either, so in up to 60 of the 65 it is another object. What the Lab shows for them: 4 times "no plume", and 61 times a rate that cannot be taken for the plume's, up to 563 t/h. 57 of the
 61 carry "Not at your source" and one "Looks like ground, not gas". Three carry no warning (algeria-2018-08-22-12fe, algeria-2024-08-22-9c1c, turkmenistan-2023-03-25-a92a): there the mask is within 71 m of the source and still beside UNEP's outline.
 So everything above about the size of the error holds for a rate at the published plume, which was about one run in two.
 Counting every mask, wherever it lies, gives a median of 1.06, and the factor that holds 95 % of the events rises from 3.5 to 12.
@@ -1527,7 +1528,7 @@ be wrong, so this is the more independent check, and the weaker one: few events,
 | All of these | 13 of 32 | 0.93 (0.71 to 1.17) | 1.5 |
 
 - **No contradiction, and no confirmation.** The interval holds 1 as well as 0.84. A bias of a factor of 1.5 would probably have shown (in 66 to 88 % of simulated repeats, depending on its
-  direction and the spread assumed), one of 16 % cannot. The cut is on the other satellite's rate here, so it lowers the ratio in the same way.
+  direction and the spread assumed), one of 16 % mostly would not (23 to 40 %). The cut is on the other satellite's rate here, so it lowers the ratio in the same way.
 - **The 24 pairs are 21 satellite measurements**: three of them belong to two Sentinel-2 images each. The seven that count are seven different ones.
 - **The satellite row leans high.** The leaks change: in the seven images where we find the plume, UNEP's own Sentinel-2 rate is 1.3 times that of the other satellite, over all 24 it is 0.91 times. We find
   a plume more easily when it is strong at that moment, which would explain it, but with seven images the difference can be chance (p = 0.07 to 0.13).
