@@ -81,7 +81,8 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     H₂O/CO₂ interfering absorbers + TSIS-1 solar weighting, generated **offline** by
     `scripts/generate_ch4_lut.py` (`uv run --group lut …`, HITRAN+SRFs+committed data extracts);
     HAPI must never be imported under `packages/`. Reproduce events with
-    `scripts/validate_events.py` (2-event gate) or `scripts/calibration_harness.py` (regression);
+    `scripts/validate_events.py` (2-event gate) or `scripts/calibration_harness.py` (140 published rates, Lab
+    settings, repeatable from `data/calibration_cache` with `--offline`; `--config pinned` = the 17 old events; §8.10);
     17 published-truth scenes with recorded ALGO 7 results: `scripts/data/published_plumes_v1.json` (§8.4).
     `emit.py` (Phase 6 EMIT plume tier, `wind.py` pure+EE split): `parse_v002_geojson` (tolerant
     LP DAAC/portal parser, `"NA"`→None), `list_plumes_gee` (frozen V001 CH4PLM; outline =

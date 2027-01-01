@@ -1,16 +1,16 @@
 {
-  "version": 1,
-  "curated_utc": "2026-07-06",
-  "description": "Same-scene Sentinel-2 published methane rates for the multi-event calibration regression (Phase 3.5). Method is our per-event analysis choice: MBMP with a pinned plume-free reference by default (Varon et al. 2021 \u2014 MBSP saturates the LUT inversion over heterogeneous surfaces), MBSP only where no clean reference exists and the retrieval is valid. LUT-saturated or no-plume retrievals are kept as documented exclusions (see docs/methane_methods.md \u00a78). MARS-S2L rates are IMEO's per-scene quantifications; Korpezhe is Varon et al. 2021 same-scene. SRON TROPOMI weekly rates are deliberately excluded (cross-scale).",
+  "version": 2,
+  "curated_utc": "2027-01-01",
+  "description": "Same-scene Sentinel-2 published methane rates for the calibration harness. Two groups. (1) The 17 events of 2026-07-06, chosen one by one, with the method, box and reference day of the 'pinned' configuration. Korpezhe is Varon et al. 2021, the others are UNEP IMEO's per-scene rates. (2) The events without a box: UNEP plumes of 5 t/h or more, drawn on 2027-01-01 with a fixed seed from UNEP's fields only, at most 3 per source (the first group counted in), out of 805 plume scenes that earlier tests had already opened. No event was chosen or removed by our rate. See docs/methane_methods.md \u00a78.10. SRON TROPOMI weekly rates are deliberately excluded (cross-scale).",
   "third_party_license": {
-    "applies_to": "every event with source mars_s2l: id_plume, id_source, source position, satellite image, rate and rate uncertainty; for hassi-messaoud-2020-01-19, libya-sirte-2020-01-21 and turkmenistan-south-2018-10-02 also the reference image",
+    "applies_to": "every event with source mars_s2l: id_plume, id_source, source position, country, time, satellite image, rate, rate uncertainty and wind speed; for hassi-messaoud-2020-01-19, libya-sirte-2020-01-21 and turkmenistan-south-2018-10-02 also the reference image",
     "license": "CC-BY-NC-SA-4.0",
     "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
     "creator": "UNEP International Methane Emissions Observatory (IMEO)",
     "dataset": "MARS-S2L, validated_images_plumes.csv",
     "dataset_url": "https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
     "citation": "Mateo-Garcia et al. 2025, arXiv:2511.21777",
-    "changes": "16 plumes selected; rates converted from kg/h to t/h and rounded"
+    "changes": "139 plumes selected; rates converted from kg/h to t/h and rounded; wind speed computed from its two components"
   },
   "events": [
     {
@@ -38,7 +38,8 @@
         5.905345153215046,
         31.65852722711689
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u22487.819 t/h, sat=0.0. Reference replaced 2026-12-31: 2020-01-09 was cloudy over the chip."
+      "notes": "MBMP (pinned plume-free reference); curated q\u22487.819 t/h, sat=0.0. Reference replaced 2026-12-31: 2020-01-09 was cloudy over the chip.",
+      "published_wind_ms": 4.082
     },
     {
       "id": "algeria-ghardaia-2020-08-27",
@@ -65,7 +66,8 @@
         3.242726067016846,
         32.84149532599688
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u22485.828 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u22485.828 t/h, sat=0.0",
+      "published_wind_ms": 4.699
     },
     {
       "id": "neuquen-2022-06-11",
@@ -92,7 +94,8 @@
         -67.07484278328293,
         -36.36528845346963
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224812.908 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224812.908 t/h, sat=0.0",
+      "published_wind_ms": 5.254
     },
     {
       "id": "libya-sirte-2020-01-21",
@@ -119,7 +122,8 @@
         20.981081920125767,
         28.903904569668818
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u22481.861 t/h, sat=0.0. Reference replaced 2026-12-31: tile T34RET covers 13 % of the chip and not the source."
+      "notes": "MBMP (pinned plume-free reference); curated q\u22481.861 t/h, sat=0.0. Reference replaced 2026-12-31: tile T34RET covers 13 % of the chip and not the source.",
+      "published_wind_ms": 4.989
     },
     {
       "id": "campeche-2024-09-13",
@@ -146,7 +150,8 @@
         -92.23700213635531,
         19.566106624033782
       ],
-      "notes": "documented exclusion \u2014 excluded_lut_saturated (sat=0.56); no clean reference; no plume-free MBMP reference found"
+      "notes": "documented exclusion \u2014 excluded_lut_saturated (sat=0.56); no clean reference; no plume-free MBMP reference found",
+      "published_wind_ms": 3.395
     },
     {
       "id": "ahvaz-2023-12-08",
@@ -173,7 +178,8 @@
         49.94787096977234,
         30.995046696290245
       ],
-      "notes": "MBSP (homogeneous surface; no clean reference); curated q\u224811.76 t/h, sat=0.111"
+      "notes": "MBSP (homogeneous surface; no clean reference); curated q\u224811.76 t/h, sat=0.111",
+      "published_wind_ms": 1.823
     },
     {
       "id": "gulf-of-thailand-2023-10-05",
@@ -200,7 +206,8 @@
         102.98746215988857,
         7.592501995534762
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224817.868 t/h, sat=0.167"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224817.868 t/h, sat=0.167",
+      "published_wind_ms": 5.328
     },
     {
       "id": "turkmenistan-caspian-2017-11-26",
@@ -227,7 +234,8 @@
         53.637646436359326,
         39.49676138103425
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224812.505 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224812.505 t/h, sat=0.0",
+      "published_wind_ms": 4.572
     },
     {
       "id": "permian-2023-09-27",
@@ -254,7 +262,8 @@
         -101.83084309101106,
         32.4345731877123
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224813.789 t/h, sat=0.133"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224813.789 t/h, sat=0.133",
+      "published_wind_ms": 3.869
     },
     {
       "id": "maturin-2024-02-20",
@@ -281,7 +290,8 @@
         -63.47416520118714,
         9.678724842649771
       ],
-      "notes": "documented exclusion \u2014 no_plume under both methods; no plume-free MBMP reference found"
+      "notes": "documented exclusion \u2014 no_plume under both methods; no plume-free MBMP reference found",
+      "published_wind_ms": 3.446
     },
     {
       "id": "marib-2024-11-02",
@@ -308,7 +318,8 @@
         45.798536539077766,
         15.563860997214368
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u22482.696 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u22482.696 t/h, sat=0.0",
+      "published_wind_ms": 2.726
     },
     {
       "id": "gulf-of-suez-2023-09-20",
@@ -335,7 +346,8 @@
         32.30044305324555,
         29.633286672533306
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224854.144 t/h, sat=0.07"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224854.144 t/h, sat=0.07",
+      "published_wind_ms": 3.041
     },
     {
       "id": "rub-al-khali-2023-12-09",
@@ -362,7 +374,8 @@
         55.61497628688813,
         22.873623773310246
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224813.558 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224813.558 t/h, sat=0.0",
+      "published_wind_ms": 2.631
     },
     {
       "id": "kazakhstan-almaty-2019-09-18",
@@ -389,7 +402,8 @@
         75.51114141941072,
         43.483208820425055
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u224825.259 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u224825.259 t/h, sat=0.0",
+      "published_wind_ms": 3.983
     },
     {
       "id": "amudarya-2024-05-29",
@@ -416,7 +430,8 @@
         62.799423336982734,
         38.571367644912705
       ],
-      "notes": "MBMP (pinned plume-free reference); curated q\u22486.23 t/h, sat=0.0"
+      "notes": "MBMP (pinned plume-free reference); curated q\u22486.23 t/h, sat=0.0",
+      "published_wind_ms": 4.511
     },
     {
       "id": "turkmenistan-south-2018-10-02",
@@ -443,7 +458,8 @@
         53.89861464500428,
         37.90823346173027
       ],
-      "notes": "MBMP (pinned plume-free reference); high-rate anchor; curated q\u22489.534 t/h, sat=0.024. Reference replaced 2026-12-31: tile T39SYB covers 59 % of the chip."
+      "notes": "MBMP (pinned plume-free reference); high-rate anchor; curated q\u22489.534 t/h, sat=0.024. Reference replaced 2026-12-31: tile T39SYB covers 59 % of the chip.",
+      "published_wind_ms": 1.151
     },
     {
       "id": "korpezhe-2018-06-19",
@@ -471,6 +487,2220 @@
         38.4939
       ],
       "notes": "Corrected 2026-11-14: Phase 3 placed this event at lon 53.9648 \u2014 ~20 km W of the source, on plume-free desert. Varon 2021 give 38.4939 N, 54.1977 E (Sect. 2, Sect. 3.5, Fig. 4; tile 40SBH) and quantify Korpezhe with MBSP (Sect. 4)."
+    },
+    {
+      "id": "algeria-2018-04-26-ba93",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=ba939eeb-143f-4929-a936-7185c6ad9345, id_source=77ca71bb-d973-48c6-a296-728dfbba38cc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.125,
+      "published_sigma_t_h": 2.332,
+      "published_wind_ms": 4.285,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-04-26 10:00:31+00:00",
+      "lat": 28.091753,
+      "lon": 9.761851,
+      "target_scene_id": "20180426T100031_20180426T100155_T32RNS",
+      "source_lonlat": [
+        9.761851,
+        28.091753
+      ]
+    },
+    {
+      "id": "algeria-2018-08-22-12fe",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=12fe9087-abda-40f6-8bd5-d61672c5b597, id_source=f0556537-9ea1-4896-961b-1ecddd753ac2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 10.055,
+      "published_sigma_t_h": 4.037,
+      "published_wind_ms": 5.538,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-08-22 10:10:19+00:00",
+      "lat": 28.618733,
+      "lon": 7.709452,
+      "target_scene_id": "20180822T101019_20180822T101321_T32RLS",
+      "source_lonlat": [
+        7.709452,
+        28.618733
+      ]
+    },
+    {
+      "id": "algeria-2018-10-23-b691",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b6917175-e7a0-4f7e-8d77-56f6a5db828e, id_source=77ca71bb-d973-48c6-a296-728dfbba38cc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.241,
+      "published_sigma_t_h": 3.638,
+      "published_wind_ms": 4.994,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-10-23 10:00:51+00:00",
+      "lat": 28.091753,
+      "lon": 9.761851,
+      "target_scene_id": "20181023T100051_20181023T100159_T32RNS",
+      "source_lonlat": [
+        9.761851,
+        28.091753
+      ]
+    },
+    {
+      "id": "algeria-2018-11-07-f810",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=f810d4f9-efae-496b-9c01-e590036b2f64, id_source=77ca71bb-d973-48c6-a296-728dfbba38cc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 11.556,
+      "published_sigma_t_h": 4.264,
+      "published_wind_ms": 3.822,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-11-07 10:02:19+00:00",
+      "lat": 28.091753,
+      "lon": 9.761851,
+      "target_scene_id": "20181107T100219_20181107T100923_T32RNS",
+      "source_lonlat": [
+        9.761851,
+        28.091753
+      ]
+    },
+    {
+      "id": "algeria-2019-07-13-dc5a",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=dc5aa811-1f07-4798-8811-a3c680a66c41, id_source=1fafdb61-2e7d-413a-b8bb-431160e7e78c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.15,
+      "published_sigma_t_h": 3.053,
+      "published_wind_ms": 4.076,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-07-13 10:10:31+00:00",
+      "lat": 28.696855,
+      "lon": 7.587857,
+      "target_scene_id": "20190713T101031_20190713T101515_T32RLS",
+      "source_lonlat": [
+        7.587857,
+        28.696855
+      ]
+    },
+    {
+      "id": "algeria-2019-07-19-8300",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=83004bdf-96df-4c68-a3dc-33baded27981, id_source=30ede674-766f-428e-bb92-26076b89da10); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.419,
+      "published_sigma_t_h": 2.224,
+      "published_wind_ms": 6.161,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-07-19 10:30:31+00:00",
+      "lat": 32.841495,
+      "lon": 3.242726,
+      "target_scene_id": "20190719T103031_20190719T103715_T31SES",
+      "source_lonlat": [
+        3.242726,
+        32.841495
+      ]
+    },
+    {
+      "id": "algeria-2019-09-29-51ed",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=51ed3c09-4ee3-4d1a-a498-d500cbc2e63e, id_source=2f2d0de0-24bb-405d-b0a7-853c84b47795); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.696,
+      "published_sigma_t_h": 2.178,
+      "published_wind_ms": 4.397,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-09-29 10:20:29+00:00",
+      "lat": 31.757051,
+      "lon": 6.168983,
+      "target_scene_id": "20190929T102029_20190929T102700_T32SKA",
+      "source_lonlat": [
+        6.168983,
+        31.757051
+      ]
+    },
+    {
+      "id": "algeria-2019-10-14-d889",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=d889fd75-9551-463a-883d-f96557356204, id_source=6d2eb739-0e03-4bc3-9c97-403fb1e5e9ba); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.662,
+      "published_sigma_t_h": 1.835,
+      "published_wind_ms": 2.482,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-10-14 10:20:31+00:00",
+      "lat": 31.658527,
+      "lon": 5.905345,
+      "target_scene_id": "20191014T102031_20191014T102207_T31SGR",
+      "source_lonlat": [
+        5.905345,
+        31.658527
+      ]
+    },
+    {
+      "id": "algeria-2019-10-28-46d6",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=46d694c7-4123-4009-92d4-22eb58f13e23, id_source=f5823b23-b7d4-43b5-846f-4b2db9e20aeb); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.991,
+      "published_sigma_t_h": 3.545,
+      "published_wind_ms": 4.987,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-10-28 10:01:21+00:00",
+      "lat": 28.074961,
+      "lon": 9.807454,
+      "target_scene_id": "20191028T100121_20191028T101016_T32RNS",
+      "source_lonlat": [
+        9.807454,
+        28.074961
+      ]
+    },
+    {
+      "id": "algeria-2020-04-29-7f4d",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7f4dc156-974a-4291-b7d0-499b3c7d230b, id_source=30ede674-766f-428e-bb92-26076b89da10); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.307,
+      "published_sigma_t_h": 4.095,
+      "published_wind_ms": 9.576,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-04-29 10:25:59+00:00",
+      "lat": 32.841495,
+      "lon": 3.242726,
+      "target_scene_id": "20200429T102559_20200429T104048_T31SES",
+      "source_lonlat": [
+        3.242726,
+        32.841495
+      ]
+    },
+    {
+      "id": "algeria-2020-07-12-8ef3",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=8ef34477-d431-4741-857d-85e5fd44f77f, id_source=6d2eb739-0e03-4bc3-9c97-403fb1e5e9ba); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.781,
+      "published_sigma_t_h": 2.914,
+      "published_wind_ms": 4.0,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-07-12 10:05:59+00:00",
+      "lat": 31.658527,
+      "lon": 5.905345,
+      "target_scene_id": "20200712T100559_20200712T101617_T32SKA",
+      "source_lonlat": [
+        5.905345,
+        31.658527
+      ]
+    },
+    {
+      "id": "algeria-2020-08-21-66b7",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=66b75729-dee1-4725-b0f3-a1aa96296951, id_source=e20ac164-7530-4503-982d-3c651659f15a); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.768,
+      "published_sigma_t_h": 2.64,
+      "published_wind_ms": 2.839,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-08-21 10:05:59+00:00",
+      "lat": 28.700158,
+      "lon": 7.586848,
+      "target_scene_id": "20200821T100559_20200821T101228_T32RLS",
+      "source_lonlat": [
+        7.586848,
+        28.700158
+      ]
+    },
+    {
+      "id": "algeria-2020-08-24-015d",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=015d80cd-8006-4351-b656-8a60c04d9b82, id_source=7622d699-082f-4e8a-8139-bad3a0139290); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 12.081,
+      "published_sigma_t_h": 4.743,
+      "published_wind_ms": 4.885,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-08-24 10:15:59+00:00",
+      "lat": 31.741705,
+      "lon": 5.895029,
+      "target_scene_id": "20200824T101559_20200824T102306_T31SGR",
+      "source_lonlat": [
+        5.895029,
+        31.741705
+      ]
+    },
+    {
+      "id": "algeria-2020-08-28-9586",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=958624f6-07cf-402c-a4a3-6380ea3491ca, id_source=1fafdb61-2e7d-413a-b8bb-431160e7e78c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.089,
+      "published_sigma_t_h": 3.177,
+      "published_wind_ms": 4.966,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-08-28 10:00:29+00:00",
+      "lat": 28.696855,
+      "lon": 7.587857,
+      "target_scene_id": "20200828T100029_20200828T101018_T32RLS",
+      "source_lonlat": [
+        7.587857,
+        28.696855
+      ]
+    },
+    {
+      "id": "algeria-2021-03-16-d8e7",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=d8e773f1-e3c4-4bd5-ad86-d68d8eac2b15, id_source=1fafdb61-2e7d-413a-b8bb-431160e7e78c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 24.621,
+      "published_sigma_t_h": 9.898,
+      "published_wind_ms": 5.559,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-03-16 10:00:29+00:00",
+      "lat": 28.696855,
+      "lon": 7.587857,
+      "target_scene_id": "20210316T100029_20210316T100058_T32RLS",
+      "source_lonlat": [
+        7.587857,
+        28.696855
+      ]
+    },
+    {
+      "id": "algeria-2021-05-30-b15d",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b15d718c-4db3-4812-9b95-20e37ee5ebbf, id_source=19e7ca2b-471d-4cf6-9873-9aea31ec8ea5); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 21.733,
+      "published_sigma_t_h": 6.635,
+      "published_wind_ms": 2.117,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-05-30 10:00:31+00:00",
+      "lat": 27.743687,
+      "lon": 9.917731,
+      "target_scene_id": "20210530T100031_20210530T101236_T32RNR",
+      "source_lonlat": [
+        9.917731,
+        27.743687
+      ]
+    },
+    {
+      "id": "algeria-2021-07-07-3577",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=3577b1b9-d371-41e0-8a61-2b3dde62f26c, id_source=f0556537-9ea1-4896-961b-1ecddd753ac2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.141,
+      "published_sigma_t_h": 3.387,
+      "published_wind_ms": 6.597,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-07-07 10:05:59+00:00",
+      "lat": 28.618733,
+      "lon": 7.709452,
+      "target_scene_id": "20210707T100559_20210707T101548_T32RLS",
+      "source_lonlat": [
+        7.709452,
+        28.618733
+      ]
+    },
+    {
+      "id": "algeria-2022-06-29-672b",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=672b9b14-6fa4-48e9-b339-9b5ee84c5552, id_source=f5823b23-b7d4-43b5-846f-4b2db9e20aeb); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 10.137,
+      "published_sigma_t_h": 4.392,
+      "published_wind_ms": 8.62,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-06-29 10:00:29+00:00",
+      "lat": 28.074961,
+      "lon": 9.807454,
+      "target_scene_id": "20220629T100029_20220629T101107_T32RNS",
+      "source_lonlat": [
+        9.807454,
+        28.074961
+      ]
+    },
+    {
+      "id": "algeria-2022-07-22-00e1",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=00e13f2c-ca9f-47bd-95b2-45181e42da89, id_source=498e7426-b6de-48ac-a40a-ca946e530b1c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.582,
+      "published_sigma_t_h": 3.378,
+      "published_wind_ms": 4.955,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-07-22 10:05:59+00:00",
+      "lat": 28.636842,
+      "lon": 7.615167,
+      "target_scene_id": "20220722T100559_20220722T101518_T32RLS",
+      "source_lonlat": [
+        7.615167,
+        28.636842
+      ]
+    },
+    {
+      "id": "algeria-2023-05-05-080d",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=080d783f-1cb0-4b55-b1e7-c4ef8c7d6fff, id_source=0077d638-09ed-46f8-b0c2-65cb84c3ac5c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 11.856,
+      "published_sigma_t_h": 4.765,
+      "published_wind_ms": 5.481,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-05-05 10:00:29+00:00",
+      "lat": 28.637562,
+      "lon": 7.616068,
+      "target_scene_id": "20230505T100029_20230505T100612_T32RLS",
+      "source_lonlat": [
+        7.616068,
+        28.637562
+      ]
+    },
+    {
+      "id": "algeria-2023-07-14-bf43",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=bf4375e5-0ff5-4044-a4aa-3f7904447cc5, id_source=0077d638-09ed-46f8-b0c2-65cb84c3ac5c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.443,
+      "published_sigma_t_h": 2.294,
+      "published_wind_ms": 7.088,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-07-14 09:55:59+00:00",
+      "lat": 28.637562,
+      "lon": 7.616068,
+      "target_scene_id": "20230714T095559_20230714T100440_T32RLS",
+      "source_lonlat": [
+        7.616068,
+        28.637562
+      ]
+    },
+    {
+      "id": "algeria-2024-06-13-6b00",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=6b00d786-6ae3-46ab-9c67-6c3a24bfecd2, id_source=f5823b23-b7d4-43b5-846f-4b2db9e20aeb); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.742,
+      "published_sigma_t_h": 2.55,
+      "published_wind_ms": 4.164,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-06-13 10:00:31+00:00",
+      "lat": 28.074961,
+      "lon": 9.807454,
+      "target_scene_id": "20240613T100031_20240613T100141_T32RNS",
+      "source_lonlat": [
+        9.807454,
+        28.074961
+      ]
+    },
+    {
+      "id": "algeria-2024-07-01-3c15",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=3c159e3d-38fe-4fde-8b14-2486c9e0befc, id_source=0077d638-09ed-46f8-b0c2-65cb84c3ac5c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.228,
+      "published_sigma_t_h": 2.084,
+      "published_wind_ms": 5.245,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-07-01 10:05:59+00:00",
+      "lat": 28.637562,
+      "lon": 7.616068,
+      "target_scene_id": "20240701T100559_20240701T101053_T32RLS",
+      "source_lonlat": [
+        7.616068,
+        28.637562
+      ]
+    },
+    {
+      "id": "algeria-2024-07-04-5a6f",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=5a6f64f5-f9e2-42f4-880d-5f5e60e07cc2, id_source=f33cee8c-e6b9-434b-b6e8-5d7ff39da1b7); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.885,
+      "published_sigma_t_h": 2.117,
+      "published_wind_ms": 3.446,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-07-04 10:15:59+00:00",
+      "lat": 31.77791,
+      "lon": 5.995145,
+      "target_scene_id": "20240704T101559_20240704T102300_T31SGR",
+      "source_lonlat": [
+        5.995145,
+        31.77791
+      ]
+    },
+    {
+      "id": "algeria-2024-08-22-9c1c",
+      "region": "Algeria",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=9c1c3b13-e6e6-49c7-9af0-7e321641bf03, id_source=f0556537-9ea1-4896-961b-1ecddd753ac2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.445,
+      "published_sigma_t_h": 2.654,
+      "published_wind_ms": 6.205,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-08-22 10:00:21+00:00",
+      "lat": 28.618733,
+      "lon": 7.709452,
+      "target_scene_id": "20240822T100021_20240822T101159_T32RLS",
+      "source_lonlat": [
+        7.709452,
+        28.618733
+      ]
+    },
+    {
+      "id": "bahrain-2022-02-23-f098",
+      "region": "Bahrain",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=f098daa3-2bf8-4036-9b0c-0e7aff4e2599, id_source=8de9480f-6814-4220-afc6-2209ee7b0442); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.895,
+      "published_sigma_t_h": 3.798,
+      "published_wind_ms": 4.429,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-02-23 07:09:01+00:00",
+      "lat": 26.045641,
+      "lon": 50.573019,
+      "target_scene_id": "20220223T070901_20220223T072214_T39RVJ",
+      "source_lonlat": [
+        50.573019,
+        26.045641
+      ]
+    },
+    {
+      "id": "bahrain-2022-04-19-c44b",
+      "region": "Bahrain",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=c44b480f-57df-4ded-9415-e65a76501689, id_source=c34affc7-8855-4c0c-b040-070ac9498135); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 20.95,
+      "published_sigma_t_h": 7.252,
+      "published_wind_ms": 3.089,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-04-19 07:06:19+00:00",
+      "lat": 26.036561,
+      "lon": 50.562022,
+      "target_scene_id": "20220419T070619_20220419T072107_T39RVJ",
+      "source_lonlat": [
+        50.562022,
+        26.036561
+      ]
+    },
+    {
+      "id": "bahrain-2024-07-27-6c16",
+      "region": "Bahrain",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=6c16ef75-82a8-4be2-bd8a-acf51bb520b3, id_source=8de9480f-6814-4220-afc6-2209ee7b0442); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.736,
+      "published_sigma_t_h": 3.224,
+      "published_wind_ms": 6.661,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-07-27 07:06:29+00:00",
+      "lat": 26.045641,
+      "lon": 50.573019,
+      "target_scene_id": "20240727T070629_20240727T071810_T39RVJ",
+      "source_lonlat": [
+        50.573019,
+        26.045641
+      ]
+    },
+    {
+      "id": "iran-(islamic-republic-of)-2023-06-16-1c24",
+      "region": "Iran (Islamic Republic of)",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=1c24c57e-e93a-4967-873f-c0ff9a57812d, id_source=08eac03a-0310-4b4c-a127-58458055f499); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 17.953,
+      "published_sigma_t_h": 7.454,
+      "published_wind_ms": 6.542,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-06-16 07:16:19+00:00",
+      "lat": 30.361694,
+      "lon": 49.880344,
+      "target_scene_id": "20230616T071619_20230616T072136_T39RUP",
+      "source_lonlat": [
+        49.880344,
+        30.361694
+      ]
+    },
+    {
+      "id": "iran-(islamic-republic-of)-2024-03-01-752e",
+      "region": "Iran (Islamic Republic of)",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=752efc77-8033-4b06-86f4-cf524314e5ba, id_source=8ce626f0-e8e4-42ee-abd6-17e03e08f316); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.843,
+      "published_sigma_t_h": 2.328,
+      "published_wind_ms": 5.268,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-03-01 06:58:21+00:00",
+      "lat": 28.04649,
+      "lon": 53.200908,
+      "target_scene_id": "20240301T065821_20240301T070010_T39RYM",
+      "source_lonlat": [
+        53.200908,
+        28.04649
+      ]
+    },
+    {
+      "id": "iran-(islamic-republic-of)-2024-07-30-34ef",
+      "region": "Iran (Islamic Republic of)",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=34ef2d79-3b63-4cd8-85fa-c94eb48c9016, id_source=e898d4ff-3c63-468c-92fb-b8a984240ce3); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 10.866,
+      "published_sigma_t_h": 4.029,
+      "published_wind_ms": 3.857,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-07-30 07:16:19+00:00",
+      "lat": 30.995047,
+      "lon": 49.947871,
+      "target_scene_id": "20240730T071619_20240730T072820_T39RUQ",
+      "source_lonlat": [
+        49.947871,
+        30.995047
+      ]
+    },
+    {
+      "id": "iran-(islamic-republic-of)-2024-08-16-3148",
+      "region": "Iran (Islamic Republic of)",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=31489051-8f81-4f1c-be99-f69ab568d7ce, id_source=4d2e2488-739b-4974-b790-cf6b1a9cf4bd); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.361,
+      "published_sigma_t_h": 2.695,
+      "published_wind_ms": 3.672,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-08-16 07:06:29+00:00",
+      "lat": 30.472434,
+      "lon": 53.253624,
+      "target_scene_id": "20240816T070629_20240816T071420_T39RYP",
+      "source_lonlat": [
+        53.253624,
+        30.472434
+      ]
+    },
+    {
+      "id": "iran-(islamic-republic-of)-2024-09-08-bd07",
+      "region": "Iran (Islamic Republic of)",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=bd074e93-3122-4e7d-a132-3121e0932bb9, id_source=08eac03a-0310-4b4c-a127-58458055f499); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.865,
+      "published_sigma_t_h": 2.204,
+      "published_wind_ms": 2.419,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-09-08 07:16:19+00:00",
+      "lat": 30.361694,
+      "lon": 49.880344,
+      "target_scene_id": "20240908T071619_20240908T072042_T39RUP",
+      "source_lonlat": [
+        49.880344,
+        30.361694
+      ]
+    },
+    {
+      "id": "kazakhstan-2018-07-05-7c67",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7c67ed15-7d0a-4f97-bb8d-7cea5e7f49df, id_source=e7c6ce40-4dcd-4ae5-8782-4c64d266922d); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.068,
+      "published_sigma_t_h": 2.828,
+      "published_wind_ms": 5.388,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-07-05 07:27:29+00:00",
+      "lat": 43.532962,
+      "lon": 52.155056,
+      "target_scene_id": "20180705T072729_20180705T073025_T39TWJ",
+      "source_lonlat": [
+        52.155056,
+        43.532962
+      ]
+    },
+    {
+      "id": "kazakhstan-2018-09-28-a85a",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=a85a4062-23f8-44d6-9acc-2942cb1cb05b, id_source=3bca63a9-d7d4-4c38-b30c-ad6c5b126b59); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.955,
+      "published_sigma_t_h": 2.938,
+      "published_wind_ms": 3.77,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-09-28 07:26:51+00:00",
+      "lat": 43.537066,
+      "lon": 52.22374,
+      "target_scene_id": "20180928T072651_20180928T073045_T39TWJ",
+      "source_lonlat": [
+        52.22374,
+        43.537066
+      ]
+    },
+    {
+      "id": "kazakhstan-2019-04-26-9c28",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=9c28d09d-8667-40be-8e65-a459dbbddfbf, id_source=3bca63a9-d7d4-4c38-b30c-ad6c5b126b59); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.274,
+      "published_sigma_t_h": 2.059,
+      "published_wind_ms": 4.725,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-04-26 07:26:21+00:00",
+      "lat": 43.537066,
+      "lon": 52.22374,
+      "target_scene_id": "20190426T072621_20190426T073223_T39TWJ",
+      "source_lonlat": [
+        52.22374,
+        43.537066
+      ]
+    },
+    {
+      "id": "kazakhstan-2019-06-02-c05f",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=c05fbb38-89bf-4509-a043-8ddddae82de4, id_source=3bca63a9-d7d4-4c38-b30c-ad6c5b126b59); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.546,
+      "published_sigma_t_h": 2.709,
+      "published_wind_ms": 2.373,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-06-02 07:16:21+00:00",
+      "lat": 43.537066,
+      "lon": 52.22374,
+      "target_scene_id": "20190602T071621_20190602T072317_T39TWJ",
+      "source_lonlat": [
+        52.22374,
+        43.537066
+      ]
+    },
+    {
+      "id": "kazakhstan-2019-09-05-8c61",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=8c61c37f-c011-45d6-92dd-9ee2b7a82195, id_source=8e85a928-2f0b-4874-b3e3-08dc00570357); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.679,
+      "published_sigma_t_h": 1.749,
+      "published_wind_ms": 1.138,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-09-05 07:16:19+00:00",
+      "lat": 43.534055,
+      "lon": 52.160201,
+      "target_scene_id": "20190905T071619_20190905T072719_T39TWJ",
+      "source_lonlat": [
+        52.160201,
+        43.534055
+      ]
+    },
+    {
+      "id": "kazakhstan-2020-03-13-eba2",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=eba20f59-5ce2-4eef-a098-93c996ebb55f, id_source=d5c4ee9a-3a2b-4063-bdd7-4030585fc2fc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.39,
+      "published_sigma_t_h": 1.883,
+      "published_wind_ms": 3.117,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-03-13 07:16:59+00:00",
+      "lat": 43.346411,
+      "lon": 52.496188,
+      "target_scene_id": "20200313T071659_20200313T072439_T39TXJ",
+      "source_lonlat": [
+        52.496188,
+        43.346411
+      ]
+    },
+    {
+      "id": "kazakhstan-2020-05-05-7d0a",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7d0a1e66-af74-45f9-b397-b946a625cafc, id_source=d5c4ee9a-3a2b-4063-bdd7-4030585fc2fc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.781,
+      "published_sigma_t_h": 2.601,
+      "published_wind_ms": 11.511,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-05-05 07:26:09+00:00",
+      "lat": 43.346411,
+      "lon": 52.496188,
+      "target_scene_id": "20200505T072609_20200505T073408_T39TXJ",
+      "source_lonlat": [
+        52.496188,
+        43.346411
+      ]
+    },
+    {
+      "id": "kazakhstan-2020-09-12-08d8",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=08d84f4b-94bf-4941-99a2-b250cd8269d6, id_source=e7c6ce40-4dcd-4ae5-8782-4c64d266922d); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.758,
+      "published_sigma_t_h": 2.543,
+      "published_wind_ms": 4.052,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-09-12 07:26:19+00:00",
+      "lat": 43.532962,
+      "lon": 52.155056,
+      "target_scene_id": "20200912T072619_20200912T073659_T39TWJ",
+      "source_lonlat": [
+        52.155056,
+        43.532962
+      ]
+    },
+    {
+      "id": "kazakhstan-2021-08-05-d16b",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=d16b8044-99ae-4469-b92f-382240202561, id_source=e7c6ce40-4dcd-4ae5-8782-4c64d266922d); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.774,
+      "published_sigma_t_h": 1.912,
+      "published_wind_ms": 2.693,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-08-05 07:16:19+00:00",
+      "lat": 43.532962,
+      "lon": 52.155056,
+      "target_scene_id": "20210805T071619_20210805T072135_T39TWJ",
+      "source_lonlat": [
+        52.155056,
+        43.532962
+      ]
+    },
+    {
+      "id": "kazakhstan-2021-10-14-713b",
+      "region": "Kazakhstan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=713b9f09-c0c1-447d-b57b-37f15bdb9d8c, id_source=d5c4ee9a-3a2b-4063-bdd7-4030585fc2fc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.177,
+      "published_sigma_t_h": 3.058,
+      "published_wind_ms": 7.634,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-10-14 07:18:49+00:00",
+      "lat": 43.346411,
+      "lon": 52.496188,
+      "target_scene_id": "20211014T071849_20211014T072710_T39TXJ",
+      "source_lonlat": [
+        52.496188,
+        43.346411
+      ]
+    },
+    {
+      "id": "kuwait-2023-11-21-bdec",
+      "region": "Kuwait",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=bdec9053-349d-4306-a6aa-8423ccf056a3, id_source=0eb07338-0fc1-46fb-9a09-f174a3e546ab); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 10.212,
+      "published_sigma_t_h": 3.557,
+      "published_wind_ms": 3.054,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-11-21 07:32:11+00:00",
+      "lat": 28.974862,
+      "lon": 47.954277,
+      "target_scene_id": "20231121T073211_20231121T073213_T38RQT",
+      "source_lonlat": [
+        47.954277,
+        28.974862
+      ]
+    },
+    {
+      "id": "turkmenistan-2017-05-15-e716",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=e7167c0d-2d54-434a-8108-6eaee5e11821, id_source=2220d834-4d4e-4c85-9607-63fc622a57e1); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.23,
+      "published_sigma_t_h": 1.584,
+      "published_wind_ms": 1.396,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2017-05-15 07:13:09+00:00",
+      "lat": 38.648976,
+      "lon": 54.280744,
+      "target_scene_id": "20170515T071309_20170515T071303_T39SYC",
+      "source_lonlat": [
+        54.280744,
+        38.648976
+      ]
+    },
+    {
+      "id": "turkmenistan-2017-06-02-97d0",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=97d00907-1d6f-4a9b-a73b-a8b95d4f3b5f, id_source=1e14506d-50ca-4615-8b3b-4b3b409df386); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 20.537,
+      "published_sigma_t_h": 8.275,
+      "published_wind_ms": 5.558,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2017-06-02 07:16:21+00:00",
+      "lat": 39.496761,
+      "lon": 53.637646,
+      "target_scene_id": "20170602T071621_20170602T071919_T39SYD",
+      "source_lonlat": [
+        53.637646,
+        39.496761
+      ]
+    },
+    {
+      "id": "turkmenistan-2018-05-08-1379",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=1379144c-5ed6-45fc-a24d-e46f5cfa91a3, id_source=bf893279-dd3d-4952-9c8d-c5b9909100f2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.532,
+      "published_sigma_t_h": 2.175,
+      "published_wind_ms": 4.883,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-05-08 07:16:21+00:00",
+      "lat": 39.355023,
+      "lon": 53.874861,
+      "target_scene_id": "20180508T071621_20180508T072100_T40SBJ",
+      "source_lonlat": [
+        53.874861,
+        39.355023
+      ]
+    },
+    {
+      "id": "turkmenistan-2018-05-18-dcf9",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=dcf91ecb-c3a5-41ee-b5f6-ec902a806430, id_source=8957ef87-7409-48cc-86e4-c4a5dad3c0c9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 24.647,
+      "published_sigma_t_h": 9.456,
+      "published_wind_ms": 4.428,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-05-18 07:16:21+00:00",
+      "lat": 39.506937,
+      "lon": 53.588492,
+      "target_scene_id": "20180518T071621_20180518T071934_T39SYD",
+      "source_lonlat": [
+        53.588492,
+        39.506937
+      ]
+    },
+    {
+      "id": "turkmenistan-2018-06-04-640c",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=640c5e9b-9083-4c6b-b50f-e60ed472fe37, id_source=0997bc8a-0e30-42f9-a23a-239917394f57); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.679,
+      "published_sigma_t_h": 2.973,
+      "published_wind_ms": 2.149,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-06-04 07:06:21+00:00",
+      "lat": 38.493913,
+      "lon": 54.197627,
+      "target_scene_id": "20180604T070621_20180604T071406_T39SYC",
+      "source_lonlat": [
+        54.197627,
+        38.493913
+      ]
+    },
+    {
+      "id": "turkmenistan-2018-07-04-935f",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=935f8625-78b5-42bb-a8e6-f51ae1f898e7, id_source=8957ef87-7409-48cc-86e4-c4a5dad3c0c9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 76.71,
+      "published_sigma_t_h": 29.414,
+      "published_wind_ms": 4.466,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-07-04 07:07:31+00:00",
+      "lat": 39.506937,
+      "lon": 53.588492,
+      "target_scene_id": "20180704T070731_20180704T071238_T40SBJ",
+      "source_lonlat": [
+        53.588492,
+        39.506937
+      ]
+    },
+    {
+      "id": "turkmenistan-2018-07-19-0efb",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=0efbd8e5-81d7-4d67-9fb5-72db32e91752, id_source=a6c0d795-b182-4306-94d6-83276df31cda); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.927,
+      "published_sigma_t_h": 1.409,
+      "published_wind_ms": 1.235,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-07-19 07:06:19+00:00",
+      "lat": 37.716567,
+      "lon": 53.926992,
+      "target_scene_id": "20180719T070619_20180719T071716_T39SYB",
+      "source_lonlat": [
+        53.926992,
+        37.716567
+      ]
+    },
+    {
+      "id": "turkmenistan-2019-05-20-685f",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=685fd6e1-ea7d-4f6b-9f59-a42cc41154c4, id_source=3b62760a-8121-4f52-9cc6-d7a116ae81b9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 18.081,
+      "published_sigma_t_h": 6.222,
+      "published_wind_ms": 2.977,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-05-20 07:06:31+00:00",
+      "lat": 37.908233,
+      "lon": 53.898615,
+      "target_scene_id": "20190520T070631_20190520T071436_T39SYC",
+      "source_lonlat": [
+        53.898615,
+        37.908233
+      ]
+    },
+    {
+      "id": "turkmenistan-2019-07-24-b9cd",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b9cdd71f-835b-4fbf-ac85-8f011b374c67, id_source=1e14506d-50ca-4615-8b3b-4b3b409df386); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 16.199,
+      "published_sigma_t_h": 5.307,
+      "published_wind_ms": 2.562,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-07-24 07:06:29+00:00",
+      "lat": 39.496761,
+      "lon": 53.637646,
+      "target_scene_id": "20190724T070629_20190724T071534_T40SBJ",
+      "source_lonlat": [
+        53.637646,
+        39.496761
+      ]
+    },
+    {
+      "id": "turkmenistan-2019-08-13-a23f",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=a23f8bd9-49ce-45a4-b644-6de6c610c199, id_source=5caf42b5-0328-4d76-b4d9-4de78ed011bf); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 11.402,
+      "published_sigma_t_h": 3.884,
+      "published_wind_ms": 2.893,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-08-13 07:06:29+00:00",
+      "lat": 38.330753,
+      "lon": 54.028155,
+      "target_scene_id": "20190813T070629_20190813T071307_T39SYC",
+      "source_lonlat": [
+        54.028155,
+        38.330753
+      ]
+    },
+    {
+      "id": "turkmenistan-2019-10-12-97f8",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=97f821b5-7feb-4443-b670-2dd4fce20f88, id_source=bf893279-dd3d-4952-9c8d-c5b9909100f2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.551,
+      "published_sigma_t_h": 0.681,
+      "published_wind_ms": 0.436,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-10-12 07:08:29+00:00",
+      "lat": 39.355023,
+      "lon": 53.874861,
+      "target_scene_id": "20191012T070829_20191012T070933_T40SBJ",
+      "source_lonlat": [
+        53.874861,
+        39.355023
+      ]
+    },
+    {
+      "id": "turkmenistan-2019-12-16-059e",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=059e267a-057f-4d63-9f49-e18aa6c70bd5, id_source=a6c0d795-b182-4306-94d6-83276df31cda); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.511,
+      "published_sigma_t_h": 1.301,
+      "published_wind_ms": 0.905,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-12-16 07:13:11+00:00",
+      "lat": 37.716567,
+      "lon": 53.926992,
+      "target_scene_id": "20191216T071311_20191216T071307_T40SBG",
+      "source_lonlat": [
+        53.926992,
+        37.716567
+      ]
+    },
+    {
+      "id": "turkmenistan-2020-02-04-b646",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b6467b3b-357b-4748-bbc5-3613cde0a869, id_source=a6c0d795-b182-4306-94d6-83276df31cda); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 23.911,
+      "published_sigma_t_h": 7.885,
+      "published_wind_ms": 2.591,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-02-04 07:11:01+00:00",
+      "lat": 37.716567,
+      "lon": 53.926992,
+      "target_scene_id": "20200204T071101_20200204T071101_T40SBG",
+      "source_lonlat": [
+        53.926992,
+        37.716567
+      ]
+    },
+    {
+      "id": "turkmenistan-2020-05-22-74e3",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=74e3eabc-ba21-4e8f-9519-a4bcde4891d6, id_source=114731cc-2412-4e34-9274-35c62fede461); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.04,
+      "published_sigma_t_h": 2.713,
+      "published_wind_ms": 4.608,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-05-22 07:16:19+00:00",
+      "lat": 39.464344,
+      "lon": 53.788618,
+      "target_scene_id": "20200522T071619_20200522T071820_T40SBJ",
+      "source_lonlat": [
+        53.788618,
+        39.464344
+      ]
+    },
+    {
+      "id": "turkmenistan-2020-05-22-790d",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=790d1252-61f5-4713-a232-610be6155a63, id_source=2dbf0e92-5cff-41e9-be57-6a51c90d18b8); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.303,
+      "published_sigma_t_h": 3.204,
+      "published_wind_ms": 4.564,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-05-22 07:16:19+00:00",
+      "lat": 39.376932,
+      "lon": 53.835706,
+      "target_scene_id": "20200522T071619_20200522T071820_T40SBJ",
+      "source_lonlat": [
+        53.835706,
+        39.376932
+      ]
+    },
+    {
+      "id": "turkmenistan-2020-05-24-9464",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=946441c6-d130-4d9d-98de-f82387c7647c, id_source=114731cc-2412-4e34-9274-35c62fede461); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 14.591,
+      "published_sigma_t_h": 6.167,
+      "published_wind_ms": 7.41,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-05-24 07:06:31+00:00",
+      "lat": 39.464344,
+      "lon": 53.788618,
+      "target_scene_id": "20200524T070631_20200524T071752_T40SBJ",
+      "source_lonlat": [
+        53.788618,
+        39.464344
+      ]
+    },
+    {
+      "id": "turkmenistan-2020-08-02-af39",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=af39abc8-ff8f-4cbf-bf27-697c8b04c43b, id_source=5caf42b5-0328-4d76-b4d9-4de78ed011bf); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.872,
+      "published_sigma_t_h": 1.887,
+      "published_wind_ms": 1.24,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-08-02 07:06:31+00:00",
+      "lat": 38.330753,
+      "lon": 54.028155,
+      "target_scene_id": "20200802T070631_20200802T071228_T39SYC",
+      "source_lonlat": [
+        54.028155,
+        38.330753
+      ]
+    },
+    {
+      "id": "turkmenistan-2021-06-21-89ae",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=89ae335c-ea76-40b8-8e7d-a0108ed3dbe8, id_source=99993aa0-b877-4392-bc56-001497886459); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.145,
+      "published_sigma_t_h": 3.024,
+      "published_wind_ms": 7.445,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-06-21 07:16:21+00:00",
+      "lat": 39.461743,
+      "lon": 53.774949,
+      "target_scene_id": "20210621T071621_20210621T072134_T40SBJ",
+      "source_lonlat": [
+        53.774949,
+        39.461743
+      ]
+    },
+    {
+      "id": "turkmenistan-2021-08-17-c797",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=c797d1dd-24e2-406f-acd7-bae3ef7f96a0, id_source=86043699-a72b-40a1-952a-886f606577ab); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 17.496,
+      "published_sigma_t_h": 6.815,
+      "published_wind_ms": 4.753,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-08-17 07:06:21+00:00",
+      "lat": 37.929115,
+      "lon": 53.924278,
+      "target_scene_id": "20210817T070621_20210817T071036_T39SYC",
+      "source_lonlat": [
+        53.924278,
+        37.929115
+      ]
+    },
+    {
+      "id": "turkmenistan-2021-08-20-66b7",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=66b79963-92c8-4e73-9cec-928f69fb72d7, id_source=99993aa0-b877-4392-bc56-001497886459); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.367,
+      "published_sigma_t_h": 2.287,
+      "published_wind_ms": 7.579,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-08-20 07:16:21+00:00",
+      "lat": 39.461743,
+      "lon": 53.774949,
+      "target_scene_id": "20210820T071621_20210820T072136_T40SBJ",
+      "source_lonlat": [
+        53.774949,
+        39.461743
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-02-18-a264",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=a264b5ca-bff1-4c82-a382-52369abb0afa, id_source=59250005-40bc-43d2-aaca-5f8a826c9def); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.587,
+      "published_sigma_t_h": 2.697,
+      "published_wind_ms": 3.359,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-02-18 07:09:29+00:00",
+      "lat": 38.557509,
+      "lon": 54.200496,
+      "target_scene_id": "20220218T070929_20220218T071236_T39SYC",
+      "source_lonlat": [
+        54.200496,
+        38.557509
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-03-05-cbbe",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=cbbe7744-347e-4493-b0d7-bad76560c3a2, id_source=a4240637-a54b-4d73-a688-354b5c0ec662); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.765,
+      "published_sigma_t_h": 2.185,
+      "published_wind_ms": 4.243,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-03-05 07:08:01+00:00",
+      "lat": 38.507513,
+      "lon": 54.198207,
+      "target_scene_id": "20220305T070801_20220305T070758_T39SYC",
+      "source_lonlat": [
+        54.198207,
+        38.507513
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-04-29-6a60",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=6a607db0-ebfa-45ac-96db-b8ffdcc8eb34, id_source=7a680d5d-6bfa-472f-8f96-e929ffb7fa12); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 13.215,
+      "published_sigma_t_h": 3.88,
+      "published_wind_ms": 1.928,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-04-29 07:06:19+00:00",
+      "lat": 38.648688,
+      "lon": 54.282686,
+      "target_scene_id": "20220429T070619_20220429T071819_T40SBH",
+      "source_lonlat": [
+        54.282686,
+        38.648688
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-06-28-9b68",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=9b681a92-cfe1-4655-8ee2-a481886de89c, id_source=bf893279-dd3d-4952-9c8d-c5b9909100f2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.754,
+      "published_sigma_t_h": 2.194,
+      "published_wind_ms": 4.366,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-06-28 07:06:29+00:00",
+      "lat": 39.355023,
+      "lon": 53.874861,
+      "target_scene_id": "20220628T070629_20220628T071835_T40SBJ",
+      "source_lonlat": [
+        53.874861,
+        39.355023
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-07-08-79d9",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=79d94db8-9892-4da6-b051-b96013277ebe, id_source=e42563f0-a9ae-46b3-a9ef-d419d34e77f2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.529,
+      "published_sigma_t_h": 2.719,
+      "published_wind_ms": 6.701,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-07-08 07:06:29+00:00",
+      "lat": 38.855129,
+      "lon": 54.234792,
+      "target_scene_id": "20220708T070629_20220708T071831_T40SBJ",
+      "source_lonlat": [
+        54.234792,
+        38.855129
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-08-22-0d05",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=0d051d69-3eef-4bc2-8e88-c46b1c6b4174, id_source=7a680d5d-6bfa-472f-8f96-e929ffb7fa12); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.901,
+      "published_sigma_t_h": 3.081,
+      "published_wind_ms": 4.692,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-08-22 07:06:31+00:00",
+      "lat": 38.648688,
+      "lon": 54.282686,
+      "target_scene_id": "20220822T070631_20220822T071807_T39SYC",
+      "source_lonlat": [
+        54.282686,
+        38.648688
+      ]
+    },
+    {
+      "id": "turkmenistan-2022-09-21-2a5e",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=2a5ec597-0d6f-4bc5-bc54-17ab7b757e04, id_source=e42563f0-a9ae-46b3-a9ef-d419d34e77f2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.998,
+      "published_sigma_t_h": 3.912,
+      "published_wind_ms": 4.824,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2022-09-21 07:06:31+00:00",
+      "lat": 38.855129,
+      "lon": 54.234792,
+      "target_scene_id": "20220921T070631_20220921T070700_T39SYD",
+      "source_lonlat": [
+        54.234792,
+        38.855129
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-01-23-7488",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7488f247-c083-4f37-9809-7c0a2fed2d4d, id_source=291f93f5-4112-49a1-b069-8d889d6dbcf9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.365,
+      "published_sigma_t_h": 1.996,
+      "published_wind_ms": 1.614,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-01-23 06:51:51+00:00",
+      "lat": 39.68116,
+      "lon": 60.213908,
+      "target_scene_id": "20230123T065151_20230123T065153_T40SGJ",
+      "source_lonlat": [
+        60.213908,
+        39.68116
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-01-28-257a",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=257ae183-d82a-46cf-b217-986fde91d663, id_source=38214cb6-3a19-45fa-ab45-ca6900911788); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.791,
+      "published_sigma_t_h": 3.52,
+      "published_wind_ms": 3.44,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-01-28 06:51:29+00:00",
+      "lat": 40.048885,
+      "lon": 61.044915,
+      "target_scene_id": "20230128T065129_20230128T065132_T41TLE",
+      "source_lonlat": [
+        61.044915,
+        40.048885
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-02-13-24b8",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=24b8c11c-d8e5-4e20-a959-702809866c49, id_source=dd3301cf-bae2-4373-9190-bd1ece934419); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.93,
+      "published_sigma_t_h": 1.643,
+      "published_wind_ms": 1.679,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-02-13 07:10:09+00:00",
+      "lat": 38.680508,
+      "lon": 54.316041,
+      "target_scene_id": "20230213T071009_20230213T071728_T39SYC",
+      "source_lonlat": [
+        54.316041,
+        38.680508
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-03-25-a92a",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=a92a1ea0-5f98-4395-b337-7dd02e7e5439, id_source=8957ef87-7409-48cc-86e4-c4a5dad3c0c9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.601,
+      "published_sigma_t_h": 2.931,
+      "published_wind_ms": 2.142,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-03-25 07:06:29+00:00",
+      "lat": 39.506937,
+      "lon": 53.588492,
+      "target_scene_id": "20230325T070629_20230325T071745_T39SYD",
+      "source_lonlat": [
+        53.588492,
+        39.506937
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-05-19-c28b",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=c28bbe2c-ced4-4abe-8ef4-df9c6ef2f7a9, id_source=3b62760a-8121-4f52-9cc6-d7a116ae81b9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 29.87,
+      "published_sigma_t_h": 10.553,
+      "published_wind_ms": 3.295,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-05-19 07:06:21+00:00",
+      "lat": 37.908233,
+      "lon": 53.898615,
+      "target_scene_id": "20230519T070621_20230519T071539_T39SYC",
+      "source_lonlat": [
+        53.898615,
+        37.908233
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-06-19-01f7",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=01f7c0b5-0f09-4d97-9a23-52af3ead6022, id_source=38214cb6-3a19-45fa-ab45-ca6900911788); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.13,
+      "published_sigma_t_h": 2.566,
+      "published_wind_ms": 7.006,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-06-19 06:36:31+00:00",
+      "lat": 40.048885,
+      "lon": 61.044915,
+      "target_scene_id": "20230619T063631_20230619T063932_T41TLE",
+      "source_lonlat": [
+        61.044915,
+        40.048885
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-06-24-736b",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=736b102a-f109-46e6-b300-3d21bffc269d, id_source=800f2e57-8c29-4376-bfc6-e6baa45e0d0a); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.686,
+      "published_sigma_t_h": 2.264,
+      "published_wind_ms": 5.334,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-06-24 06:36:29+00:00",
+      "lat": 40.048627,
+      "lon": 61.04572,
+      "target_scene_id": "20230624T063629_20230624T063827_T41TLE",
+      "source_lonlat": [
+        61.04572,
+        40.048627
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-07-08-5bb6",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=5bb679da-edb6-4b67-a963-186b029a94e5, id_source=99993aa0-b877-4392-bc56-001497886459); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.718,
+      "published_sigma_t_h": 3.188,
+      "published_wind_ms": 6.479,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-07-08 07:06:31+00:00",
+      "lat": 39.461743,
+      "lon": 53.774949,
+      "target_scene_id": "20230708T070631_20230708T071426_T39SYD",
+      "source_lonlat": [
+        53.774949,
+        39.461743
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-08-17-3bd4",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=3bd46aa5-41fb-42f2-906f-7190f6d26e1c, id_source=3e08c7a2-a27b-454e-81ed-dd3d20edae91); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.604,
+      "published_sigma_t_h": 1.829,
+      "published_wind_ms": 2.548,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-08-17 07:06:31+00:00",
+      "lat": 38.651151,
+      "lon": 54.279091,
+      "target_scene_id": "20230817T070631_20230817T071600_T39SYC",
+      "source_lonlat": [
+        54.279091,
+        38.651151
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-08-17-cfec",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=cfecb0b8-c29c-4252-9fec-075d3bad397b, id_source=5e2f3ffd-27c6-469f-9374-693e96dfb3c1); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.549,
+      "published_sigma_t_h": 2.01,
+      "published_wind_ms": 2.142,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-08-17 07:06:31+00:00",
+      "lat": 38.855412,
+      "lon": 54.238794,
+      "target_scene_id": "20230817T070631_20230817T071600_T39SYD",
+      "source_lonlat": [
+        54.238794,
+        38.855412
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-10-01-7ff2",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7ff23e2a-c199-4e36-baf4-56e5d26042b8, id_source=7a680d5d-6bfa-472f-8f96-e929ffb7fa12); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.66,
+      "published_sigma_t_h": 3.86,
+      "published_wind_ms": 5.284,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-10-01 07:07:09+00:00",
+      "lat": 38.648688,
+      "lon": 54.282686,
+      "target_scene_id": "20231001T070709_20231001T070710_T39SYC",
+      "source_lonlat": [
+        54.282686,
+        38.648688
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-10-11-197a",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=197aa6e7-cad1-465d-8112-5240aa97fc93, id_source=e42563f0-a9ae-46b3-a9ef-d419d34e77f2); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.186,
+      "published_sigma_t_h": 3.151,
+      "published_wind_ms": 2.946,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-10-11 07:08:19+00:00",
+      "lat": 38.855129,
+      "lon": 54.234792,
+      "target_scene_id": "20231011T070819_20231011T070830_T39SYD",
+      "source_lonlat": [
+        54.234792,
+        38.855129
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-10-16-bfca",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=bfca02ee-fb8e-44ec-aa51-434ab02164c2, id_source=b72cebcd-76bc-4769-b81b-1bc96435f4dc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 14.611,
+      "published_sigma_t_h": 6.307,
+      "published_wind_ms": 8.575,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-10-16 07:08:51+00:00",
+      "lat": 39.358965,
+      "lon": 53.79904,
+      "target_scene_id": "20231016T070851_20231016T071117_T39SYD",
+      "source_lonlat": [
+        53.79904,
+        39.358965
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-10-31-90d7",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=90d737ef-6cc0-4aa1-a50f-fa98078d1761, id_source=0997bc8a-0e30-42f9-a23a-239917394f57); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.204,
+      "published_sigma_t_h": 2.739,
+      "published_wind_ms": 4.221,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-10-31 07:10:29+00:00",
+      "lat": 38.493913,
+      "lon": 54.197627,
+      "target_scene_id": "20231031T071029_20231031T071124_T39SYC",
+      "source_lonlat": [
+        54.197627,
+        38.493913
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-11-10-dd7f",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=dd7fb2d3-5b7d-4f49-a7f0-3cf1c7016604, id_source=0997bc8a-0e30-42f9-a23a-239917394f57); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 32.763,
+      "published_sigma_t_h": 13.849,
+      "published_wind_ms": 7.285,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-11-10 07:11:19+00:00",
+      "lat": 38.493913,
+      "lon": 54.197627,
+      "target_scene_id": "20231110T071119_20231110T071122_T39SYC",
+      "source_lonlat": [
+        54.197627,
+        38.493913
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-11-10-1681",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=16818093-9e90-4d5e-ad85-174fc8ac98a5, id_source=8c7f9968-0a06-47c9-aa6f-67607596d2f1); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.857,
+      "published_sigma_t_h": 2.928,
+      "published_wind_ms": 7.904,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-11-10 07:11:19+00:00",
+      "lat": 38.360521,
+      "lon": 54.030799,
+      "target_scene_id": "20231110T071119_20231110T071122_T39SYC",
+      "source_lonlat": [
+        54.030799,
+        38.360521
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-12-04-b526",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b5264c91-6970-4a6a-8508-52a8f1813043, id_source=38214cb6-3a19-45fa-ab45-ca6900911788); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.596,
+      "published_sigma_t_h": 2.589,
+      "published_wind_ms": 4.861,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-12-04 06:52:39+00:00",
+      "lat": 40.048885,
+      "lon": 61.044915,
+      "target_scene_id": "20231204T065239_20231204T065240_T41TLE",
+      "source_lonlat": [
+        61.044915,
+        40.048885
+      ]
+    },
+    {
+      "id": "turkmenistan-2023-12-23-9d5a",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=9d5a6636-debc-4feb-a516-cb0e4ffddb88, id_source=1ab18948-3c36-4c1a-b9e6-27540f217c26); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.403,
+      "published_sigma_t_h": 2.293,
+      "published_wind_ms": 7.463,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-12-23 06:33:01+00:00",
+      "lat": 38.662282,
+      "lon": 64.774425,
+      "target_scene_id": "20231223T063301_20231223T063256_T41SPC",
+      "source_lonlat": [
+        64.774425,
+        38.662282
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-01-19-45f8",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=45f81788-5d28-4225-8533-da9c45b5b142, id_source=f83cadb3-fd88-4db5-989d-1be3d4850929); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.799,
+      "published_sigma_t_h": 2.282,
+      "published_wind_ms": 5.027,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-01-19 07:12:29+00:00",
+      "lat": 39.461916,
+      "lon": 53.776681,
+      "target_scene_id": "20240119T071229_20240119T071225_T39SYD",
+      "source_lonlat": [
+        53.776681,
+        39.461916
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-02-08-3f34",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=3f3488a4-d46a-4157-b259-620fbf686543, id_source=685d28e8-0e39-4673-8070-e901f7178401); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.54,
+      "published_sigma_t_h": 2.364,
+      "published_wind_ms": 3.514,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-02-08 07:10:49+00:00",
+      "lat": 38.853213,
+      "lon": 54.236777,
+      "target_scene_id": "20240208T071049_20240208T071121_T39SYD",
+      "source_lonlat": [
+        54.236777,
+        38.853213
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-02-13-2feb",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=2feb070b-ced6-4ae5-a68c-414100284874, id_source=23c3e3ea-1e34-49e4-8013-d7e488c9b2ad); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 14.98,
+      "published_sigma_t_h": 5.781,
+      "published_wind_ms": 4.54,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-02-13 07:10:11+00:00",
+      "lat": 37.768362,
+      "lon": 53.917503,
+      "target_scene_id": "20240213T071011_20240213T071118_T39SYB",
+      "source_lonlat": [
+        53.917503,
+        37.768362
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-02-26-e929",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=e929cce8-aca8-4ba2-a1b7-d0b1bc09ce5a, id_source=7398c67c-90ec-488d-b479-590dd882cbe9); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.484,
+      "published_sigma_t_h": 1.758,
+      "published_wind_ms": 2.421,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-02-26 07:18:51+00:00",
+      "lat": 39.360214,
+      "lon": 53.764746,
+      "target_scene_id": "20240226T071851_20240226T072131_T39SYD",
+      "source_lonlat": [
+        53.764746,
+        39.360214
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-03-14-44ee",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=44ee2988-4df7-4685-9023-8d1957c7e672, id_source=59250005-40bc-43d2-aaca-5f8a826c9def); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.651,
+      "published_sigma_t_h": 3.695,
+      "published_wind_ms": 7.86,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-03-14 07:06:51+00:00",
+      "lat": 38.557509,
+      "lon": 54.200496,
+      "target_scene_id": "20240314T070651_20240314T071757_T39SYC",
+      "source_lonlat": [
+        54.200496,
+        38.557509
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-03-24-c5ac",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=c5ac8808-3aa1-43ae-bdb5-006331715fe4, id_source=2220d834-4d4e-4c85-9607-63fc622a57e1); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 10.044,
+      "published_sigma_t_h": 3.466,
+      "published_wind_ms": 2.989,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-03-24 07:06:21+00:00",
+      "lat": 38.648976,
+      "lon": 54.280744,
+      "target_scene_id": "20240324T070621_20240324T071701_T40SBH",
+      "source_lonlat": [
+        54.280744,
+        38.648976
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-04-01-f14c",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=f14ca2b1-7ff7-46ed-8566-e6e8ea1c0319, id_source=b72cebcd-76bc-4769-b81b-1bc96435f4dc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 8.471,
+      "published_sigma_t_h": 2.538,
+      "published_wind_ms": 2.023,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-04-01 07:16:19+00:00",
+      "lat": 39.358965,
+      "lon": 53.79904,
+      "target_scene_id": "20240401T071619_20240401T072311_T39SYD",
+      "source_lonlat": [
+        53.79904,
+        39.358965
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-04-03-2ab7",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=2ab704a5-04db-4331-bc03-dd32be084d88, id_source=685d28e8-0e39-4673-8070-e901f7178401); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 12.716,
+      "published_sigma_t_h": 4.248,
+      "published_wind_ms": 2.716,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-04-03 07:06:21+00:00",
+      "lat": 38.853213,
+      "lon": 54.236777,
+      "target_scene_id": "20240403T070621_20240403T071747_T39SYD",
+      "source_lonlat": [
+        54.236777,
+        38.853213
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-04-06-8f04",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=8f048cad-4561-4e33-b5fc-d5508e943b57, id_source=1ab18948-3c36-4c1a-b9e6-27540f217c26); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.857,
+      "published_sigma_t_h": 2.581,
+      "published_wind_ms": 4.085,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-04-06 06:26:29+00:00",
+      "lat": 38.662282,
+      "lon": 64.774425,
+      "target_scene_id": "20240406T062629_20240406T063758_T41SPC",
+      "source_lonlat": [
+        64.774425,
+        38.662282
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-04-18-9116",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=9116df9e-175c-4504-bfbd-e648c4928ccc, id_source=4edf97ee-daed-4aac-9f3e-887bf2c009da); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.046,
+      "published_sigma_t_h": 2.195,
+      "published_wind_ms": 8.61,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-04-18 07:06:19+00:00",
+      "lat": 39.462389,
+      "lon": 53.775887,
+      "target_scene_id": "20240418T070619_20240418T071804_T39SYD",
+      "source_lonlat": [
+        53.775887,
+        39.462389
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-05-06-78cd",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=78cd9631-93b1-428f-96f2-0c10002015b7, id_source=da02984d-437a-43e5-9ec6-f3e4d056f59e); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.179,
+      "published_sigma_t_h": 1.754,
+      "published_wind_ms": 2.855,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-05-06 07:16:21+00:00",
+      "lat": 39.466611,
+      "lon": 53.789513,
+      "target_scene_id": "20240506T071621_20240506T072058_T39SYD",
+      "source_lonlat": [
+        53.789513,
+        39.466611
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-05-28-2a92",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=2a92784a-0e17-4f3c-b83c-d7e943ae1d34, id_source=b72cebcd-76bc-4769-b81b-1bc96435f4dc); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.325,
+      "published_sigma_t_h": 1.892,
+      "published_wind_ms": 3.297,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-05-28 07:06:19+00:00",
+      "lat": 39.358965,
+      "lon": 53.79904,
+      "target_scene_id": "20240528T070619_20240528T071807_T39SYD",
+      "source_lonlat": [
+        53.79904,
+        39.358965
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-07-02-aa4c",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=aa4c0061-9492-46cd-838e-90e071333eea, id_source=2220d834-4d4e-4c85-9607-63fc622a57e1); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 16.945,
+      "published_sigma_t_h": 6.85,
+      "published_wind_ms": 5.649,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-07-02 07:06:21+00:00",
+      "lat": 38.648976,
+      "lon": 54.280744,
+      "target_scene_id": "20240702T070621_20240702T071536_T39SYC",
+      "source_lonlat": [
+        54.280744,
+        38.648976
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-09-05-7219",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7219c4dd-85f8-41cf-93b8-93b938da5ff9, id_source=5caf42b5-0328-4d76-b4d9-4de78ed011bf); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.775,
+      "published_sigma_t_h": 2.371,
+      "published_wind_ms": 6.1,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-09-05 07:06:29+00:00",
+      "lat": 38.330753,
+      "lon": 54.028155,
+      "target_scene_id": "20240905T070629_20240905T071546_T39SYC",
+      "source_lonlat": [
+        54.028155,
+        38.330753
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-10-16-96f6",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=96f69b4c-494b-42cb-99ed-f2eb9270619d, id_source=61dd2961-6660-4892-8664-612a6bb5d53b); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.052,
+      "published_sigma_t_h": 1.731,
+      "published_wind_ms": 2.929,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-10-16 06:37:49+00:00",
+      "lat": 37.888633,
+      "lon": 63.251258,
+      "target_scene_id": "20241016T063749_20241016T064448_T41SNB",
+      "source_lonlat": [
+        63.251258,
+        37.888633
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-10-30-7a1e",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7a1ea821-94d2-4ba2-8834-002af3a894ef, id_source=59250005-40bc-43d2-aaca-5f8a826c9def); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 12.803,
+      "published_sigma_t_h": 4.187,
+      "published_wind_ms": 2.549,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-10-30 07:10:21+00:00",
+      "lat": 38.557509,
+      "lon": 54.200496,
+      "target_scene_id": "20241030T071021_20241030T071024_T39SYC",
+      "source_lonlat": [
+        54.200496,
+        38.557509
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-10-30-7042",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7042b158-fc20-4c0d-9430-9739b4b95c8d, id_source=dd3301cf-bae2-4373-9190-bd1ece934419); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 14.239,
+      "published_sigma_t_h": 4.626,
+      "published_wind_ms": 2.502,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-10-30 07:10:21+00:00",
+      "lat": 38.680508,
+      "lon": 54.316041,
+      "target_scene_id": "20241030T071021_20241030T071024_T39SYC",
+      "source_lonlat": [
+        54.316041,
+        38.680508
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-11-14-7fcd",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=7fcd38e3-691d-4d8c-bef4-a32ed347853c, id_source=685d28e8-0e39-4673-8070-e901f7178401); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 19.513,
+      "published_sigma_t_h": 7.455,
+      "published_wind_ms": 4.351,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-11-14 07:10:49+00:00",
+      "lat": 38.853213,
+      "lon": 54.236777,
+      "target_scene_id": "20241114T071049_20241114T071116_T39SYD",
+      "source_lonlat": [
+        54.236777,
+        38.853213
+      ]
+    },
+    {
+      "id": "turkmenistan-2024-11-24-0d91",
+      "region": "Turkmenistan",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=0d911c77-dc9e-4b73-be2b-d4103414cb6e, id_source=dd3301cf-bae2-4373-9190-bd1ece934419); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 19.463,
+      "published_sigma_t_h": 7.567,
+      "published_wind_ms": 4.691,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-11-24 07:11:29+00:00",
+      "lat": 38.680508,
+      "lon": 54.316041,
+      "target_scene_id": "20241124T071129_20241124T071129_T39SYC",
+      "source_lonlat": [
+        54.316041,
+        38.680508
+      ]
+    },
+    {
+      "id": "united-states-of-america-2023-04-22-3662",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=36622579-8622-4e4b-927a-a835ec87e095, id_source=fe52425d-37ad-4f68-81db-c90f1bef978a); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.219,
+      "published_sigma_t_h": 2.713,
+      "published_wind_ms": 4.064,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-04-22 17:18:51+00:00",
+      "lat": 32.264226,
+      "lon": -101.98153,
+      "target_scene_id": "20230422T171851_20230422T173356_T13SGR",
+      "source_lonlat": [
+        -101.98153,
+        32.264226
+      ]
+    },
+    {
+      "id": "united-states-of-america-2023-04-25-118b",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=118bf58c-47da-4d00-a069-a611a84d6ba8, id_source=15a51e5a-8877-434c-86d4-1b973e2ec014); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.249,
+      "published_sigma_t_h": 2.253,
+      "published_wind_ms": 3.476,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-04-25 17:29:01+00:00",
+      "lat": 32.264104,
+      "lon": -101.981921,
+      "target_scene_id": "20230425T172901_20230425T173533_T13SGR",
+      "source_lonlat": [
+        -101.981921,
+        32.264104
+      ]
+    },
+    {
+      "id": "united-states-of-america-2023-06-16-b245",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b245010c-ee7d-4e86-9c1d-d7dcc82dd70a, id_source=fe52425d-37ad-4f68-81db-c90f1bef978a); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 15.607,
+      "published_sigma_t_h": 5.729,
+      "published_wind_ms": 3.715,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-06-16 17:18:59+00:00",
+      "lat": 32.264226,
+      "lon": -101.98153,
+      "target_scene_id": "20230616T171859_20230616T172725_T13SGR",
+      "source_lonlat": [
+        -101.98153,
+        32.264226
+      ]
+    },
+    {
+      "id": "united-states-of-america-2023-09-22-b90e",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b90e970d-d890-4c1c-b02f-8fdc81e3d4cc, id_source=15a51e5a-8877-434c-86d4-1b973e2ec014); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.019,
+      "published_sigma_t_h": 3.445,
+      "published_wind_ms": 4.341,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-09-22 17:30:31+00:00",
+      "lat": 32.264104,
+      "lon": -101.981921,
+      "target_scene_id": "20230922T173031_20230922T173104_T13SGR",
+      "source_lonlat": [
+        -101.981921,
+        32.264104
+      ]
+    },
+    {
+      "id": "united-states-of-america-2023-12-26-4b1e",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=4b1eb652-912b-49f3-8ce3-5e8dc33590d4, id_source=fe574a49-d05a-41d8-9c23-fa995fb4a16d); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 10.84,
+      "published_sigma_t_h": 4.595,
+      "published_wind_ms": 7.49,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-12-26 17:37:39+00:00",
+      "lat": 31.66839,
+      "lon": -103.850091,
+      "target_scene_id": "20231226T173739_20231226T174059_T13SFR",
+      "source_lonlat": [
+        -103.850091,
+        31.66839
+      ]
+    },
+    {
+      "id": "united-states-of-america-2024-01-17-624e",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=624ef759-bcab-4e50-932e-774db4dab5ed, id_source=2500ebc1-f53d-4ff6-a82f-c537f5e38c90); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 15.946,
+      "published_sigma_t_h": 6.625,
+      "published_wind_ms": 6.512,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-01-17 17:26:41+00:00",
+      "lat": 32.143343,
+      "lon": -101.658028,
+      "target_scene_id": "20240117T172641_20240117T172939_T14SKA",
+      "source_lonlat": [
+        -101.658028,
+        32.143343
+      ]
+    },
+    {
+      "id": "united-states-of-america-2024-02-01-ea45",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=ea45bf4b-a7d5-4f89-8c81-1703279eed4f, id_source=b0d5404a-5095-4e93-b272-c9eff8704649); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 16.055,
+      "published_sigma_t_h": 6.282,
+      "published_wind_ms": 4.903,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-02-01 17:25:39+00:00",
+      "lat": 32.434573,
+      "lon": -101.830843,
+      "target_scene_id": "20240201T172539_20240201T172912_T13SGS",
+      "source_lonlat": [
+        -101.830843,
+        32.434573
+      ]
+    },
+    {
+      "id": "united-states-of-america-2024-02-04-778a",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=778a0436-580e-4d0d-9a2c-256fd9e1df9a, id_source=fe52425d-37ad-4f68-81db-c90f1bef978a); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.29,
+      "published_sigma_t_h": 2.279,
+      "published_wind_ms": 8.265,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-02-04 17:35:29+00:00",
+      "lat": 32.264226,
+      "lon": -101.98153,
+      "target_scene_id": "20240204T173529_20240204T174402_T13SGR",
+      "source_lonlat": [
+        -101.98153,
+        32.264226
+      ]
+    },
+    {
+      "id": "united-states-of-america-2024-10-21-8ffb",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=8ffb9caf-0eaa-40ec-92b1-882e3850b7aa, id_source=165182f3-72b2-4b87-8e4b-06a754b2e505); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 18.15,
+      "published_sigma_t_h": 7.592,
+      "published_wind_ms": 6.827,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-10-21 17:32:59+00:00",
+      "lat": 32.298068,
+      "lon": -101.836202,
+      "target_scene_id": "20241021T173259_20241021T173917_T13SGR",
+      "source_lonlat": [
+        -101.836202,
+        32.298068
+      ]
+    },
+    {
+      "id": "united-states-of-america-2024-12-17-942d",
+      "region": "United States of America",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=942d27aa-059d-4d2a-b1dc-c045de58947a, id_source=b0d5404a-5095-4e93-b272-c9eff8704649); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 6.491,
+      "published_sigma_t_h": 2.504,
+      "published_wind_ms": 4.521,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-12-17 17:26:39+00:00",
+      "lat": 32.434573,
+      "lon": -101.830843,
+      "target_scene_id": "20241217T172639_20241217T172638_T13SGR",
+      "source_lonlat": [
+        -101.830843,
+        32.434573
+      ]
+    },
+    {
+      "id": "venezuela-2024-11-06-b886",
+      "region": "Venezuela",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=b88653e7-0f23-4de3-a609-cf2815727687, id_source=83de1830-af26-4e58-88ad-1af496d1660d); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 47.346,
+      "published_sigma_t_h": 16.127,
+      "published_wind_ms": 2.88,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-11-06 14:47:29+00:00",
+      "lat": 9.678725,
+      "lon": -63.474165,
+      "target_scene_id": "20241106T144729_20241106T144724_T20PMR",
+      "source_lonlat": [
+        -63.474165,
+        9.678725
+      ]
+    },
+    {
+      "id": "yemen-2021-03-08-f696",
+      "region": "Yemen",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=f696df4b-3ebd-4d65-95a5-2dfefa94f7ae, id_source=8291f49e-a590-4738-a273-f3bc690fce4c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.503,
+      "published_sigma_t_h": 1.35,
+      "published_wind_ms": 1.301,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-03-08 07:17:39+00:00",
+      "lat": 15.563861,
+      "lon": 45.798537,
+      "target_scene_id": "20210308T071739_20210308T072744_T38PNC",
+      "source_lonlat": [
+        45.798537,
+        15.563861
+      ]
+    },
+    {
+      "id": "yemen-2023-01-22-c19f",
+      "region": "Yemen",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=c19fc507-7d93-4709-9114-f12f12de03b6, id_source=8291f49e-a590-4738-a273-f3bc690fce4c); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 5.013,
+      "published_sigma_t_h": 1.31,
+      "published_wind_ms": 1.484,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-01-22 07:22:11+00:00",
+      "lat": 15.563861,
+      "lon": 45.798537,
+      "target_scene_id": "20230122T072211_20230122T073442_T38PNC",
+      "source_lonlat": [
+        45.798537,
+        15.563861
+      ]
+    },
+    {
+      "id": "yemen-2023-09-14-01bf",
+      "region": "Yemen",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=01bfda6b-37b5-46b1-a195-43960b6d8ca3, id_source=704beea7-327f-40ad-9511-0adcb819a340); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 7.152,
+      "published_sigma_t_h": 2.162,
+      "published_wind_ms": 2.066,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-09-14 07:16:19+00:00",
+      "lat": 15.569522,
+      "lon": 45.826373,
+      "target_scene_id": "20230914T071619_20230914T072329_T38PNC",
+      "source_lonlat": [
+        45.826373,
+        15.569522
+      ]
+    },
+    {
+      "id": "yemen-2024-10-13-6a29",
+      "region": "Yemen",
+      "source": "mars_s2l",
+      "source_ref": "UNEP-IMEO/MARS-S2L validated_images_plumes.csv (id_plume=6a2905c9-15b4-4969-8d2b-4114e0e90d1c, id_source=398f89de-89f4-4265-81a6-a93ce3066934); huggingface.co/datasets/UNEP-IMEO/MARS-S2L",
+      "published_q_t_h": 9.224,
+      "published_sigma_t_h": 3.354,
+      "published_wind_ms": 3.582,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2024-10-13 07:18:31+00:00",
+      "lat": 15.568034,
+      "lon": 45.835304,
+      "target_scene_id": "20241013T071831_20241013T073408_T38PNC",
+      "source_lonlat": [
+        45.835304,
+        15.568034
+      ]
     }
   ]
 }
