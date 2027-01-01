@@ -88,7 +88,9 @@ describe("notes", () => {
 
   it("says for Sentinel-2C alone how its test went, also where no plume was found", () => {
     const note = notes(["no_plume"], { spacecraft: "Sentinel-2C" });
-    expect(note).toEqual([expect.stringMatching(/source point set, 61% of UNEP's plumes.*as many as in 2A and 2B/)]);
+    expect(note).toEqual([
+      expect.stringMatching(/source point set, 61% of UNEP's plumes.*as many as in 2A and 2B/),
+    ]);
     // docs/methane_methods.md §8.12: where 2C does worse has to be said.
     expect(note[0]).toMatch(/above 1\.29 times UNEP's rate \(2A and 2B: 1\.16\)/);
     expect(labels("no_plume")).toEqual([]);

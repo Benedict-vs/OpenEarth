@@ -362,6 +362,19 @@ it("shows the ground change only when it was measured", () => {
   expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
 });
 
+it("says that a rate at a known source tends to read high, and nothing of the sort otherwise", () => {
+  const rate = (mask_domain: string) =>
+    detectionNumbers({
+      flags: [],
+      q_kg_h: 5000,
+      q_sigma_kg_h: 1900,
+      result: { mask_domain },
+    } as unknown as DetectionDetail).find((r) => r.label === "Q (median)");
+  expect(rate("source_signal")?.value).toBe("5.0 ± 1.9 t/h");
+  expect(rate("source_signal")?.hint).toMatch(/1\.28 times UNEP's.*58%.*below it for 33%/);
+  expect(rate("frozen_lut_delta_omega")?.hint).toBeUndefined();
+});
+
 it("says what a plume needs to show up", () => {
   const row = (result: Record<string, unknown>) =>
     detectionNumbers({ flags: [], result } as unknown as DetectionDetail).find(

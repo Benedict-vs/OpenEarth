@@ -119,7 +119,12 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
   const r = (detail.result ?? {}) as Record<string, unknown>;
   const calib = (r.calibration ?? {}) as Record<string, unknown>;
   return [
-    { label: "Q (median)", value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h) },
+    {
+      label: "Q (median)",
+      value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h),
+      // Measured for outlines of the source test only.
+      ...(r.mask_domain === "source_signal" ? { hint: SOURCE_RATE_TOOLTIP } : {}),
+    },
     { label: "IME", value: fmt(detail.ime_kg, 1, "kg") },
     { label: "Plume length L", value: fmt(r.l_m, 0, "m") },
     { label: "U_eff", value: fmt(r.u_eff_ms, 2, "m/s") },
@@ -159,6 +164,10 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
     { label: "Candidates", value: fmt(r.n_candidates, 0) },
   ];
 }
+
+/** What the ± of a rate at a known source leaves out (docs/methane_methods.md §8.12). */
+const SOURCE_RATE_TOOLTIP =
+  "the ± covers errors of the wind, the outline's threshold, the noise and the formula. It does not cover that our rates tend to read high: in our test at known sources half of them were more than 1.28 times UNEP's. UNEP's rate lay within the ± for 58% of the plumes, below it for 33% and above it for 9%";
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =
