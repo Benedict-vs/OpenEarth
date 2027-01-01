@@ -214,19 +214,19 @@ def _scene_date(scene_id: str) -> datetime:
 
 def choose_reference(
     target: RetrievalChip,
-    candidates: list[S2Scene],
+    ranked: list[S2Scene],
     fetch: Callable[[S2Scene], RetrievalChip],
     source_rc: tuple[int, int] | None = None,
     check_cancel: Callable[[], None] = lambda: None,
 ) -> tuple[RetrievalChip, ReferenceQuality, list[SkippedReference]]:
-    """Fetch *candidates* (non-empty, best first) in order until one passes the pixel check.
+    """Fetch *ranked* (non-empty) references in order until one passes the pixel check.
 
-    When none does (a cloudy target fails them all), the least bad one is used and the
-    caller flags it: the one that matches the largest share of the target's pixels,
-    whether the rest is missing or looks different.
+    When none of the first ``REFERENCE_ATTEMPTS`` does (a cloudy target fails them all),
+    the least bad one is used and the caller flags it: the one that matches the largest
+    share of the target's pixels, whether the rest is missing or looks different.
     """
     tried: list[tuple[RetrievalChip, ReferenceQuality]] = []
-    for scene in candidates:
+    for scene in ranked[:REFERENCE_ATTEMPTS]:
         check_cancel()
         chip = fetch(scene)
         quality = reference_quality(target.bands, chip.bands, source_rc)
@@ -442,13 +442,7 @@ def _automatic_reference(
     ranked = rank_references(target.scene, pool)
     if not ranked:
         return None, flags
-    # Days of another orbit or spacecraft can rank above a day that has already passed: it
-    # comes last here, and is used before one that fails.
-    candidates = ranked[:REFERENCE_ATTEMPTS]
-    candidates += [c.scene for c in usable if c.scene not in candidates]
-    chip, quality, rejected = choose_reference(
-        target, candidates, fetch, source_rc, steps.check_cancel
-    )
+    chip, quality, rejected = choose_reference(target, ranked, fetch, source_rc, steps.check_cancel)
     skipped = {s.scene_id: s for s in [*left_out, *rejected] if s.scene_id != chip.scene.scene_id}
     return _Reference(chip.scene, chip, chip.scene.amf, quality, list(skipped.values())), flags
 
@@ -636,7 +630,7 @@ def analyze(
     pixel check against the target (cloudy or changed here, or not covering the chip) are
     left out (§8.9). Fewer than ``COMPOSITE_MIN`` left falls back to ``'single'`` (``flags``
     gains ``'composite_reference_unavailable'``): the best-ranked scene that passes the
-    same check, or the least bad one, flagged, when none does.
+    same check, or the least bad of the first ``REFERENCE_ATTEMPTS``, flagged, when none does.
     No plume above threshold is a valid result (``flags`` gains ``'no_plume'``),
     not an exception.
     """

@@ -1052,23 +1052,6 @@ def test_a_composite_with_too_few_clear_days_gives_way_to_a_single_one(
     assert fetched[1:] == ["R1", "R2", "R3", "R4", "R5"]  # no day is downloaded twice
 
 
-def test_a_day_that_has_passed_is_used_before_one_that_fails(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Clouded days of the other satellite rank above the only clear day of the composite."""
-    days = [_member(f"R{i}", 19 - 2 * i) for i in range(1, 6)]
-    other = [replace(_member(f"B{i}", 20 - 2 * i), spacecraft="Sentinel-2B") for i in range(1, 5)]
-    spoil = dict.fromkeys(["R1", "R2", "R3", "R4", "B1", "B2", "B3", "B4"], "0.5")
-    _refs, fetched = _install_reference_series(monkeypatch, spoil, refs=[*days, *other])
-    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
-    assert "composite_reference_unavailable" in result.flags
-    assert result.reference is not None
-    assert result.reference.scene_id == "R5"
-    assert "reference_mismatch" not in result.flags
-    assert {s.scene_id for s in result.skipped_references} == {"R1", "R2", "R3", "R4", "B1"}
-    assert sorted(fetched[1:]) == ["B1", "R1", "R2", "R3", "R4", "R5"]
-
-
 def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

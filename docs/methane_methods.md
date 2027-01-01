@@ -328,7 +328,8 @@ are in this repository as calibration events (§8.2).
   pixel check (§8.9) the pooled floor is 15.7 instead of 17.3 t/h, and 27 instead of 29 scenes "detect" something. 16 of the 35 use other days, 9 of them
   a single one; the rates of the other 19 are identical. Per site, v5 → v6: Galkynysh 454 → 78 (the 830 t/h scene marks nothing any more, so this is one
   scene), Permian 20.8 → 10.1, Four Corners 20.7 → 18.1, Upper Silesia 24.7 → 40.3 (one scene instead of two), Basra 16.0 → 15.9, Korpezhe and
-  Hassi Messaoud unchanged. The warning about Galkynysh still holds: its floor lies above every rate UNEP lists in western Turkmenistan.
+  Hassi Messaoud unchanged. The warning about Galkynysh still holds: UNEP lists no plume within 50 km of it, and the highest of
+  its 187 within 150 km is 49 t/h.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
@@ -477,15 +478,17 @@ are in this repository as calibration events (§8.2).
 The default MBMP reference (`reference_mode="composite"`). Instead of
 one reference chip it fetches up to **k = 5 same-orbit, same-spacecraft** reference chips and
 takes their **per-pixel median** upstream of an unchanged retrieval. *Since ALGO 17* a day that fails the pixel check of §7
-(clouded, changed or incomplete here) is left out of the median; the evidence is **§8.9**. It is not replaced by a day further away. Fewer than 3
-days left falls back to a single day, flagged `composite_reference_unavailable`: the search of §7, and if all five of its candidates fail while a day of the composite had passed,
-that day. This happened in 166 of the 1,478 scenes of §8.9. A day is not
-downloaded twice for that; the fallback fetched 1.5 more images on average there. A reference scene the
-user pins is used alone, as before; `reference_mode="single"` asks for the best-ranked single scene.
+(clouded, changed or incomplete here) is left out of the median; the evidence is **§8.9**. It is not replaced by a day further away.
+Fewer than 3 days left falls back to a single day, flagged `composite_reference_unavailable`: the search of §7 among the five best-ranked days. This
+happened in 166 of the 1,478 scenes of §8.9. A day is not downloaded twice for that; the fallback fetched 1.5 more images on average there. In 3 of
+the 166 a day of the composite had passed but stood below those five (nearer days of the other satellite or of another orbit can rank higher), and the
+run used a day that just fails, with the warning. Preferring the day that passed was tried in review on these opened scenes and left out: no mark at a
+source changed, and two marks elsewhere rose above 100 t/h (one at 10 km, one at 5 km). A reference scene the user pins is used alone, as before;
+`reference_mode="single"` asks for the best-ranked single scene.
 
 It was opt-in from Phase 8 until it passed the test in **§8.7**, which is the evidence for the default. The A/B further
-down is void and kept only as a record. A run fetches up to six images instead of two or a few more: on five opened scenes at 10 km it took
-18 to 57 s (median 36 s) instead of 8 to 20 s (median 10 s).
+down is void and kept only as a record. A run fetches up to six images instead of two or a few more, and up to eleven when it falls back to a single
+day (median 7). On five opened scenes at 10 km it took 18 to 57 s (median 36 s) instead of 8 to 20 s (median 10 s).
 
 **Repaired on 2026-12-31 (ALGO 12).** Until then each band was medianed on its own, so a pixel could get B11 from
 one day and B12 from another. The retrieval reads the ratio of the two, and on 60 plume-free UNEP scenes this made
@@ -1415,7 +1418,7 @@ the same 1,478 scenes at 10 km: where no day is left out nothing changes; where 
 | 4 | 5 km: at least 2 times as often, 95 % limit of the difference above 0 | 3.7 times, limit +8.4 points, holds |
 
 So the hint does carry information: it comes up on 76 of 204 plume days with nothing marked. But it also comes up on about one plume-free day in ten (on the scenes
-of §8.7 it was 6.8 %), and the rule set beforehand rejects it at 10 % or more. With all days in the composite it is 9.3 % with a limit of 12.6 %: that fails the same mark, but
+of §8.7 it was 6.8 %, 57 of 835, with this version), and the rule set beforehand rejects it at 10 % or more. With all days in the composite it is 9.3 % with a limit of 12.6 %: that fails the same mark, but
 the rule would have called it undecided, not rejected. Either way it stays out. A stricter cut may do better and would need new scenes, as these are now opened.
 
 **What this does not show.** The images are new, the places mostly are not: 54 of the 56 plume sources lie within 5 km of a place looked at before. A source position was always given. UNEP's
