@@ -125,17 +125,20 @@ Except for the UNEP data below, this repository is MIT — see [LICENSE](LICENSE
 
 ### Data from UNEP
 
-**MIT does not cover the UNEP data in this repository.** Sixteen methane plumes used for calibration come from the
+**MIT does not cover the UNEP data in this repository.** 139 methane plumes used for calibration come from the
 [MARS-S2L dataset](https://huggingface.co/datasets/UNEP-IMEO/MARS-S2L) of UNEP's International Methane Emissions
-Observatory (Mateo-Garcia et al. 2025, [arXiv:2511.21777](https://arxiv.org/abs/2511.21777)). They stay under its
+Observatory (Mateo-Garcia et al. 2025, [arXiv:2511.21777](https://arxiv.org/abs/2511.21777)), and 24 pairs of plumes
+from its [Eye on Methane](https://methanedata.unep.org/) platform. They stay under UNEP's
 licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): name the source, no commercial use,
 share changed versions under the same licence.
 
-- **What:** the plumes' IDs, source positions, satellite images, rates and rate uncertainties, and UNEP's choice of
-  reference image for three of them, in the entries marked `mars_s2l` in
-  [`calibration_events.json`](scripts/data/calibration_events.json). The rates and uncertainties also appear in the
-  `calibration_baseline_*.json` files next to it and in results under [`docs/`](docs). Baseline v5.4 also says
+- **What:** the plumes' and sources' IDs, source positions, countries, times, satellite images, rates, rate uncertainties and wind
+  speeds, and UNEP's choice of reference image for three of them. They are in the entries marked `mars_s2l` in
+  [`calibration_events.json`](scripts/data/calibration_events.json) and those marked `unep_eye_on_methane` in
+  [`independent_events.json`](scripts/data/independent_events.json). The rates and uncertainties also appear in the
+  `calibration_baseline_*.json` files next to them and in results under [`docs/`](docs). Baselines v5.4 and v5.5 also say
   how much of our masks lies inside UNEP's outlines.
-- **Changed:** 16 plumes were selected, and their rates converted from kg/h to t/h and rounded.
+- **Changed:** 139 plumes and 24 pairs were selected, their rates converted from kg/h to t/h and rounded, and the wind speed of the
+  139 computed from its two components.
 - **Not included:** UNEP's plume outlines and its full table. The Methane Lab downloads the table when you first switch
   on UNEP's sources, and so does the calibration script. It is under the same licence.

@@ -1,0 +1,707 @@
+{
+  "version": 1,
+  "curated_utc": "2027-01-01",
+  "description": "Events whose published rate does not come from UNEP's reading of the same Sentinel-2 image, for calibration_harness.py --events. group other_satellite: a plume of 5 t/h or more that UNEP measured with EMIT, EnMAP or PRISMA, and a Sentinel-2A or 2B image of the same source within 3 hours and 500 m in which UNEP also marks a plume; the nearest in time, all such pairs in the table of 2026-11, chosen before any result. group paper_same_image: rates that published studies took from this Sentinel-2 image. group metered_release: known flow. Rates below 5 t/h are listed but stay out of the medians. See docs/methane_methods.md \u00a78.10.",
+  "third_party_license": {
+    "applies_to": "every event with source unep_eye_on_methane: plume and source ids, source position, country, times, rates, rate uncertainties and wind speed",
+    "license": "CC-BY-NC-SA-4.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "creator": "UNEP International Methane Emissions Observatory (IMEO)",
+    "dataset": "Eye on Methane, unep_methanedata_detected_plumes.csv",
+    "dataset_url": "https://methanedata.unep.org/",
+    "changes": "24 pairs of plumes selected; rates converted from kg/h to t/h and rounded"
+  },
+  "events": [
+    {
+      "id": "bhr-s-029-2025-12-29-0712",
+      "group": "other_satellite",
+      "region": "Bahrain",
+      "site": "BHR_S_029",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 52adc8e0-4477-43f8-82e4-d7c1450cc576; Sentinel-2 plume 52cd9f7f-d4e3-4b8f-80e4-184b845dfcc2)",
+      "published_q_t_h": 5.482,
+      "published_sigma_t_h": 2.265,
+      "published_wind_ms": 5.87,
+      "published_instrument": "EnMAP",
+      "published_time_utc": "2025-12-29T07:48:38",
+      "hours_apart": 0.61,
+      "unep_sentinel2_q_t_h": 8.298,
+      "unep_sentinel2_sigma_t_h": 3.385,
+      "target_scene_id": "20251229T071219_20251229T071616_T39RVJ",
+      "source_lonlat": [
+        50.559,
+        26.07904
+      ]
+    },
+    {
+      "id": "irn-s-002-2024-03-27-0716",
+      "group": "other_satellite",
+      "region": "Iran (Islamic Republic of)",
+      "site": "IRN_S_002",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 9dea594f-0125-41c5-9a3c-1e9cc53043c3; Sentinel-2 plume 02704149-d20b-4313-a1a0-4ba2bc7e9665)",
+      "published_q_t_h": 5.413,
+      "published_sigma_t_h": 1.902,
+      "published_wind_ms": 4.26,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2024-03-27T10:07:08",
+      "hours_apart": 2.85,
+      "unep_sentinel2_q_t_h": 4.225,
+      "unep_sentinel2_sigma_t_h": 1.473,
+      "target_scene_id": "20240327T071621_20240327T072056_T39RVP",
+      "source_lonlat": [
+        50.68481,
+        30.31062
+      ]
+    },
+    {
+      "id": "irn-s-001-2025-05-26-0716",
+      "group": "other_satellite",
+      "region": "Iran (Islamic Republic of)",
+      "site": "IRN_S_001",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume ce9f4805-8d24-445a-a77b-4dc51e9874cc; Sentinel-2 plume 6265ad51-8e8f-4c5b-803d-83cbc9b2f365)",
+      "published_q_t_h": 14.539,
+      "published_sigma_t_h": 5.35,
+      "published_wind_ms": 5.04,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2025-05-26T09:56:42",
+      "hours_apart": 2.67,
+      "unep_sentinel2_q_t_h": 9.941,
+      "unep_sentinel2_sigma_t_h": 3.86,
+      "target_scene_id": "20250526T071619_20250526T072316_T39RUQ",
+      "source_lonlat": [
+        49.94787,
+        30.99505
+      ]
+    },
+    {
+      "id": "mex-s-003-2024-04-21-1628",
+      "group": "other_satellite",
+      "region": "Mexico",
+      "site": "MEX_S_003",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 177c88af-32d7-4b93-8202-2f6f49c92a88; Sentinel-2 plume 43296f8b-0835-4b9b-9c5b-ada829687cbb)",
+      "published_q_t_h": 11.288,
+      "published_sigma_t_h": 3.832,
+      "published_wind_ms": 3.83,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2024-04-21T18:42:22",
+      "hours_apart": 2.23,
+      "unep_sentinel2_q_t_h": 55.636,
+      "unep_sentinel2_sigma_t_h": 22.478,
+      "target_scene_id": "20240421T162841_20240421T164310_T15QWB",
+      "source_lonlat": [
+        -92.237,
+        19.56611
+      ]
+    },
+    {
+      "id": "tkm-s-045-2022-10-06-0707",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_045",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 5fbc9e0f-6c63-43e0-b861-749a368d7752; Sentinel-2 plume 28f3791b-02e4-4bf8-a65c-11ee05cc5702)",
+      "published_q_t_h": 7.031,
+      "published_sigma_t_h": 2.449,
+      "published_wind_ms": 2.92,
+      "published_instrument": "EnMAP",
+      "published_time_utc": "2022-10-06T07:52:09",
+      "hours_apart": 0.74,
+      "unep_sentinel2_q_t_h": 11.686,
+      "unep_sentinel2_sigma_t_h": 4.386,
+      "target_scene_id": "20221006T070739_20221006T071407_T39SYC",
+      "source_lonlat": [
+        54.31604,
+        38.68051
+      ]
+    },
+    {
+      "id": "tkm-s-047-2022-10-06-0707",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_047",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 5fd4ecdb-bc04-41fb-a2e3-6a8392737716; Sentinel-2 plume c00b7a28-e58e-4b9d-9b31-c4273ce5120a)",
+      "published_q_t_h": 7.279,
+      "published_sigma_t_h": 2.409,
+      "published_wind_ms": 2.5,
+      "published_instrument": "EnMAP",
+      "published_time_utc": "2022-10-06T07:52:09",
+      "hours_apart": 0.74,
+      "unep_sentinel2_q_t_h": 8.083,
+      "unep_sentinel2_sigma_t_h": 2.77,
+      "target_scene_id": "20221006T070739_20221006T071407_T39SYC",
+      "source_lonlat": [
+        54.28269,
+        38.64869
+      ]
+    },
+    {
+      "id": "tkm-s-152-2023-06-23-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_152",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 405972a3-71af-4e52-adc5-84126dc1312f; Sentinel-2 plume d8225c9c-e983-449b-b4c7-1bfae6fe60f3)",
+      "published_q_t_h": 10.896,
+      "published_sigma_t_h": 4.516,
+      "published_wind_ms": 6.1,
+      "published_instrument": "PRISMA",
+      "published_time_utc": "2023-06-23T07:21:44",
+      "hours_apart": 0.25,
+      "unep_sentinel2_q_t_h": 10.966,
+      "unep_sentinel2_sigma_t_h": 4.498,
+      "target_scene_id": "20230623T070629_20230623T071308_T39SYC",
+      "source_lonlat": [
+        54.20075,
+        38.49821
+      ]
+    },
+    {
+      "id": "tkm-s-022-2025-06-02-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_022",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume ddae238d-bfad-4517-b63a-014712c5ec11; Sentinel-2 plume 6a52a726-5590-4b99-9478-d744193cb485)",
+      "published_q_t_h": 15.443,
+      "published_sigma_t_h": 4.347,
+      "published_wind_ms": 2.34,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2025-06-02T07:34:23",
+      "hours_apart": 0.47,
+      "unep_sentinel2_q_t_h": 13.027,
+      "unep_sentinel2_sigma_t_h": 4.936,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYC",
+      "source_lonlat": [
+        54.02815,
+        38.33075
+      ]
+    },
+    {
+      "id": "tkm-s-024-2025-06-02-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_024",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 456e8c01-1bc0-466a-998e-7acc4682edec; Sentinel-2 plume 0298cd9b-e265-4ad6-84e1-a06c3447fa93)",
+      "published_q_t_h": 8.614,
+      "published_sigma_t_h": 2.601,
+      "published_wind_ms": 2.77,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2025-06-02T07:34:23",
+      "hours_apart": 0.47,
+      "unep_sentinel2_q_t_h": 23.454,
+      "unep_sentinel2_sigma_t_h": 7.599,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYC",
+      "source_lonlat": [
+        53.89861,
+        37.90823
+      ]
+    },
+    {
+      "id": "tkm-s-367-2025-06-02-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_367",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume d9a8c58c-35b0-422e-aacc-4353ff246140; Sentinel-2 plume 22a53aff-0fc3-4674-bb7c-47203897dbb9)",
+      "published_q_t_h": 7.383,
+      "published_sigma_t_h": 2.331,
+      "published_wind_ms": 3.1,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2025-06-02T07:34:23",
+      "hours_apart": 0.47,
+      "unep_sentinel2_q_t_h": 3.525,
+      "unep_sentinel2_sigma_t_h": 1.157,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYB",
+      "source_lonlat": [
+        53.9164,
+        37.76777
+      ]
+    },
+    {
+      "id": "tkm-s-019-2025-06-02-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_019",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume f64e8d84-2419-4ded-af60-f4440c614730; Sentinel-2 plume 3d19e0c9-0e36-49e2-b0c0-c943595154e3)",
+      "published_q_t_h": 5.443,
+      "published_sigma_t_h": 1.588,
+      "published_wind_ms": 2.53,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2025-06-02T07:34:35",
+      "hours_apart": 0.47,
+      "unep_sentinel2_q_t_h": 7.646,
+      "unep_sentinel2_sigma_t_h": 3.013,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYC",
+      "source_lonlat": [
+        54.2005,
+        38.55751
+      ]
+    },
+    {
+      "id": "tkm-s-012-2025-07-22-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_012",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 02b5b343-7a1c-43c5-865c-71d4266a1b46; Sentinel-2 plume d0065365-46cd-4fde-9ba0-21df119ac79f)",
+      "published_q_t_h": 5.77,
+      "published_sigma_t_h": 2.335,
+      "published_wind_ms": 5.28,
+      "published_instrument": "PRISMA",
+      "published_time_utc": "2025-07-22T07:24:46",
+      "hours_apart": 0.3,
+      "unep_sentinel2_q_t_h": 5.661,
+      "unep_sentinel2_sigma_t_h": 2.262,
+      "target_scene_id": "20250722T070629_20250722T071017_T39SYD",
+      "source_lonlat": [
+        53.76475,
+        39.36021
+      ]
+    },
+    {
+      "id": "tkm-s-012-2025-07-22-0723",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_012",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 02b5b343-7a1c-43c5-865c-71d4266a1b46; Sentinel-2 plume bfca0db0-b559-4ac7-856b-f63664b19aae)",
+      "published_q_t_h": 5.77,
+      "published_sigma_t_h": 2.335,
+      "published_wind_ms": 5.28,
+      "published_instrument": "PRISMA",
+      "published_time_utc": "2025-07-22T07:24:46",
+      "hours_apart": 0.02,
+      "unep_sentinel2_q_t_h": 1.224,
+      "unep_sentinel2_sigma_t_h": 0.499,
+      "target_scene_id": "20250722T072331_20250722T072415_T39SYD",
+      "source_lonlat": [
+        53.76475,
+        39.36021
+      ]
+    },
+    {
+      "id": "tkm-s-198-2025-07-22-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_198",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 07ad2ddd-1f6d-419f-b6e2-863080c23920; Sentinel-2 plume 1e5306c2-bf63-474d-9d76-bc7ec6c98201)",
+      "published_q_t_h": 7.948,
+      "published_sigma_t_h": 3.005,
+      "published_wind_ms": 3.93,
+      "published_instrument": "PRISMA",
+      "published_time_utc": "2025-07-22T07:24:46",
+      "hours_apart": 0.3,
+      "unep_sentinel2_q_t_h": 3.976,
+      "unep_sentinel2_sigma_t_h": 1.489,
+      "target_scene_id": "20250722T070629_20250722T071017_T39SYD",
+      "source_lonlat": [
+        53.62595,
+        39.46352
+      ]
+    },
+    {
+      "id": "tkm-s-198-2025-07-22-0723",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_198",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 07ad2ddd-1f6d-419f-b6e2-863080c23920; Sentinel-2 plume 5c21c19a-3bf7-4c23-9db3-092eb7228ac8)",
+      "published_q_t_h": 7.948,
+      "published_sigma_t_h": 3.005,
+      "published_wind_ms": 3.93,
+      "published_instrument": "PRISMA",
+      "published_time_utc": "2025-07-22T07:24:46",
+      "hours_apart": 0.02,
+      "unep_sentinel2_q_t_h": 0.692,
+      "unep_sentinel2_sigma_t_h": 0.271,
+      "target_scene_id": "20250722T072331_20250722T072415_T39SYD",
+      "source_lonlat": [
+        53.62595,
+        39.46352
+      ]
+    },
+    {
+      "id": "tkm-s-029-2025-08-01-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_029",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume ac28cbd0-28e2-4cd0-8182-1a185d7fe599; Sentinel-2 plume b1a69cac-856b-45bb-8c82-2c03b2373b98)",
+      "published_q_t_h": 5.081,
+      "published_sigma_t_h": 0.981,
+      "published_wind_ms": 1.14,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2025-08-01T07:59:03",
+      "hours_apart": 0.88,
+      "unep_sentinel2_q_t_h": 1.27,
+      "unep_sentinel2_sigma_t_h": 0.289,
+      "target_scene_id": "20250801T070619_20250801T071659_T39SYD",
+      "source_lonlat": [
+        53.77668,
+        39.46192
+      ]
+    },
+    {
+      "id": "tkm-s-021-2025-08-08-0713",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_021",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume b2904f5f-f0a3-4181-9c0d-26679f15d1a2; Sentinel-2 plume a5f379dd-2b2d-40da-81b0-8823a46364f2)",
+      "published_q_t_h": 16.032,
+      "published_sigma_t_h": 6.367,
+      "published_wind_ms": 4.9,
+      "published_instrument": "PRISMA",
+      "published_time_utc": "2025-08-08T07:18:29",
+      "hours_apart": 0.09,
+      "unep_sentinel2_q_t_h": 15.705,
+      "unep_sentinel2_sigma_t_h": 6.069,
+      "target_scene_id": "20250808T071321_20250808T071343_T39SYC",
+      "source_lonlat": [
+        54.19763,
+        38.49391
+      ]
+    },
+    {
+      "id": "tkm-s-027-2026-06-17-0706",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_027",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume f45b3cc6-9581-4243-8ace-f98b3003cb66; Sentinel-2 plume 2a441ec9-e108-4abe-9cab-0d6f12075cf5)",
+      "published_q_t_h": 5.289,
+      "published_sigma_t_h": 1.641,
+      "published_wind_ms": 2.95,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2026-06-17T08:12:06",
+      "hours_apart": 1.1,
+      "unep_sentinel2_q_t_h": 2.568,
+      "unep_sentinel2_sigma_t_h": 0.845,
+      "target_scene_id": "20260617T070619_20260617T071849_T39SYB",
+      "source_lonlat": [
+        53.92699,
+        37.71657
+      ]
+    },
+    {
+      "id": "tkm-s-565-2026-10-05-0707",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_565",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 032db253-7470-4707-9d24-2b3c99f14368; Sentinel-2 plume 6d436c18-6bc5-43da-828e-f380d7541e2b)",
+      "published_q_t_h": 10.359,
+      "published_sigma_t_h": 2.673,
+      "published_wind_ms": 1.94,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2026-10-05T06:00:03",
+      "hours_apart": 1.13,
+      "unep_sentinel2_q_t_h": 5.805,
+      "unep_sentinel2_sigma_t_h": 1.838,
+      "target_scene_id": "20261005T070739_20261005T071743_T39TYE",
+      "source_lonlat": [
+        53.63023,
+        40.03137
+      ]
+    },
+    {
+      "id": "tkm-s-565-2026-10-05-0723",
+      "group": "other_satellite",
+      "region": "Turkmenistan",
+      "site": "TKM_S_565",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 032db253-7470-4707-9d24-2b3c99f14368; Sentinel-2 plume a03353a0-8c1c-4a72-8c74-d498cf9de403)",
+      "published_q_t_h": 10.359,
+      "published_sigma_t_h": 2.673,
+      "published_wind_ms": 1.94,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2026-10-05T06:00:03",
+      "hours_apart": 1.39,
+      "unep_sentinel2_q_t_h": 1.675,
+      "unep_sentinel2_sigma_t_h": 0.533,
+      "target_scene_id": "20261005T072321_20261005T072409_T39TYE",
+      "source_lonlat": [
+        53.63023,
+        40.03137
+      ]
+    },
+    {
+      "id": "usa-s-044-2024-01-20-1736",
+      "group": "other_satellite",
+      "region": "United States of America",
+      "site": "USA_S_044",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume 449a60ed-27f5-416c-9ef4-6e3f3f212aed; Sentinel-2 plume 488952b5-a9bf-4ceb-b76e-a76db6ef6508)",
+      "published_q_t_h": 6.195,
+      "published_sigma_t_h": 2.32,
+      "published_wind_ms": 3.77,
+      "published_instrument": "EnMAP",
+      "published_time_utc": "2024-01-20T17:51:29",
+      "hours_apart": 0.25,
+      "unep_sentinel2_q_t_h": 8.081,
+      "unep_sentinel2_sigma_t_h": 2.942,
+      "target_scene_id": "20240120T173631_20240120T173955_T13SGR",
+      "source_lonlat": [
+        -101.97446,
+        31.84698
+      ]
+    },
+    {
+      "id": "usa-s-051-2024-01-27-1726",
+      "group": "other_satellite",
+      "region": "United States of America",
+      "site": "USA_S_051",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume dfb102ef-2574-478e-8595-a5262af0549a; Sentinel-2 plume 11089b94-d8b8-4b5f-964c-80e499964721)",
+      "published_q_t_h": 9.548,
+      "published_sigma_t_h": 3.372,
+      "published_wind_ms": 4.35,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2024-01-27T19:59:15",
+      "hours_apart": 2.55,
+      "unep_sentinel2_q_t_h": 22.291,
+      "unep_sentinel2_sigma_t_h": 8.774,
+      "target_scene_id": "20240127T172601_20240127T172816_T13SGR",
+      "source_lonlat": [
+        -101.76533,
+        31.85777
+      ]
+    },
+    {
+      "id": "usa-s-1269-2026-08-19-1737",
+      "group": "other_satellite",
+      "region": "United States of America",
+      "site": "USA_S_1269",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume f1e4a061-e48e-48ba-9ca8-0f873afcbafc; Sentinel-2 plume 029accb4-dc75-4b52-8580-4459bf668d07)",
+      "published_q_t_h": 11.668,
+      "published_sigma_t_h": 3.762,
+      "published_wind_ms": 3.29,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2026-08-19T18:02:35",
+      "hours_apart": 0.42,
+      "unep_sentinel2_q_t_h": 13.474,
+      "unep_sentinel2_sigma_t_h": 5.013,
+      "target_scene_id": "20260819T173731_20260819T174224_T13SFR",
+      "source_lonlat": [
+        -103.73616,
+        32.41525
+      ]
+    },
+    {
+      "id": "uzb-s-023-2026-08-21-0616",
+      "group": "other_satellite",
+      "region": "Uzbekistan",
+      "site": "UZB_S_023",
+      "source": "unep_eye_on_methane",
+      "source_ref": "UNEP IMEO Eye on Methane, unep_methanedata_detected_plumes.csv (plume aa7400da-5b46-4f28-88ff-ac3abe893c25; Sentinel-2 plume 918b4b83-8719-4482-9b3e-b745a35895b9)",
+      "published_q_t_h": 5.727,
+      "published_sigma_t_h": 2.225,
+      "published_wind_ms": 6.2,
+      "published_instrument": "EMIT",
+      "published_time_utc": "2026-08-21T05:36:17",
+      "hours_apart": 0.67,
+      "unep_sentinel2_q_t_h": 0.932,
+      "unep_sentinel2_sigma_t_h": 0.414,
+      "target_scene_id": "20260821T061629_20260821T062614_T41SQC",
+      "source_lonlat": [
+        65.96296,
+        38.67738
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-19",
+      "group": "metered_release",
+      "region": "United States",
+      "site": "ehrenberg",
+      "source": "sherwin2023",
+      "source_ref": "doi:10.1038/s41598-023-30761-2, Abstract; Results",
+      "published_q_t_h": 7.2,
+      "published_sigma_t_h": null,
+      "published_instrument": "meter",
+      "published_time_utc": "2021-10-19T18:24:58Z",
+      "target_scene_id": "20211019T181359_20211019T181945_T11SQT",
+      "source_lonlat": [
+        -114.48915,
+        33.630645
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-22",
+      "group": "metered_release",
+      "region": "United States",
+      "site": "ehrenberg",
+      "source": "zhang2022",
+      "source_ref": "doi:10.5194/amt-15-7155-2022, Table 2",
+      "published_q_t_h": 1.69,
+      "published_sigma_t_h": null,
+      "published_instrument": "meter",
+      "published_time_utc": "2021-10-22T18:34:54Z",
+      "target_scene_id": "20211022T182419_20211022T182939_T11SQT",
+      "source_lonlat": [
+        -114.48915,
+        33.630645
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-27",
+      "group": "metered_release",
+      "region": "United States",
+      "site": "ehrenberg",
+      "source": "sherwin2023",
+      "source_ref": "doi:10.1038/s41598-023-30761-2, Fig. 2",
+      "published_q_t_h": 3.5,
+      "published_sigma_t_h": null,
+      "published_instrument": "meter",
+      "published_time_utc": "2021-10-27T18:34:57Z",
+      "target_scene_id": "20211027T182451_20211027T182500_T11SQT",
+      "source_lonlat": [
+        -114.48915,
+        33.630645
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-10-29",
+      "group": "metered_release",
+      "region": "United States",
+      "site": "ehrenberg",
+      "source": "zhang2022",
+      "source_ref": "doi:10.5194/amt-15-7155-2022, Table 2",
+      "published_q_t_h": 5.18,
+      "published_sigma_t_h": null,
+      "published_instrument": "meter",
+      "published_time_utc": "2021-10-29T18:24:58Z",
+      "target_scene_id": "20211029T181459_20211029T181945_T11SQT",
+      "source_lonlat": [
+        -114.48915,
+        33.630645
+      ]
+    },
+    {
+      "id": "ehrenberg-2021-11-03",
+      "group": "metered_release",
+      "region": "United States",
+      "site": "ehrenberg",
+      "source": "sherwin2023",
+      "source_ref": "doi:10.1038/s41598-023-30761-2, Results",
+      "published_q_t_h": 1.4,
+      "published_sigma_t_h": null,
+      "published_instrument": "meter",
+      "published_time_utc": "2021-11-03T18:25:01Z",
+      "target_scene_id": "20211103T181531_20211103T182429_T11SQT",
+      "source_lonlat": [
+        -114.48915,
+        33.630645
+      ]
+    },
+    {
+      "id": "korpezhe-2018-06-29",
+      "group": "paper_same_image",
+      "region": "Turkmenistan",
+      "site": "korpezhe",
+      "source": "pandey2023",
+      "source_ref": "doi:10.1016/j.rse.2023.113716, Sect. 2; Fig. 2",
+      "published_q_t_h": 56.0,
+      "published_sigma_t_h": 24.0,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2018-06-29T07:18:59Z",
+      "target_scene_id": "20180629T070619_20180629T071300_T40SBH",
+      "source_lonlat": [
+        54.1977,
+        38.4939
+      ]
+    },
+    {
+      "id": "hassi-varon-2019-11-20",
+      "group": "paper_same_image",
+      "region": "Algeria",
+      "site": "hassi-messaoud-varon",
+      "source": "varon2021",
+      "source_ref": "doi:10.5194/amt-14-2771-2021, Sect. 3.4",
+      "published_q_t_h": 8.5,
+      "published_sigma_t_h": 5.7,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2019-11-20T10:22:06Z",
+      "target_scene_id": "20191120T101321_20191120T101408_T32SKA",
+      "source_lonlat": [
+        5.9053,
+        31.6585
+      ]
+    },
+    {
+      "id": "hassi-blowout-2020-01-04",
+      "group": "paper_same_image",
+      "region": "Algeria",
+      "site": "hassi-messaoud-blowout",
+      "source": "pandey2023",
+      "source_ref": "doi:10.1016/j.rse.2023.113716, Sect. 3.2",
+      "published_q_t_h": 21.0,
+      "published_sigma_t_h": 6.0,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2020-01-04T10:22:00Z",
+      "target_scene_id": "20200104T101319_20200104T101320_T32SKA",
+      "source_lonlat": [
+        6.1731,
+        31.8639
+      ]
+    },
+    {
+      "id": "russia-2021-06-18",
+      "group": "paper_same_image",
+      "region": "Russia",
+      "site": "russia-pipeline",
+      "source": "pandey2023",
+      "source_ref": "doi:10.1016/j.rse.2023.113716, Sect. 3.1; Fig. 3C",
+      "published_q_t_h": 269.0,
+      "published_sigma_t_h": 67.0,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-06-18T08:54:27Z",
+      "target_scene_id": "20210618T084601_20210618T085323_T37VDC",
+      "source_lonlat": [
+        38.4875,
+        56.5446
+      ]
+    },
+    {
+      "id": "russia-east-2021-06-18",
+      "group": "paper_same_image",
+      "region": "Russia",
+      "site": "russia-pipeline-east",
+      "source": "pandey2023",
+      "source_ref": "doi:10.1016/j.rse.2023.113716, Sect. 3.1; Fig. 3C",
+      "published_q_t_h": 195.0,
+      "published_sigma_t_h": 54.0,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2021-06-18T08:54:27Z",
+      "target_scene_id": "20210618T084601_20210618T085323_T37VDC",
+      "source_lonlat": [
+        38.8407,
+        56.685
+      ]
+    },
+    {
+      "id": "karaturun-2023-06-09",
+      "group": "paper_same_image",
+      "region": "Kazakhstan",
+      "site": "karaturun-east",
+      "source": "guanter2024",
+      "source_ref": "doi:10.1021/acs.estlett.4c00399, Table S1, row 1",
+      "published_q_t_h": 63.3,
+      "published_sigma_t_h": 42.0,
+      "published_instrument": "Sentinel-2",
+      "published_time_utc": "2023-06-09T07:37:06Z",
+      "target_scene_id": "20230609T072619_20230609T073151_T39TXL",
+      "source_lonlat": [
+        52.373,
+        45.3324
+      ]
+    }
+  ]
+}
