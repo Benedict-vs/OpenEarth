@@ -6,8 +6,9 @@
   "algo_version": 17,
   "mc_seed": 0,
   "mc_n": 500,
-  "git_hash": "063ac98",
-  "run_utc": "2027-01-01T17:18:40.982830+00:00",
+  "outlines_sha256": null,
+  "git_hash": "202b3fe",
+  "run_utc": "2027-01-01T17:53:38.845925+00:00",
   "events": [
     {
       "id": "bhr-s-029-2025-12-29-0712",
@@ -38,7 +39,8 @@
         "20251119T071109_20251119T071532_T39RVJ"
       ],
       "composite_amf_spread": 0.1473,
-      "mask_px": 122
+      "mask_px": 122,
+      "q_out_of_range_t_h": 76.6898
     },
     {
       "id": "irn-s-002-2024-03-27-0716",
@@ -71,7 +73,8 @@
         "20240426T071621_20240426T072822_T39RVP"
       ],
       "composite_amf_spread": 0.299,
-      "mask_px": 9
+      "mask_px": 9,
+      "q_out_of_range_t_h": 18.8189
     },
     {
       "id": "irn-s-001-2025-05-26-0716",
@@ -136,7 +139,8 @@
         "20240531T162841_20240531T164607_T15QWB"
       ],
       "composite_amf_spread": 0.0822,
-      "mask_px": 18
+      "mask_px": 18,
+      "q_out_of_range_t_h": 58.5765
     },
     {
       "id": "tkm-s-045-2022-10-06-0707",
@@ -478,7 +482,8 @@
         "20251010T072321_20251010T072411_T39SYD"
       ],
       "composite_amf_spread": 0.4037,
-      "mask_px": 9
+      "mask_px": 9,
+      "q_out_of_range_t_h": 20.3392
     },
     {
       "id": "tkm-s-029-2025-08-01-0706",
@@ -814,7 +819,8 @@
         "20210922T181959_20210922T182931_T11SQT"
       ],
       "composite_amf_spread": 0.4084,
-      "mask_px": 12
+      "mask_px": 12,
+      "q_out_of_range_t_h": 14.6068
     },
     {
       "id": "ehrenberg-2021-10-27",
@@ -906,7 +912,8 @@
         "20220102T181751_20220102T181931_T11SQT"
       ],
       "composite_amf_spread": 0.7574,
-      "mask_px": 56
+      "mask_px": 56,
+      "q_out_of_range_t_h": 32.7805
     },
     {
       "id": "korpezhe-2018-06-29",
@@ -1021,7 +1028,8 @@
         "20210623T084559_20210623T085142_T37VDC"
       ],
       "composite_amf_spread": 0.0,
-      "mask_px": 1445
+      "mask_px": 1445,
+      "q_out_of_range_t_h": 125.7158
     },
     {
       "id": "russia-east-2021-06-18",
@@ -1049,7 +1057,8 @@
         "20210623T084559_20210623T085142_T37VDC"
       ],
       "composite_amf_spread": 0.0,
-      "mask_px": 1141
+      "mask_px": 1141,
+      "q_out_of_range_t_h": 99.0811
     },
     {
       "id": "karaturun-2023-06-09",
@@ -1103,6 +1112,7 @@
     ],
     "factor_68": 1.5342419497537576,
     "factor_95": 2.583412341709965,
+    "share_within_our_sigma": 0.5384615384615384,
     "with_published_wind": {
       "n": 7,
       "median_ratio": 0.9053322320117473,

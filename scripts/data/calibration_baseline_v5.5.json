@@ -6,8 +6,9 @@
   "algo_version": 17,
   "mc_seed": 0,
   "mc_n": 500,
-  "git_hash": "594b2f5",
-  "run_utc": "2027-01-01T17:01:57.512173+00:00",
+  "outlines_sha256": "30cb278b9a7fca62e030d6efb7d362c28192f84421672203902ccd87eaaa2b5b",
+  "git_hash": "202b3fe",
+  "run_utc": "2027-01-01T17:53:21.499380+00:00",
   "events": [
     {
       "id": "hassi-messaoud-2020-01-19",
@@ -167,7 +168,8 @@
         "20241013T163139_20241013T164007_T15QWB"
       ],
       "composite_amf_spread": 0.1086,
-      "mask_px": 12
+      "mask_px": 12,
+      "q_out_of_range_t_h": 44.2577
     },
     {
       "id": "ahvaz-2023-12-08",
@@ -225,7 +227,8 @@
         "20231104T032919_20231104T034047_T48NTP"
       ],
       "composite_amf_spread": 0.0,
-      "mask_px": 9
+      "mask_px": 9,
+      "q_out_of_range_t_h": 25.7639
     },
     {
       "id": "turkmenistan-caspian-2017-11-26",
@@ -288,7 +291,8 @@
         "20231017T173329_20231017T173939_T13SGR"
       ],
       "composite_amf_spread": 0.2151,
-      "mask_px": 56
+      "mask_px": 56,
+      "q_out_of_range_t_h": 38.7149
     },
     {
       "id": "maturin-2024-02-20",
@@ -1400,7 +1404,8 @@
         "20240826T070619_20240826T071417_T39RVJ"
       ],
       "composite_amf_spread": 0.0428,
-      "mask_px": 44
+      "mask_px": 44,
+      "q_out_of_range_t_h": 29.96
     },
     {
       "id": "iran-(islamic-republic-of)-2023-06-16-1c24",
@@ -1719,7 +1724,8 @@
         "20191025T071959_20191025T072536_T39TWJ"
       ],
       "composite_amf_spread": 0.6333,
-      "mask_px": 739
+      "mask_px": 739,
+      "q_out_of_range_t_h": 84.8895
     },
     {
       "id": "kazakhstan-2020-03-13-eba2",
@@ -2032,7 +2038,8 @@
         "20180617T071621_20180617T071913_T39SYD"
       ],
       "composite_amf_spread": 0.0657,
-      "mask_px": 150
+      "mask_px": 150,
+      "q_out_of_range_t_h": 99.849
     },
     {
       "id": "turkmenistan-2018-06-04-640c",
@@ -2369,7 +2376,8 @@
         "20200502T071619_20200502T072811_T40SBJ"
       ],
       "composite_amf_spread": 0.0519,
-      "mask_px": 57
+      "mask_px": 57,
+      "q_out_of_range_t_h": 55.8181
     },
     {
       "id": "turkmenistan-2020-05-24-9464",
@@ -2833,7 +2841,8 @@
         "20221215T071309_20221215T071310_T39SYC"
       ],
       "composite_amf_spread": 0.9139,
-      "mask_px": 68
+      "mask_px": 68,
+      "q_out_of_range_t_h": 30.2962
     },
     {
       "id": "turkmenistan-2023-03-25-a92a",
@@ -2955,7 +2964,8 @@
         "20230525T063629_20230525T063821_T41TLE"
       ],
       "composite_amf_spread": 0.0164,
-      "mask_px": 3362
+      "mask_px": 3362,
+      "q_out_of_range_t_h": 321.0115
     },
     {
       "id": "turkmenistan-2023-07-08-5bb6",
@@ -3328,7 +3338,8 @@
         "20231220T071319_20231220T071317_T39SYD"
       ],
       "composite_amf_spread": 0.4543,
-      "mask_px": 18
+      "mask_px": 18,
+      "q_out_of_range_t_h": 35.7734
     },
     {
       "id": "turkmenistan-2024-02-08-3f34",
@@ -3358,7 +3369,8 @@
         "20231230T071319_20231230T071314_T39SYD"
       ],
       "composite_amf_spread": 0.8486,
-      "mask_px": 12
+      "mask_px": 12,
+      "q_out_of_range_t_h": 13.5988
     },
     {
       "id": "turkmenistan-2024-02-13-2feb",
@@ -3924,7 +3936,8 @@
         "20230522T173041_20230522T173044_T13SGR"
       ],
       "composite_amf_spread": 0.1247,
-      "mask_px": 54
+      "mask_px": 54,
+      "q_out_of_range_t_h": 34.8269
     },
     {
       "id": "united-states-of-america-2023-04-25-118b",
@@ -3955,7 +3968,8 @@
         "20230214T173421_20230214T174005_T13SGR"
       ],
       "composite_amf_spread": 0.4703,
-      "mask_px": 80
+      "mask_px": 80,
+      "q_out_of_range_t_h": 44.0675
     },
     {
       "id": "united-states-of-america-2023-06-16-b245",
@@ -4019,7 +4033,8 @@
         "20230803T172901_20230803T173354_T13SGR"
       ],
       "composite_amf_spread": 0.4166,
-      "mask_px": 60
+      "mask_px": 60,
+      "q_out_of_range_t_h": 34.6061
     },
     {
       "id": "united-states-of-america-2023-12-26-4b1e",
@@ -4236,7 +4251,8 @@
         "20241226T144729_20241226T144731_T20PMR"
       ],
       "composite_amf_spread": 0.0,
-      "mask_px": 4729
+      "mask_px": 4729,
+      "q_out_of_range_t_h": 562.5589
     },
     {
       "id": "yemen-2021-03-08-f696",
