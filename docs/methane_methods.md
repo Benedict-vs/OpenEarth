@@ -324,6 +324,11 @@ are in this repository as calibration events (§8.2).
   10 to 50 days later, agree with each other and the target differs from them over a large area. These runs give no source point, so they
   report the strongest blob of the chip. *Do not read a rate at Galkynysh against this floor:* nearly every real plume lies below it.
   The Lab says how many scenes a floor rests on.
+  *Update (2027-01-01), v6 instead of v5 for the composite (`noise_floor_v6.json`, ALGO 17, the same 35 targets).* Without the days that fail the
+  pixel check (§8.9) the pooled floor is 15.7 instead of 17.3 t/h, and 27 instead of 29 scenes "detect" something. 16 of the 35 use other days, 9 of them
+  a single one; the rates of the other 19 are identical. Per site, v5 → v6: Galkynysh 454 → 78 (the 830 t/h scene marks nothing any more, so this is one
+  scene), Permian 20.8 → 10.1, Four Corners 20.7 → 18.1, Upper Silesia 24.7 → 40.3 (one scene instead of two), Korpezhe, Hassi Messaoud and Basra
+  unchanged. The warning about Galkynysh still holds: its floor lies above every rate UNEP lists in western Turkmenistan.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
@@ -371,10 +376,10 @@ are in this repository as calibration events (§8.2).
 
   A single automatic reference is the first of the five best-ranked candidates that passes. If none does, it
   takes the least bad one, the one that matches the largest share of the target's pixels, and sets the
-  flag. A pinned or composite reference is always used and only
-  flagged. Rejected scenes are stored in `skipped_references`. For a composite only the finished median is compared with the
-  target, not each of its days. Two clouded or changed days of five are outvoted, three are not: then a plume can be lost or one
-  appear that is not there, and `reference_mismatch` is set (synthetic scenes; real ones in §8.7).
+  flag. A pinned reference is always used and only flagged. A composite leaves out each of its days that fails
+  (ALGO 17, §8.9), and the finished median is compared with the target once more. Rejected scenes are stored in
+  `skipped_references`. In ALGO 15 and 16 only the finished median was compared: two clouded or changed days of five were outvoted,
+  three were not.
 
   *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
   the images before scoring: *bad* where cloud, shadow or snow hides part of one image, *good*, or
@@ -471,8 +476,10 @@ are in this repository as calibration events (§8.2).
 
 The default MBMP reference (`reference_mode="composite"`). Instead of
 one reference chip it fetches up to **k = 5 same-orbit, same-spacecraft** reference chips and
-takes their **per-pixel median** upstream of an unchanged retrieval. Fewer than 3
-eligible members falls back to single (flagged `composite_reference_unavailable`). A reference scene the
+takes their **per-pixel median** upstream of an unchanged retrieval. *Since ALGO 17* a day that fails the pixel check of §7
+(clouded, changed or incomplete here) is left out of the median; the evidence is **§8.9**. It is not replaced by a day further away. Fewer than 3
+days left falls back to single (flagged `composite_reference_unavailable`), which happened in 166 of the 1,478 scenes of §8.9. A day is not
+downloaded twice for that; the fallback fetched 1.5 more images on average there. A reference scene the
 user pins is used alone, as before; `reference_mode="single"` asks for the best-ranked single scene.
 
 It was opt-in from Phase 8 until it passed the test in **§8.7**, which is the evidence for the default. The A/B further
@@ -978,8 +985,8 @@ which version each value was checked against.
 
 **Status.** The Lab shows no verdict of this test. As the hint `possible_plume` it was in the app for a day (ALGO 11 and
 12) and was taken out again (ALGO 13): it missed most plumes and, at the default area, came up almost as often without
-one. The numbers are below. It may come back if it passes a test on new scenes, across all sources and not only some of
-them. The score is still stored with each run (`shape_score`), and the rate from which simulated plumes would pass is
+one. The numbers are below. It was tested again on new scenes with the composite reference and failed one of four pass marks
+(§8.9), so it stays out. The score is still stored with each run (`shape_score`), and the rate from which simulated plumes would pass is
 still shown.
 
 **Why.** Of UNEP's plumes at ≥ 5 t/h the current rule (a solid piece of mask within ±60 m of the source)
@@ -1215,9 +1222,9 @@ this list is 77 t/h. On plume days there is no such rise: hits at more than 5 ti
   between; not shown. Only a part is days that a single reference would not be allowed to use: 35 % of the days here fail the pixel check of §7, 26 % on other days at the
   same sources, 17 % overall.
 - *Warnings.* `reference_mismatch` is set on 3 of the 20. "Looks like ground, not gas" is raised on 15 (§8.8).
-- *A remedy, tried on these opened scenes only:* leave out the days that fail the pixel check and use one reference if fewer than three remain. Large false hits
+- *A remedy, tried on these opened scenes only* (since tested on unopened ones and adopted, §8.9): leave out the days that fail the pixel check and use one reference if fewer than three remain. Large false hits
   20 → 13 (10 km) and 13 → 8 (5 km), all false hits 136 → 132 and 124 → 113, plumes 192 → 194 and 191 → 197. That looks
-  good, but it needs its own test on unopened scenes before it can be adopted. Taking only the three nearest days loses plumes (192 → 176).
+  good, but it needed its own test. Taking only the three nearest days loses plumes (192 → 176).
 
 *During the run* the downloads stopped twice when the network changed, and were resumed with the same files; extra workers with the same script
 were added at 5 km. The frozen files were checked again before the result was read.
@@ -1333,6 +1340,74 @@ the version before and after are identical in 147 scenes at 10 km and 60 at 5 km
   at or below. The 7 false marks there are too few to compare.
 
 **Not tested:** TROPOMI screening, and whether the composite reference's own notes mean anything.
+
+### 8.9 A composite without its bad days, and the hint once more (2027-01-01, ALGO 17)
+
+**Questions.** (1) Should the composite leave out the days that fail the pixel check of §7? On the scenes of §8.7 this lowered the false rates above
+100 t/h from 20 to 13, which was noticed after that test. (2) Should the hint `possible_plume` (§8.5) come back, now that the reference is a composite?
+
+**Method.** As in §8.7: the shipped `analyze()`, the Lab's box of 10 and 5 km around the source, one seed, intervals from a bootstrap over 0.5° cells. Version B
+is ALGO 16; version A is the same without the bad days and with one reference day where fewer than three remain. The list, by a fixed seed:
+
+- 377 plumes of ≥ 2 t/h (163 of ≥ 5 t/h) at 56 sources in 25 cells, at most 20 per source;
+- 877 plume-free days: UNEP read the image, at least 98 % of it is clear, and none of UNEP's sensors has a plume within 10 km that day;
+- 224 days of 2025 and 2026 at the three sources in western Turkmenistan where most of the large false rates of §8.7 lie. UNEP's table ends in 2024, so nobody
+  has read them. They count only for rates above 100 t/h; UNEP's highest of 2,176 plumes in that region is 77 t/h.
+
+*Large* is a mask at the source with a rate above 100 t/h on a day without a plume. No image within 10 km on that day had been used before in any role. Scene
+list, pass marks, code and report were fixed with checksums before the first download, and the report was run once, after all 1,478 scenes had finished in both versions at
+both sizes. SHA-256 of the pass marks: `f05bdef94df22bb99d44d6f13137d3e242a8bdd9308fc9d5c88e842fa3f6b8ea`, of the scene list:
+`5d3ca6acfe056b75001b3f765eed8f9569c96a0e47b71a15893a817cfbf9d989`. The main counts were computed again with a separate script.
+
+**Test 1: adopted.** All six had to hold.
+
+| | Criterion | Result |
+|---|---|---|
+| 1 | 10 km: large false rates at least 20 % fewer, sign-flip p < 0.05 (days of one degree and quarter flip together) | 35 → 19 (−46 %), p = 0.016 |
+| 2 | 10 km: plumes hit, one-sided 95 % limit above −3 points | +2.4, limit +0.7 |
+| 3 | 10 km: false hits, one-sided 95 % limit below +2 points | −0.5, limit +0.7 |
+| 4 | 10 km: median rate / UNEP 0.6 to 1.4, robust log-scatter at most 0.10 higher | 0.88; 0.50 instead of 0.48 |
+| 5 | 10 km, outside western Turkmenistan: at most 2 more large false rates | 3 → 1 |
+| 6 | 5 km: not more large false rates, plumes at most 2 points down | 23 → 17, +1.6 |
+
+| Mask at the source | With all days | Without the bad days | Difference in points (95 %) |
+|---|---|---|---|
+| **Large, days without a plume, 10 km** | **35 of 1101** | **19 of 1101** | **−1.5 (−2.8 to −0.3)** |
+| … of these read by UNEP as plume-free | 15 of 877 | 6 of 877 | −1.0 (−2.0 to −0.2) |
+| Plumes ≥ 2 t/h, 10 km | 158 of 377 | 167 of 377 | +2.4 (+0.4 to +4.7) |
+| Plume-free, any mask, 10 km | 135 of 877 | 131 of 877 | −0.5 (−1.9 to +0.9) |
+| Large, days without a plume, 5 km | 23 of 1101 | 17 of 1101 | −0.5 (−1.6 to +0.4) |
+| Plumes ≥ 2 t/h, 5 km | 168 of 377 | 174 of 377 | +1.6 (0.0 to +3.3) |
+| Plume-free, any mask, 5 km | 132 of 877 | 124 of 877 | −0.9 (−1.8 to +0.1) |
+
+The list holds many days from western Turkmenistan on purpose, so 35 of 1,101 is not the rate anywhere else.
+
+*Looked at after the result, so a description and no test:*
+
+- **The gain is uneven.** One source gives 11 of the 16 fewer (15 → 4). Without it the count is 20 → 15 (p = 0.41); without any other source
+  p stays below 0.03. At 5 km the fall alone is within chance (p = 0.24).
+- **It comes mostly from the fallback.** Where fewer than three days pass, large false rates go from 20 to 6 of 144. Where a composite of fewer days remains, 12 → 10
+  of 425 large ones and 60 → 67 of 141 plumes. In 746 runs every day passes and nothing changes.
+- **By eye,** the marks that are gone follow shorelines and a salt basin that floods; the days left out are clouded or flooded differently. Six large ones are new, all on ground.
+  Of the four plumes no longer hit, two had been hit by a mask on ground (243 and 63 t/h where UNEP has 27 and 18).
+- **Mostly those that carried a warning are gone.** "Looks like ground" stood on 28 of the 35 and stands on 9 of the 19, so the large false rates *without* a warning went from
+  7 to 10 (5 km: 4 to 7). The warning itself separates as before: 37 of 131 false and 17 of 167 right marks (before: 50 of 135 and 16 of 158). "Comparison image unusable" is
+  raised on 57 instead of 114 of the 1,478 runs.
+
+**Test 2: rejected, the hint stays out.** Judged with version A, which ships. Counted where the hint can appear: nothing marked at the source and a score available.
+
+| | Criterion | Result |
+|---|---|---|
+| 1 | 10 km: at least 2.5 times as often on plume days as on plume-free days at the same sources, 95 % limit above 1.5 | 3.4 times (2.3 to 5.4), holds |
+| 2 | 10 km: on all plume-free days, one-sided 95 % limit below 10 % | 10.5 % (74 of 702), limit 13.8 %, **fails** |
+| 3 | 10 km: at least 2 times with any one cell left out, and more often at more sources | 3.0 times; 21 sources against 3, holds |
+| 4 | 5 km: at least 2 times as often, 95 % limit of the difference above 0 | 3.7 times, limit +8.4 points, holds |
+
+So the hint does carry information: it comes up on 76 of 204 plume days with nothing marked. But it also comes up on about one plume-free day in ten (on the scenes
+of §8.7 it was 6.8 %), and the rule set beforehand rejects it at 10 % or more. With all days in the composite it is 9.3 % with a limit of 12.6 %, which fails as well.
+
+**What this does not show.** The images are new, the places mostly are not: 54 of the 56 plume sources lie within 5 km of a place looked at before. A source position was always given. UNEP's
+plume-free days may hold small plumes. And large false rates are fewer, not gone: a rate above 100 t/h without a warning is still no proof.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 
