@@ -1404,7 +1404,8 @@ The list holds many days from western Turkmenistan on purpose, so 35 of 1,101 is
 | 4 | 5 km: at least 2 times as often, 95 % limit of the difference above 0 | 3.7 times, limit +8.4 points, holds |
 
 So the hint does carry information: it comes up on 76 of 204 plume days with nothing marked. But it also comes up on about one plume-free day in ten (on the scenes
-of §8.7 it was 6.8 %), and the rule set beforehand rejects it at 10 % or more. With all days in the composite it is 9.3 % with a limit of 12.6 %, which fails as well.
+of §8.7 it was 6.8 %), and the rule set beforehand rejects it at 10 % or more. With all days in the composite it is 9.3 % with a limit of 12.6 %: that fails the same mark, but
+the rule would have called it undecided, not rejected. Either way it stays out. A stricter cut may do better and would need new scenes, as these are now opened.
 
 **What this does not show.** The images are new, the places mostly are not: 54 of the 56 plume sources lie within 5 km of a place looked at before. A source position was always given. UNEP's
 plume-free days may hold small plumes. And large false rates are fewer, not gone: a rate above 100 t/h without a warning is still no proof.
