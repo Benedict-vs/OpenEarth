@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import numpy as np
@@ -14,6 +15,8 @@ from openearth.methane.plume import detect_plume
 from openearth.methane.retrieval import RetrievalChip
 from openearth.methane.scenes import S2Scene
 from openearth.methane.source_plume import (
+    SOURCE_SCORE_MIN,
+    SOURCE_SCORE_MIN_MARKED,
     SourcePlume,
     clean_signal,
     find_source_plume,
@@ -97,7 +100,7 @@ def test_a_faint_plume_is_found_and_outlined_where_the_mask_rule_sees_speckle() 
     signal = clean_signal(_day(1, signal=gas), _days(), _SOURCE)
     assert detect_plume(signal, _grid(), source_rc=_SOURCE).source_hit is not True
     test = _test(signal)
-    assert test.found
+    assert test.found(marked=False)
     mask = outline_source_plume(test, _grid())
     assert mask.source_hit is True
     inside = gas > 0.1 * gas.max()
@@ -111,12 +114,12 @@ def test_ground_without_gas_gives_no_plume() -> None:
 
 def test_a_plume_against_the_wind_does_not_count() -> None:
     signal = clean_signal(_day(1, signal=_plume(0.03)), _days(), _SOURCE)
-    assert _test(signal, (4.0, 0.0)).found
-    assert not _test(signal, (-4.0, 0.0)).found
+    assert _test(signal, (4.0, 0.0)).found(marked=False)
+    assert not _test(signal, (-4.0, 0.0)).found(marked=False)
     # The wind is the one toward north and east: rows grow southward.
     north = clean_signal(_day(1, signal=_plume(0.03, direction=-np.pi / 2)), _days(), _SOURCE)
-    assert _test(north, (0.0, 4.0)).found
-    assert not _test(north, (0.0, -4.0)).found
+    assert _test(north, (0.0, 4.0)).found(marked=False)
+    assert not _test(north, (0.0, -4.0)).found(marked=False)
 
 
 def _changed_ground(seed: int) -> np.ndarray:
@@ -137,7 +140,7 @@ def test_ground_that_changed_in_patches_is_rarely_taken_for_a_plume() -> None:
         mask = detect_plume(signal, _grid(), source_rc=_SOURCE)
         assert mask.source_hit is True  # the mask rule alone marks every one of them
         assert mask.n_pixels > 700
-        taken += _test(signal).found
+        taken += _test(signal).found(marked=False)
     # Not never: a patch whose edge happens to follow the wind still passes.
     assert taken <= 2
 
@@ -148,7 +151,7 @@ def test_the_glow_of_a_flare_on_a_reference_day_is_not_gas() -> None:
     signal = clean_signal(_day(1), [*lit, _day(12)], _SOURCE)
     near = np.hypot(*(np.indices((_N, _N)) - np.array(_SOURCE)[:, None, None])) < 8
     assert np.nanmean(signal[near]) == pytest.approx(0.0, abs=0.004)
-    assert not _test(signal).found
+    assert not _test(signal).found(marked=False)
 
 
 def test_a_flare_on_the_target_day_is_left_out() -> None:
@@ -170,7 +173,7 @@ def test_nothing_is_judged_without_data_at_the_source_or_on_a_small_chip() -> No
 def test_a_source_near_the_edge_is_judged_at_its_own_place(source: tuple[int, int]) -> None:
     gas = _plume(0.04, source)
     test = _test(clean_signal(_day(1, signal=gas), _days(), source), source=source)
-    assert test.found
+    assert test.found(marked=False)
     rows, cols = np.nonzero(outline_source_plume(test, _grid()).mask)
     assert np.hypot(rows - source[0], cols - source[1]).min() < 4
     assert cols.mean() > source[1]
@@ -218,3 +221,17 @@ def test_the_rate_follows_a_given_outline_at_every_threshold() -> None:
     assert mask.n_pixels == outline_source_plume(test, _grid()).n_pixels
     assert estimate.mask_npx_by_k["2"] == mask.n_pixels
     assert estimate.q_kg_h > 0
+
+
+def test_less_is_enough_where_the_mask_rule_marks_the_source_too() -> None:
+    test = _test(clean_signal(_day(1, signal=_plume(0.03)), _days(), _SOURCE))
+    between = replace(test, score=(SOURCE_SCORE_MIN + SOURCE_SCORE_MIN_MARKED) / 2)
+    assert between.found(marked=True)
+    assert not between.found(marked=False)
+
+
+def test_in_calm_air_the_wind_direction_counts_for_less() -> None:
+    """A strong plume against a wind of 0.7 m/s was scored −2: the direction was wrong, not it."""
+    signal = clean_signal(_day(1, signal=_plume(0.03)), _days(), _SOURCE)
+    assert not _test(signal, (-4.0, 0.0)).found(marked=False)
+    assert _test(signal, (-0.7, 0.0)).found(marked=False)

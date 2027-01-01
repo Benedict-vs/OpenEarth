@@ -773,8 +773,11 @@ def analyze(
     view: _SourceView | None = None
     if reference is not None and source_rc is not None:
         view = _look_at_source(target_chip, reference.days, source_rc, wind, lut)
+    rule = partial(
+        detect_plume, grid=grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=source_rc
+    )
     at_source: tuple[EmissionEstimate, PlumeMask] | None = None
-    if view is not None and view.test.found:
+    if view is not None and view.test.found(marked=rule(mask_delta_omega).source_hit is True):
         draw = partial(outline_source_plume, view.test, grid, min_area_px=min_area_px)
         at_source = measure(view.d_omega, outline=lambda k: draw(k_sigma=k))
     if view is not None and at_source is not None and at_source[1].n_pixels > 0:

@@ -32,8 +32,10 @@ if TYPE_CHECKING:
     from openearth.ee.pixels import GridSpec
     from openearth.methane.retrieval import RetrievalChip
 
-# Score from which the signal at the source counts as a plume.
-SOURCE_SCORE_MIN = 3.5
+# Score from which the signal at the source counts as a plume. Less is enough where the mask
+# rule, which looks at the image in another way, marks the source too.
+SOURCE_SCORE_MIN = 4.0
+SOURCE_SCORE_MIN_MARKED = 3.0
 
 # ── The signal ──
 # The fit and the test see 5 km around the source, whatever the size of the chip: ground
@@ -71,6 +73,8 @@ _MIN_SEEN = 0.5  # share with data within 300 m of the source, to judge at all
 _DOWNWIND_MAX = np.radians(100.0)
 _TURN_UNIT = np.radians(60.0)
 _TURN_COST = 0.7
+# Below this speed (m/s) the direction means less and less: turns count by speed / this.
+_CALM_MS = 2.0
 # A flare, a road or a shore answers in every direction: half of the best answer across or
 # against the wind is taken off.
 _ASIDE_MIN = np.radians(60.0)
@@ -80,6 +84,10 @@ _ASIDE_SHARE = 0.5
 _OUTLINE_SMOOTH_PX = 1.5
 _OUTLINE_REACH = 2.5  # e-folding lengths of the winning template
 _OUTLINE_WIDTH = 3.0  # template widths to either side
+# The best template of a strong plume is often a short one, for its bright head. What hangs
+# together with the source is therefore followed further, to the edge of the window.
+_FOLLOW_REACH_PX = 125
+_FOLLOW_WIDTH = (1.5, 0.18)
 _CONNECTIVITY_8 = np.ones((3, 3), dtype=bool)
 
 
@@ -96,9 +104,9 @@ class SourcePlume:
     source: tuple[int, int]  # the source, in the window
     snr: NDArray[np.float64]  # the signal over its local noise, in the window
 
-    @property
-    def found(self) -> bool:
-        return self.score >= SOURCE_SCORE_MIN
+    def found(self, *, marked: bool) -> bool:
+        """Is it a plume? *marked*: the mask rule has a mark at the source too."""
+        return self.score >= (SOURCE_SCORE_MIN_MARKED if marked else SOURCE_SCORE_MIN)
 
 
 def _window(shape: tuple[int, ...], source_rc: tuple[int, int]) -> tuple[slice, slice]:
@@ -249,6 +257,10 @@ def _kernel_half(length_px: int) -> int:
     return int(length_px * _REACH) + 8
 
 
+def _angle_between(a: NDArray[np.float64], b: float) -> NDArray[np.float64]:
+    return np.asarray(np.abs((a - b + np.pi) % (2.0 * np.pi) - np.pi))
+
+
 def find_source_plume(
     signal: NDArray[np.float64], source_rc: tuple[int, int], u_ms: float, v_ms: float
 ) -> SourcePlume | None:
@@ -279,9 +291,8 @@ def find_source_plume(
 
     padded, templates = _templates((local.shape[0], local.shape[1]))
     spectrum = fft.rfft2(clipped, padded)
-    best, aside = -np.inf, 0.0
-    shape, start = templates[0][0], (row, col)
-    for template, half, kernel in templates:
+    answers, starts = [], []
+    for _, half, kernel in templates:
         answer = np.roll(fft.irfft2(spectrum * kernel, padded), (half, half), (0, 1))
         answer = answer[: local.shape[0], : local.shape[1]]
         scene = answer[inner][seen[inner]]
@@ -290,19 +301,30 @@ def find_source_plume(
         if not spread > 0.0:
             return None
         here = (answer[at_source] - centre) / spread
-        turn = abs((template.direction - downwind + np.pi) % (2.0 * np.pi) - np.pi)
-        if turn >= _ASIDE_MIN:
-            aside = max(aside, float(here.max()))
-        value = float(here.max()) - _TURN_COST * (turn / _TURN_UNIT) ** 2
-        if turn <= _DOWNWIND_MAX and value > best:
-            r, c = np.unravel_index(int(here.argmax()), here.shape)
-            best, shape, start = value, template, (top + int(r), left + int(c))
+        r, c = np.unravel_index(int(here.argmax()), here.shape)
+        answers.append(float(here.max()))
+        starts.append((top + int(r), left + int(c)))
+
+    answer_of = np.array(answers)
+    directions = np.array([template.direction for template, _, _ in templates])
+    turn = _angle_between(directions, downwind)
+    weight = min(1.0, float(np.hypot(u_ms, v_ms)) / _CALM_MS)
+    value = np.where(
+        turn * weight <= _DOWNWIND_MAX,
+        answer_of - _TURN_COST * (turn * weight / _TURN_UNIT) ** 2,
+        -np.inf,
+    )
+    best = int(value.argmax())
+    shape = templates[best][0]
+    # In calm air the other directions are those away from the best answer, not from the wind.
+    away = turn if weight == 1.0 else _angle_between(directions, shape.direction)
+    aside = max(0.0, float(answer_of[away >= _ASIDE_MIN].max()))
     return SourcePlume(
-        score=float(best - _ASIDE_SHARE * aside),
+        score=float(value[best] - _ASIDE_SHARE * aside),
         direction=shape.direction,
         length_px=shape.length_px,
         width=shape.width,
-        start=start,
+        start=starts[best],
         window=window,
         source=(row, col),
         snr=snr,
@@ -315,6 +337,23 @@ def _smooth(field: NDArray[np.float64], sigma_px: float) -> NDArray[np.float64]:
     total = ndimage.gaussian_filter(np.where(seen, field, 0.0), sigma_px)
     weight = ndimage.gaussian_filter(seen.astype(float), sigma_px)
     return np.where(seen, total / np.maximum(weight, 1e-3), np.nan)
+
+
+def _reach(plume: SourcePlume, length_px: float, width: tuple[float, float]) -> NDArray[np.bool_]:
+    """Where a plume from the template's start, in its direction, can be."""
+    rows, cols = np.mgrid[: plume.snr.shape[0], : plume.snr.shape[1]]
+    dy, dx = rows - plume.start[0], cols - plume.start[1]
+    along = dx * np.cos(plume.direction) + dy * np.sin(plume.direction)
+    across = np.abs(-dx * np.sin(plume.direction) + dy * np.cos(plume.direction))
+    half_width = _OUTLINE_WIDTH * (width[0] + width[1] * np.clip(along, 0.0, None)) + 1
+    return np.asarray((along >= -3) & (along <= length_px) & (across <= half_width))
+
+
+def _pieces(above: NDArray[np.bool_], min_area_px: int) -> tuple[NDArray[np.intp], list[int]]:
+    """Connected pieces, and the labels of those that are large enough."""
+    labels, n = ndimage.label(above, structure=_CONNECTIVITY_8)
+    sizes = np.bincount(labels.ravel(), minlength=n + 1)
+    return labels, [i for i in range(1, n + 1) if sizes[i] >= min_area_px]
 
 
 def outline_source_plume(
@@ -331,21 +370,19 @@ def outline_source_plume(
     """
     smooth = _smooth(plume.snr, _OUTLINE_SMOOTH_PX)
     sigma = robust_sigma(smooth)
-    rows, cols = np.mgrid[: smooth.shape[0], : smooth.shape[1]]
-    dy, dx = rows - plume.start[0], cols - plume.start[1]
-    along = dx * np.cos(plume.direction) + dy * np.sin(plume.direction)
-    across = np.abs(-dx * np.sin(plume.direction) + dy * np.cos(plume.direction))
-    half_width = _OUTLINE_WIDTH * (plume.width[0] + plume.width[1] * np.clip(along, 0.0, None)) + 1
-    reach = (along >= -3) & (along <= _OUTLINE_REACH * plume.length_px) & (across <= half_width)
     with np.errstate(invalid="ignore"):
-        above = reach & (smooth >= np.nanmedian(smooth) + k_sigma * sigma)
-    labels, n = ndimage.label(above, structure=_CONNECTIVITY_8)
-    sizes = np.bincount(labels.ravel(), minlength=n + 1)
-    pieces = [i for i in range(1, n + 1) if sizes[i] >= min_area_px]
+        above = smooth >= np.nanmedian(smooth) + k_sigma * sigma
     row, col = plume.source
     half = _SOURCE_WINDOW_PX
-    window = labels[max(0, row - half) : row + half + 1, max(0, col - half) : col + half + 1]
-    touching = [i for i in pieces if (window == i).any()]
+    at_source = (
+        slice(max(0, row - half), row + half + 1),
+        slice(max(0, col - half), col + half + 1),
+    )
+    labels, pieces = _pieces(above & _reach(plume, _FOLLOW_REACH_PX, _FOLLOW_WIDTH), min_area_px)
+    touching = [i for i in pieces if (labels[at_source] == i).any()]
+    if not touching:
+        reach = _reach(plume, _OUTLINE_REACH * plume.length_px, plume.width)
+        labels, pieces = _pieces(above & reach, min_area_px)
     mask = np.zeros((grid.height, grid.width), dtype=bool)
     mask[plume.window] = np.isin(labels, touching or pieces)
     n_pixels = int(mask.sum())
