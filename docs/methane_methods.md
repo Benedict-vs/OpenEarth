@@ -1755,6 +1755,8 @@ Of the opened scenes that the settings were made on, 298 came from the same cach
 - **False marks on clear days are not clearly fewer.** The fall from 68 to 49 of 700 could just be chance (the 95 % interval ends at +0.1). In western Turkmenistan 5 instead of 3 of 46 such days are marked.
 - **A false mark is now more often a believable one.** 24 of the 49 are new, and the rates are higher (median 10.8 instead of 5.4 t/h). By eye (10 of them) they are dark patches at the source, smoke and its shadow, a field downwind, and flares that
   burned on one day only. 39 of the 49 carry no warning (before: 50 of 68). A single round dark patch on clean ground can pass as a plume.
+- **The outline shown can be a scrap.** On 3 of the 206 plumes found, a piece of 5 to 63 pixels touches the source at the threshold shown, while stricter thresholds, where nothing touches it, outline 36 to 369 pixels. The rate and its ± come from
+  all five thresholds and read 0.81 of UNEP's there. Found after the test, so not changed here. "Mask npx by k" in the Lab shows it.
 - **Six large false rates are few.** The list was sized for the 19 of §8.9. The fall is beyond chance at 10 km and not alone at 5 km (p = 0.06).
 - **Bad days were not in the test**, because UNEP's plume-free days are clear. On 344 clouded or changed days from opened scenes, which decided nothing, marks at the source fell from 24 to 5 % and rates above 100 t/h from 25 to 2.
 
