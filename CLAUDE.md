@@ -59,7 +59,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `load_mask_lut` = frozen `ch4_lut_mask.npz` used ONLY to build footprints, decoupled from
     the reporting LUT so masks are invariant to LUT recalibration — Phase 3.5 Stage 2),
     `scenes.py` (S2 L1C search + `pick_reference`, excludes the same-overpass tile; Phase 8
-    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; a 2C day is offered to 2C targets only, §8.10; ALGO 9: a single automatic
+    `pick_reference_set` = nearest-k with orbit AND spacecraft HARD for the composite; a 2C day is offered to 2C targets only, §8.11; ALGO 9: a single automatic
     reference is the first of `rank_references` that passes the pixel check `evidence.reference_quality`; since ALGO 17 a composite leaves out its days that fail it),
     `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips; bands are unpadded B4/B3/B2),
     `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through

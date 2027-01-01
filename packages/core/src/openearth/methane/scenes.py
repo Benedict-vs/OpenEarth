@@ -203,7 +203,7 @@ def rank_references(
 
     A spacecraft the LUT has no spectral response for is never picked: its pass cannot be
     inverted, so it would fail a run whose target is fine. A Sentinel-2C day is offered to
-    Sentinel-2C targets only (methods §8.10): on practice scenes a 2A or 2B day served a 2C
+    Sentinel-2C targets only (methods §8.11): on practice scenes a 2A or 2B day served a 2C
     target as well as a 2C day twice as far away. The other way round this was not shown.
     """
 

@@ -301,7 +301,7 @@ def test_pick_reference_skips_spacecraft_without_a_lut() -> None:
 def test_which_days_a_scene_may_be_compared_with(
     target_sat: str, other_sat: str, single: list[str]
 ) -> None:
-    """Measured on practice scenes (methods §8.10): a composite stays with its own satellite. A
+    """Measured on practice scenes (methods §8.11): a composite stays with its own satellite. A
     2C target may fall back on a single 2A or 2B day; 2A and 2B targets never get a 2C day."""
     target = _scene("t", 28, sat=target_sat)
     own = [_scene(f"own{day}", day, sat=target_sat) for day in (18, 8)]
