@@ -110,7 +110,7 @@ _MC = McParams(n=500, seed=0)
 _MIN_QUANTIFIED = 10
 # The Lab's default analysis area around a source (apps/web/src/lib/analysisArea.ts).
 LAB_BOX_KM = 10.0
-# Classes of rate (t/h) for the share found and the ratio; fixed before the events were run.
+# Classes of rate (t/h) for the share found and the ratio.
 RATE_CLASSES = (5.0, 8.0, 12.0, 20.0, math.inf)
 # Cached answers are only good for the code that fetched them: raise this when it changes its
 # meaning in a way that _fetched_with() does not show.

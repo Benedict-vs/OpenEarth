@@ -3,7 +3,7 @@
   "curated_utc": "2027-01-01",
   "description": "Events whose published rate does not come from UNEP's reading of the same Sentinel-2 image, for calibration_harness.py --events. group other_satellite: a plume of 5 t/h or more that UNEP measured with EMIT, EnMAP or PRISMA, and a Sentinel-2A or 2B image of the same source within 3 hours and 500 m in which UNEP also marks a plume; the nearest in time, all such pairs in the table of 2026-11, chosen before any result. group paper: rates from published studies, taken from this Sentinel-2 image, except that for karaturun-2023-06-09 our notes do not say which satellite the rate is from. group metered_release: known flow. Rates below 5 t/h are listed but stay out of the medians. See docs/methane_methods.md \u00a78.10.",
   "third_party_license": {
-    "applies_to": "every event with source unep_eye_on_methane: plume and source ids, source position, country, times, satellite images, rates, rate uncertainties and wind speed",
+    "applies_to": "every event with source unep_eye_on_methane: plume and source ids, source position, country, times, satellites and satellite images, rates, rate uncertainties and wind speed",
     "license": "CC-BY-NC-SA-4.0",
     "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
     "creator": "UNEP International Methane Emissions Observatory (IMEO)",
@@ -675,7 +675,7 @@
       "region": "Russia",
       "site": "russia-pipeline-east",
       "source": "pandey2023",
-      "source_ref": "doi:10.1016/j.rse.2023.113716, Sect. 3.1; Fig. 3C",
+      "source_ref": "doi:10.1016/j.rse.2023.113716, Sect. 3.1; Fig. 3D",
       "published_q_t_h": 195.0,
       "published_sigma_t_h": 54.0,
       "published_instrument": "Sentinel-2",

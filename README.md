@@ -132,11 +132,11 @@ from its [Eye on Methane](https://methanedata.unep.org/) platform. They stay und
 licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): name the source, no commercial use,
 share changed versions under the same licence.
 
-- **What:** the plumes' and sources' IDs, source positions, countries, times, satellite images, rates, rate uncertainties and wind
+- **What:** the plumes' and sources' IDs, source positions, countries, times, satellites and satellite images, rates, rate uncertainties and wind
   speeds, and UNEP's choice of reference image for three of them. They are in the entries marked `mars_s2l` in
   [`calibration_events.json`](scripts/data/calibration_events.json) and those marked `unep_eye_on_methane` in
   [`independent_events.json`](scripts/data/independent_events.json). The rates and uncertainties also appear in the
-  `calibration_baseline_*.json` files next to them, with source IDs, countries and satellite images, and in results under [`docs/`](docs). Baselines v5.4 and v5.5 also say
+  `calibration_baseline_*.json` files next to them, with source IDs, countries, satellite images and our rate recalculated with UNEP's wind, and in results under [`docs/`](docs). Baselines v5.4 and v5.5 also say
   how much of our masks lies inside UNEP's outlines.
 - **Changed:** 139 plumes and 24 pairs were selected, their rates converted from kg/h to t/h and rounded, and the wind speed of the
   139 computed from its two components.
