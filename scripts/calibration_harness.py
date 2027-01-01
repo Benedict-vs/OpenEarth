@@ -19,7 +19,8 @@ Two configurations:
 **Repeating a run.** Every answer from Earth Engine (scene lists, image chips, wind) is kept in
 ``data/calibration_cache/``. After a change of the masks or the rates the same command measures the
 whole set again from identical input, in minutes and without a download. ``--offline`` makes sure
-of that: it stops where an answer is missing. Delete the folder to fetch everything again; ``--compare`` names events whose reference days have changed.
+of that: it stops where an answer is missing. Delete the folder to fetch everything again;
+``--compare`` names events whose reference days have changed.
 
 **Baselines are append-only.** ``--freeze-as`` refuses to write over an existing file.
 
