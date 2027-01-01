@@ -68,8 +68,8 @@ if TYPE_CHECKING:
     from openearth.settings import Settings
     from openearth_api.jobs import JobContext, JobManager
 
-# Spacecraft whose images the scan reads, as target and as reference. The retrieval covers
-# Sentinel-2C as well, but the model has only ever been checked on these two.
+# Spacecraft whose images the scan reads. The retrieval covers Sentinel-2C as well, but the
+# model has only ever been checked on these two.
 SCAN_SPACECRAFT = frozenset({"Sentinel-2A", "Sentinel-2B"})
 
 # Nominal 10 m wind σ (m/s): recorded on the row but unused by the single-pass
@@ -186,7 +186,7 @@ def _scan_scene(
             f"Scene {scene.scene_id!r} is from {scene.spacecraft}, which the ML scan does not "
             "support yet. An analysis of the single scene does."
         )
-    reference = pick_reference(scene, [s for s in ref_pool if s.spacecraft in SCAN_SPACECRAFT])
+    reference = pick_reference(scene, ref_pool)
     if reference is None:
         return None
     target = fetch_chip(scene, bbox)

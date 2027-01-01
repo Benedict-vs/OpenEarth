@@ -290,21 +290,26 @@ def test_pick_reference_skips_spacecraft_without_a_lut() -> None:
 
 
 @pytest.mark.parametrize(
-    ("target_sat", "other_sat"),
-    [("Sentinel-2C", "Sentinel-2B"), ("Sentinel-2A", "Sentinel-2C")],
+    ("target_sat", "other_sat", "single"),
+    [
+        ("Sentinel-2C", "Sentinel-2B", ["nearer", "own18", "near", "own8"]),  # 9, 10, 11, 20
+        ("Sentinel-2A", "Sentinel-2B", ["nearer", "own18", "near", "own8"]),
+        ("Sentinel-2A", "Sentinel-2C", ["own18", "own8"]),
+        ("Sentinel-2B", "Sentinel-2C", ["own18", "own8"]),
+    ],
 )
-def test_sentinel_2c_follows_the_reference_rules_of_the_others(
-    target_sat: str, other_sat: str
+def test_which_days_a_scene_may_be_compared_with(
+    target_sat: str, other_sat: str, single: list[str]
 ) -> None:
-    """Measured on practice scenes (methods §8.10): mixing satellites in a composite gains
-    nothing, and a single day of another one is worth a day of the same one 5 days farther."""
+    """Measured on practice scenes (methods §8.10): a composite stays with its own satellite. A
+    2C target may fall back on a single 2A or 2B day; 2A and 2B targets never get a 2C day."""
     target = _scene("t", 28, sat=target_sat)
     own = [_scene(f"own{day}", day, sat=target_sat) for day in (18, 8)]
     near, nearer = _scene("near", 22, sat=other_sat), _scene("nearer", 24, sat=other_sat)
     composite = pick_reference_set(target, [*own, near, nearer], 5)
     assert [s.scene_id for s in composite] == ["own18", "own8"]
     ranked = rank_references(target, [*own, near, nearer])
-    assert [s.scene_id for s in ranked] == ["nearer", "own18", "near", "own8"]  # 9, 10, 11, 20
+    assert [s.scene_id for s in ranked] == single
 
 
 def test_supported_spacecraft_match_the_committed_tables() -> None:
