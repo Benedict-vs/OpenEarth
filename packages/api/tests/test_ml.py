@@ -6,7 +6,7 @@ import json
 import time
 import weakref
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -18,7 +18,7 @@ from openearth.ee.pixels import grid_for
 from openearth.geometry import BBox
 from openearth.methane.channels import CHANNELS
 from openearth.methane.retrieval import RetrievalChip
-from openearth.methane.scenes import S2Scene
+from openearth.methane.scenes import S2Scene, pick_reference
 from openearth.methane.wind import WindSample
 from openearth_api.deps import ensure_ee
 from openearth_api.services import ml as svc_ml
@@ -370,6 +370,36 @@ def test_ml_scan_reads_sentinel_2c_and_refuses_an_unknown_spacecraft_without_fet
     assert failed["scene_id"] == "D"
     assert "does not support yet" in failed["error"]
     assert fetched == ["A", "REF", "C", "REF"]
+
+
+def test_ml_scan_never_compares_a_sentinel_2a_scene_with_a_2c_day(
+    client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched: list[str] = []
+
+    def fetch(scene: S2Scene, bbox: Any, **_k: Any) -> RetrievalChip:
+        fetched.append(scene.scene_id)
+        return _chip(scene)
+
+    target = _scene("A")
+    nearby_2c = replace(_scene("C"), spacecraft="Sentinel-2C", time=target.time + timedelta(days=2))
+    own_day = replace(_scene("REF"), time=target.time + timedelta(days=20))
+
+    def list_scenes(*_a: Any, **kwargs: Any) -> list[S2Scene]:
+        # Only the second search, for reference days, limits the cloud cover.
+        return [target, nearby_2c, own_day] if "max_cloud" in kwargs else [target]
+
+    monkeypatch.setattr(svc_ml, "list_scenes", list_scenes)
+    monkeypatch.setattr(svc_ml, "pick_reference", pick_reference)
+    monkeypatch.setattr(svc_ml, "fetch_chip", fetch)
+    site_id = client.get("/api/methane/sites").json()[0]["id"]
+    resp = client.post(
+        "/api/methane/ml/scan",
+        json={"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"},
+    )
+    result = _wait_succeeded(client, resp.json()["job_id"])["result"]
+    assert len(result["detection_ids"]) == 1
+    assert fetched == ["A", "REF"]
 
 
 def test_ml_scan_failed_hit_leaves_no_array_file(

@@ -1589,6 +1589,8 @@ below, and 127 pairs of a 2C and a 2A image 27 seconds apart.
 237 plumes and 113 such days of 2A and 2B from the same half-degree cells (66), the same years (2025 and 2026) and the same UNEP table, close in rate and season. No target image had been used before.
 2A and 2B count 35 % and 65 %, because by the tables 2C's sensitivity lies there. "Found" means a mask at the source. 14 days without data in the 5 km box are left out everywhere.
 
+For plumes found, the rate and days marked at 10 km the whole interval has to stay inside a mark or limit, for the rest the value itself. Intervals: bootstrap over the half-degree cells.
+
 | Box of 10 km | 2C | 2A and 2B | 2C minus the others (90 % interval) | Mark for "as good as" | Outer limit |
 |---|---|---|---|---|---|
 | plumes found | 40 % | 46 % | -6 points (-12 to -1) | missed (-8) | holds (-20) |
@@ -1603,9 +1605,10 @@ below, and 127 pairs of a 2C and a 2A image 27 seconds apart.
 - **Result, by the rule written beforehand: 2C ships with a rate, with its limits stated.** It is not shown to be as good as 2A and 2B together. All outer limits hold against the two together and against 2B
   alone. Against 2A alone two fail (plumes found 40 against 53 %, scatter 0.70 against 0.39).
 - **So 2C is about as good as 2B and less good than 2A.** 2B alone: 43 % found, scatter 0.61. Half of the 2C rates lie within a factor of 1.7 of UNEP's (2A and 2B: 1.4), 90 % within 3.6 (3.7). The Lab says so in a
-  note on every 2C result.
-- **The masks are on the plumes.** Looked at afterwards: 95 % of the 180 masks touch UNEP's outline (2A 98, 2B 87 %), 77 % lie at least half inside it (79 and 70 %). Of 13 drawn at random and looked at, 10 lie on the plume and
-  3 spill over changed ground; those read 3 to 8 times too much. The three large rates on unlabelled days are changed ground, one of them at the edge of the image.
+  note on every analysis of a 2C image.
+- **The masks are on the plumes.** Looked at afterwards: 95 % of the 180 masks touch UNEP's outline (2A 98, 2B 87 %), 77 % lie at least half inside it (79 and 70 %). Of 13 drawn at random and looked at, 10 lie mostly
+  inside the outline (64 to 100 %) and 3 mostly beside it (0, 3 and 16 %); two of those follow changed ground and read 7 and 8 times too much. Of the three large rates on unlabelled days two are changed ground and one
+  is an image whose edge runs through the box.
 - **Nothing moved for 2A and 2B.** The 350 cases give the same masks, rates and days with the code before this change. The calibration of §8.10 gives every event again (baseline v6, both lists).
 - **How well this tests the curve.** Read with 2B's curve the same 2C images give 12 % more methane (median 0.98 of UNEP's rate), with 2A's 19 % less (0.71). So the test speaks against 2A's curve, and cannot tell
   2C's from 2B's.
