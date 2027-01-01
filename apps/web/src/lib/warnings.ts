@@ -75,7 +75,7 @@ const NOTES: Record<string, string> = {
     "No comparison day qualified (≤ 30% cloud, 1 to 120 days away), so this is a single-scene MBSP result. Pin a reference to run MBMP.",
   wind_fallback_used: "ERA5-Land has no data here, so the coarser global ERA5 wind was used.",
   composite_reference_unavailable:
-    "A composite reference needs three images of the same orbit that are clear here and look like the target. There were fewer, so a single one was used.",
+    "A composite needs at least three usable days among the five nearest of the same orbit and satellite. There were fewer, so a single day was used.",
   composite_amf_spread:
     "The images of the composite reference differ widely in sun and viewing angle, so its conversion to methane is only approximate.",
 };

@@ -137,7 +137,7 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     ...(typeof r.surface_change === "number"
       ? [{ label: "Ground change", value: fmt(r.surface_change * 100, 0, "%") }]
       : []),
-    // Only when the automatic choice passed over better-ranked references.
+    // Only when the automatic choice looked at references and rejected them.
     ...(Array.isArray(r.skipped_references) && r.skipped_references.length > 0
       ? [{ label: "References rejected", value: fmt(r.skipped_references.length, 0) }]
       : []),

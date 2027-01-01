@@ -125,7 +125,7 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             # Facts about the reference, for its line in the details (no reason to doubt a result).
             "reference_other_orbit": _differs(result, lambda s: s.relative_orbit),
             "reference_other_tile": _differs(result, lambda s: mgrs_tile(s.scene_id)),
-            # Pixel check of the reference (ALGO 9) and the better-ranked ones it rejected.
+            # Pixel check of the reference (ALGO 9) and the days that failed it.
             "reference_coverage": quality.coverage if quality else None,
             "reference_changed_fraction": quality.changed_fraction if quality else None,
             "skipped_references": [

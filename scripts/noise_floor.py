@@ -10,13 +10,14 @@ the floor is an *upper bound on trustworthiness*, the conservative direction).
 Live EE, run manually with real auth (never in CI):
 
     OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py            # print only
-    OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py --freeze   # write v5 JSON
+    OPENEARTH_EE_TESTS=1 uv run python scripts/noise_floor.py --freeze   # write v6 JSON
 
-``--freeze`` writes ``packages/api/src/openearth_api/data/noise_floor_v5.json``
+``--freeze`` writes ``packages/api/src/openearth_api/data/noise_floor_v6.json``
 (packaged, served by the API without scripts/ at runtime). The floor is versioned
-and append-only: v1 is ALGO 6, v2 is ALGO 7, v3 is ALGO 8, v4 is ALGO 9, and **v5** is
-ALGO 15. v1 to v4 use one reference scene, v5 the composite, on the same targets as v4; the API
-reads a detection against v4 or v5, by the reference it was made with. ALGO 8 itself does
+and append-only: v1 is ALGO 6, v2 is ALGO 7, v3 is ALGO 8, v4 is ALGO 9, v5 is ALGO 15, and
+**v6** is ALGO 17. v1 to v4 use one reference scene, v5 and v6 the composite, on the same targets
+as v4; v6 without the days that fail the pixel check. The Lab shows v4 or v6, by the kind of
+reference a run will use. ALGO 8 itself does
 not move these runs (they give no source point, and it only changes source anchoring);
 v3 exists because the automatic reference picker has collapsed tile copies of one
 overpass since v2 was frozen, so many pairs now difference against another product.
@@ -24,7 +25,7 @@ ALGO 9 moves a pair only where the automatic reference was cloudy or incomplete 
 Schema:
 
     {
-      "version": 5,
+      "version": 6,
       "provenance": {git_hash, lut_version, run_utc, window, n_targets_per_site},
       "detect_params": {reference_mode, k_sigma, min_area_px, mc_seed, mc_n},
       "method_note": "...", "honesty_note": "...",

@@ -6,7 +6,8 @@ interface ReferenceMemberView {
   amf: number;
 }
 
-/** The MBMP reference: one scene id, or the composite's medianed members (date, Δt, AMF). */
+/** The MBMP reference: one scene id, or the composite's medianed members (date, Δt, AMF), and
+ * the days that were looked at and left out. */
 export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
   if (detail.method !== "mbmp" || !detail.reference_scene_id) return null;
 
@@ -41,18 +42,18 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
               ))}
             </tbody>
           </table>
-          {leftOut.length ? (
-            <p className="muted small">
-              Left out, because clouded, changed or incomplete here:{" "}
-              {leftOut.map((s) => s.scene_id.slice(0, 8)).join(", ")}
-            </p>
-          ) : null}
         </>
       ) : (
         <p className="muted small">
           Single scene ({pinned ? "pinned" : "auto-selected"}): {detail.reference_scene_id}
         </p>
       )}
+      {leftOut.length ? (
+        <p className="muted small">
+          Left out, because clouded, changed or incomplete here:{" "}
+          {leftOut.map((s) => s.scene_id.slice(0, 8)).join(", ")}
+        </p>
+      ) : null}
       {elsewhere.length ? (
         <p className="muted small">
           From another {elsewhere.join(" and ")} than the target, which adds a little noise.

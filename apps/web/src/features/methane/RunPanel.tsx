@@ -104,9 +104,9 @@ export function RunPanel() {
               <p className="muted small">
                 Automatic choice. In a test on new images of known sources it found a third more
                 plumes than a single scene, with about as many false hits. Scenes that are clouded
-                or look different from the target are left out. Where the ground changes within
-                weeks, a false hit can still read very high. A run takes three to four times as
-                long.
+                or look different from the target are left out; if fewer than three remain, a single
+                scene is used. Where the ground changes within weeks, a false hit can still read
+                very high. A run takes three to four times as long.
               </p>
             ) : reference === "auto" ? (
               <p className="muted small">

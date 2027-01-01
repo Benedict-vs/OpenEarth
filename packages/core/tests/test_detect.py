@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -839,11 +841,16 @@ def test_surface_change_flag(monkeypatch: pytest.MonkeyPatch, sooty: bool) -> No
 
 
 def _install_reference_series(
-    monkeypatch: pytest.MonkeyPatch, spoil: dict[str, str], n_candidates: int = 7
+    monkeypatch: pytest.MonkeyPatch,
+    spoil: dict[str, str | tuple[slice, slice]],
+    n_candidates: int = 7,
+    refs: list[S2Scene] | None = None,
 ) -> tuple[list[S2Scene], list[str]]:
-    """References 5, 10, … days before the target; *spoil* maps scene_id → cloud | half."""
+    """References 2, 4, … days before the target, or *refs*. *spoil* maps scene_id → clouded
+    share or clouded pixels, or "half": no data in the eastern half."""
     target = _target_scene()
-    refs = [_member(f"R{i}", 19 - 2 * i) for i in range(1, n_candidates + 1)]
+    if refs is None:
+        refs = [_member(f"R{i}", 19 - 2 * i) for i in range(1, n_candidates + 1)]
     fetched: list[str] = []
 
     def fake_fetch_chip(scene: S2Scene, bbox: BBox, **_k: object) -> RetrievalChip:
@@ -855,6 +862,8 @@ def _install_reference_series(
         if defect == "half":
             for band in chip.bands.values():
                 band[:, _SHAPE[1] // 2 :] = 0.0
+        elif isinstance(defect, tuple):
+            chip.bands["B2"][defect] += 0.3
         elif defect is not None:
             rows = int(_SHAPE[0] * float(defect))
             chip.bands["B2"][:rows] += 0.3
@@ -905,23 +914,159 @@ def test_a_composite_leaves_out_days_that_fail_the_pixel_check(
     assert not {"incomplete_reference", "reference_mismatch"} & set(result.flags)
 
 
+def test_the_days_left_out_change_nothing_in_the_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Neither their pixels nor their sun angle: as if they had not been in the archive."""
+    days = [_member(f"R{i}", 19 - 2 * i, sun_zenith=38.0 + i) for i in (2, 3, 5)]
+    bad = [_member("R1", 17, sun_zenith=60.0), _member("R4", 11, sun_zenith=65.0)]
+    results = []
+    for refs in ([*days, *bad], days):
+        _install_reference_series(monkeypatch, {"R1": "0.5", "R4": "half"}, refs=refs)
+        fetch = detect_mod.fetch_chip
+
+        def fetch_with_noise(
+            scene: S2Scene, bbox: BBox, fetch: Callable[..., RetrievalChip] = fetch
+        ) -> RetrievalChip:
+            chip = fetch(scene, bbox)
+            rng = np.random.default_rng(sum(scene.scene_id.encode()))
+            chip.bands["B12"] *= 1.0 + rng.normal(0.0, 0.003, _SHAPE).astype(np.float32)
+            return chip
+
+        monkeypatch.setattr(detect_mod, "fetch_chip", fetch_with_noise)
+        results.append(analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50, seed=1)))
+    with_bad, without = results
+    assert [s.scene_id for s in with_bad.skipped_references] == ["R1", "R4"]
+    assert with_bad.plume.n_pixels > 0
+    np.testing.assert_array_equal(with_bad.delta_omega, without.delta_omega)
+    np.testing.assert_array_equal(with_bad.plume.mask, without.plume.mask)
+    assert with_bad.emission.q_kg_h == without.emission.q_kg_h
+    assert with_bad.composite_amf_spread == without.composite_amf_spread
+    assert with_bad.reference_members == without.reference_members
+    assert with_bad.flags == without.flags
+
+
+def test_a_left_out_day_is_stored_with_what_was_wrong(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_reference_series(monkeypatch, {"R1": "0.5", "R4": "half"})
+    clouded, half = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50)).skipped_references
+    assert (clouded.coverage, clouded.changed_fraction) == (1.0, pytest.approx(0.5))
+    assert (half.coverage, half.changed_fraction) == (pytest.approx(0.5), 0.0)
+
+
+# A cloud of 11 % of the chip, but 15 % of what lies within 1 km of a source in the corner.
+_CORNER = (slice(0, 20), slice(0, 20))
+
+
 @pytest.mark.parametrize(
-    ("n_clouded", "used", "flagged"),
-    [(3, "R4", False), (5, "R1", True)],  # with five, the first is as good as any
+    ("mode", "used_without", "used_with"),
+    [("composite", ["R1", "R2", "R3", "R4", "R5"], ["R4"]), ("single", ["R1"], ["R4"])],
+)
+def test_a_day_clouded_at_the_source_does_not_count(
+    monkeypatch: pytest.MonkeyPatch, mode: str, used_without: list[str], used_with: list[str]
+) -> None:
+    _install_reference_series(monkeypatch, {"R1": _CORNER, "R2": _CORNER, "R3": _CORNER})
+    for source, used in ((None, used_without), (_lonlat_of(0, 0), used_with)):
+        result = analyze(
+            _BBOX,
+            _target_scene().scene_id,
+            reference_mode=mode,  # type: ignore[arg-type]
+            source_lonlat=source,
+            mc=McParams(n=50),
+        )
+        assert result.reference is not None
+        days = [m.scene_id for m in result.reference_members] or [result.reference.scene_id]
+        assert days == used
+        assert "reference_mismatch" not in result.flags
+
+
+@pytest.mark.parametrize(
+    ("edges", "source", "flagged"),
+    [
+        ((0, 3, 6, 9), None, True),  # 15 % of the chip in the median, 10 % on each day
+        ((0, 2, 4, 7), None, False),  # 12 % in the median
+        ((0, 2, 4, 7), (0, 0), True),  # 14 % within 1 km of the source
+    ],
+)
+def test_the_finished_median_is_checked_once_more(
+    monkeypatch: pytest.MonkeyPatch,
+    edges: tuple[int, int, int, int],
+    source: tuple[int, int] | None,
+    flagged: bool,
+) -> None:
+    """Three days pass, but each strip is clouded on two of them, so it stays in the median."""
+    _install_reference_series(monkeypatch, {}, n_candidates=3)
+    fetch = detect_mod.fetch_chip
+    strips = [slice(a, b) for a, b in itertools.pairwise(edges)]
+
+    def fetch_with_strips(scene: S2Scene, bbox: BBox) -> RetrievalChip:
+        chip = fetch(scene, bbox)
+        for i, strip in enumerate(strips, 1):
+            if scene.scene_id.startswith("R") and scene.scene_id != f"R{i}":
+                chip.bands["B2"][strip] += 0.3
+        return chip
+
+    monkeypatch.setattr(detect_mod, "fetch_chip", fetch_with_strips)
+    result = analyze(
+        _BBOX,
+        _target_scene().scene_id,
+        source_lonlat=_lonlat_of(*source) if source else None,
+        mc=McParams(n=50),
+    )
+    assert len(result.reference_members) == 3
+    assert ("reference_mismatch" in result.flags) is flagged
+
+
+def test_a_day_that_cannot_be_downloaded_fails_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Else the same request would give another median the next time."""
+    _install_reference_series(monkeypatch, {})
+    fetch = detect_mod.fetch_chip
+
+    def broken(scene: S2Scene, bbox: BBox) -> RetrievalChip:
+        if scene.scene_id == "R3":
+            raise RetrievalError("no answer")
+        return fetch(scene, bbox)
+
+    monkeypatch.setattr(detect_mod, "fetch_chip", broken)
+    with pytest.raises(RetrievalError, match="no answer"):
+        analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+
+
+@pytest.mark.parametrize(
+    ("clouded", "used", "flagged"),
+    [
+        (["R1", "R2", "R3"], "R4", False),
+        (["R2", "R3", "R4"], "R1", False),  # the search stops at R1, the others were seen before
+        (["R1", "R2", "R3", "R4", "R5"], "R1", True),  # the first is as good as any
+    ],
 )
 def test_a_composite_with_too_few_clear_days_gives_way_to_a_single_one(
-    monkeypatch: pytest.MonkeyPatch, n_clouded: int, used: str, flagged: bool
+    monkeypatch: pytest.MonkeyPatch, clouded: list[str], used: str, flagged: bool
 ) -> None:
-    spoil = {f"R{i}": "0.5" for i in range(1, n_clouded + 1)}
-    _refs, fetched = _install_reference_series(monkeypatch, spoil)
+    _refs, fetched = _install_reference_series(monkeypatch, dict.fromkeys(clouded, "0.5"))
     result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
     assert "composite_reference_unavailable" in result.flags
     assert result.reference_mode == "single"
     assert result.reference_members == []
     assert result.reference is not None
     assert result.reference.scene_id == used
+    assert [s.scene_id for s in result.skipped_references] == [d for d in clouded if d != used]
     assert ("reference_mismatch" in result.flags) is flagged
     assert fetched[1:] == ["R1", "R2", "R3", "R4", "R5"]  # no day is downloaded twice
+
+
+def test_a_day_that_has_passed_is_used_before_one_that_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Clouded days of the other satellite rank above the only clear day of the composite."""
+    days = [_member(f"R{i}", 19 - 2 * i) for i in range(1, 6)]
+    other = [replace(_member(f"B{i}", 20 - 2 * i), spacecraft="Sentinel-2B") for i in range(1, 5)]
+    spoil = dict.fromkeys(["R1", "R2", "R3", "R4", "B1", "B2", "B3", "B4"], "0.5")
+    _refs, fetched = _install_reference_series(monkeypatch, spoil, refs=[*days, *other])
+    result = analyze(_BBOX, _target_scene().scene_id, mc=McParams(n=50))
+    assert "composite_reference_unavailable" in result.flags
+    assert result.reference is not None
+    assert result.reference.scene_id == "R5"
+    assert "reference_mismatch" not in result.flags
+    assert {s.scene_id for s in result.skipped_references} == {"R1", "R2", "R3", "R4", "B1"}
+    assert sorted(fetched[1:]) == ["B1", "R1", "R2", "R3", "R4", "R5"]
 
 
 def test_least_bad_reference_is_used_and_flagged_when_none_is_usable(
