@@ -6,7 +6,7 @@ import json
 import time
 import weakref
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -18,7 +18,7 @@ from openearth.ee.pixels import grid_for
 from openearth.geometry import BBox
 from openearth.methane.channels import CHANNELS
 from openearth.methane.retrieval import RetrievalChip
-from openearth.methane.scenes import S2Scene
+from openearth.methane.scenes import S2Scene, pick_reference
 from openearth.methane.wind import WindSample
 from openearth_api.deps import ensure_ee
 from openearth_api.services import ml as svc_ml
@@ -347,7 +347,7 @@ def test_ml_scan_frees_a_scene_before_fetching_the_next(
     assert alive_at_fetch == [0, 0]
 
 
-def test_ml_scan_refuses_sentinel_2c_without_fetching_it(
+def test_ml_scan_leaves_sentinel_2c_out_as_target_and_as_reference(
     client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fetched: list[str] = []
@@ -356,8 +356,16 @@ def test_ml_scan_refuses_sentinel_2c_without_fetching_it(
         fetched.append(scene.scene_id)
         return _chip(scene)
 
-    scenes = [_scene("A"), replace(_scene("C"), spacecraft="Sentinel-2C")]
-    monkeypatch.setattr(svc_ml, "list_scenes", lambda *a, **k: scenes)
+    target = _scene("A")
+    nearby_2c = replace(_scene("C"), spacecraft="Sentinel-2C", time=target.time + timedelta(days=2))
+    reference = replace(_scene("REF"), time=target.time + timedelta(days=20))
+
+    def list_scenes(*_a: Any, **kwargs: Any) -> list[S2Scene]:
+        pool = [reference] if "max_cloud" in kwargs else []  # the second search, for references
+        return [target, nearby_2c, *pool]
+
+    monkeypatch.setattr(svc_ml, "list_scenes", list_scenes)
+    monkeypatch.setattr(svc_ml, "pick_reference", pick_reference)
     monkeypatch.setattr(svc_ml, "fetch_chip", fetch)
     site_id = client.get("/api/methane/sites").json()[0]["id"]
     resp = client.post(
