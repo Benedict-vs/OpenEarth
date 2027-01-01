@@ -59,7 +59,7 @@ export function AnalysisAreaControls() {
       </p>
 
       <div className="analysis-area-head source-head">
-        <span title="Optional known emitter location. The plume must touch it (±60 m); otherwise the result carries the warning “Not at your source” instead of silently reporting the strongest blob elsewhere.">
+        <span title="Optional known emitter location. With a comparison image, a test made for known sources decides whether a plume starts there (±60 m), and measures it. A mark elsewhere carries the warning “Not at your source”.">
           Source point <span className="muted">(optional)</span>
         </span>
         <button
@@ -84,7 +84,7 @@ export function AnalysisAreaControls() {
       ) : (
         <p className="muted small">
           {source
-            ? "The plume must touch this point (±60 m); otherwise it is flagged and the distance is shown."
+            ? "With a comparison image, a separate test decides whether a plume starts at this point (±60 m). A mark elsewhere is flagged, with its distance."
             : "Without one, the strongest blob anywhere in the area is reported."}
           {source ? (
             <>

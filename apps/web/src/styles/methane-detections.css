@@ -101,6 +101,12 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.numbers-table .row-note td {
+  text-align: left;
+  color: var(--muted);
+  line-height: 1.45;
+  padding: 0 0 6px;
+}
 .mc-histogram {
   height: 160px;
   width: 100%;

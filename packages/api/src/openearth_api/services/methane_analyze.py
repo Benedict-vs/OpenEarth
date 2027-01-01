@@ -76,7 +76,7 @@ def _xch4_max(result: DetectionResult) -> float | None:
 def _mask_domain(result: DetectionResult) -> str:
     """The field the footprint was drawn on.
 
-    Since ALGO 18 a mark at the source is always the source test's own, where that test could
+    Since ALGO 19 a mark at the source is always the source test's own, where that test could
     be asked: it is drawn on the cleaned signal. Every other footprint comes from the mask rule."""
     if result.source_score is not None and result.plume.source_hit:
         return "source_signal"
@@ -151,7 +151,7 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             "shape_score": result.shape.score if result.shape else None,
             "visible_q50_t_h": result.shape.q50_t_h if result.shape else None,
             "visible_q90_t_h": result.shape.q90_t_h if result.shape else None,
-            # The source test (ALGO 18), which decides whether there is a plume at the source.
+            # The source test (ALGO 19), which decides whether there is a plume at the source.
             "source_score": result.source_score,
             "reference_scene_ids": [m.scene_id for m in result.reference_members],
             "reference_members": [

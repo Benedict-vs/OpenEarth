@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import dataclasses
+import io
+import json
 import time
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -197,7 +199,10 @@ def _canned_result(with_plume: bool = True) -> Any:
 @pytest.fixture
 def analyze_ready(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     app.dependency_overrides[ensure_ee] = lambda: None
-    monkeypatch.setattr(svc_analyze, "analyze", lambda *a, **k: _canned_result(with_plume=True))
+    result = _canned_result(with_plume=True)
+    at_source = dataclasses.replace(result.plume, source_hit=True)
+    result = dataclasses.replace(result, plume=at_source, source_score=6.0)
+    monkeypatch.setattr(svc_analyze, "analyze", lambda *a, **k: result)
 
 
 def test_analyze_flow_end_to_end(client: TestClient, analyze_ready: None) -> None:
@@ -242,6 +247,10 @@ def test_analyze_flow_end_to_end(client: TestClient, analyze_ready: None) -> Non
     # Array download
     npz = client.get(f"/api/methane/detections/{det_id}/array.npz")
     assert npz.status_code == 200
+    # The file goes on without the row, so it says itself what its outline was drawn on.
+    with np.load(io.BytesIO(npz.content)) as arrays:
+        stored = json.loads(str(arrays["params"]))
+    assert stored["mask_domain"] == detail["params"]["mask_domain"] == "source_signal"
 
     # PATCH status/notes
     patched = client.patch(
@@ -572,8 +581,6 @@ def test_validation_import_dedupes_and_survives_bad_files(client: TestClient) ->
 
 
 def _square(west: float, south: float = 38.0, size: float = 0.01) -> str:
-    import json
-
     east, north = west + size, south + size
     ring = [[west, north], [east, north], [east, south], [west, south], [west, north]]
     geometry = {"type": "MultiPolygon", "coordinates": [[ring]]}
@@ -582,8 +589,6 @@ def _square(west: float, south: float = 38.0, size: float = 0.01) -> str:
 
 
 def _seed_physics(engine: Any, scene_id: str, *, outline: str | None, run: int = 0) -> None:
-    import json
-
     from sqlmodel import Session
 
     row = _detection_row(f"phys_{scene_id}_{run}", 1)
@@ -636,8 +641,6 @@ def test_physics_agrees_only_where_it_marks_the_same_ground(tmp_path: Path) -> N
 
 
 def test_a_flag_the_app_no_longer_shows_is_dropped_from_stored_runs(tmp_path: Path) -> None:
-    import json
-
     from sqlmodel import Session
 
     engine = create_db_engine(tmp_path / "retired.db")
@@ -708,8 +711,6 @@ def test_stored_contamination_flag_shows_only_where_it_is_about_the_mark(
     other_flags: list[str],
     shown: bool,
 ) -> None:
-    import json
-
     from sqlmodel import Session
 
     engine = create_db_engine(tmp_path / "contamination.db")

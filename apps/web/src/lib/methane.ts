@@ -94,6 +94,8 @@ export interface NumberRow {
   value: string;
   /** Tooltip on the label, for a row that is easy to misread. */
   hint?: string;
+  /** Shown under the row: what a reader must not miss. */
+  note?: string;
 }
 
 function fmt(value: unknown, digits = 2, unit = ""): string {
@@ -122,8 +124,8 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     {
       label: "Q (median)",
       value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h),
-      // Measured for outlines of the source test only.
-      ...(r.mask_domain === "source_signal" ? { hint: SOURCE_RATE_TOOLTIP } : {}),
+      // No other rate was measured there.
+      ...(measuredAtSource(detail) ? { hint: SOURCE_RATE_TOOLTIP, note: SOURCE_RATE_NOTE } : {}),
     },
     { label: "IME", value: fmt(detail.ime_kg, 1, "kg") },
     { label: "Plume length L", value: fmt(r.l_m, 0, "m") },
@@ -131,8 +133,13 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
     { label: "U10 ± σ", value: `${fmt(r.u10_ms, 1)} ± ${fmt(r.sigma_u10_ms, 1)} m/s` },
     { label: "Wind from", value: fmt(detail.wind_from_deg, 0, "°") },
     { label: "ΔXCH4 max", value: fmt(detail.xch4_max_ppb, 0, "ppb") },
-    { label: "c (target)", value: fmt(calib.c_target, 4) },
-    { label: "c (reference)", value: fmt(calib.c_ref, 4) },
+    // The band ratio of each image. At a known source the rate does not rest on them.
+    ...(measuredAtSource(detail)
+      ? []
+      : [
+          { label: "c (target)", value: fmt(calib.c_target, 4) },
+          { label: "c (reference)", value: fmt(calib.c_ref, 4) },
+        ]),
     // Only when a source point was given: how far the reported mask is from it.
     ...(typeof r.source_distance_m === "number"
       ? [{ label: "Source → mask", value: fmt(r.source_distance_m, 0, "m") }]
@@ -165,9 +172,16 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
   ];
 }
 
-/** What the ± of a rate at a known source leaves out (docs/methane_methods.md §8.12). */
+/** The source test drew the outline and gave the rate, not the mask rule. */
+function measuredAtSource(detail: DetectionDetail): boolean {
+  return (detail.result as Record<string, unknown> | null)?.mask_domain === "source_signal";
+}
+
+/** How rates at a known source did in the test (docs/methane_methods.md §8.12). */
+const SOURCE_RATE_NOTE =
+  "Rates at a known source tend to read high: half of the plumes found in our test read more than 1.28 times UNEP's rate. The ± does not include this.";
 const SOURCE_RATE_TOOLTIP =
-  "the ± covers errors of the wind, the outline's threshold, the noise and the formula. It does not cover that our rates tend to read high: in our test at known sources half of them were more than 1.28 times UNEP's. UNEP's rate lay within the ± for 58% of the plumes, below it for 33% and above it for 9%";
+  "the ± covers the wind, the formula and part of the noise. UNEP's rate lay within it for 58% of the plumes found in our test, below it for 33% and above it for 9%";
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =

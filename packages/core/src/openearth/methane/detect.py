@@ -693,7 +693,9 @@ def analyze(
     With *source_lonlat* and a reference, the source test (``source_plume``, §8.12) decides
     whether there is a plume at the source, and draws and measures it on its own signal. A mark
     of the mask rule at the source that the test does not take for a plume is dropped (``flags``
-    gains ``'source_mark_rejected'``).
+    gains ``'source_mark_rejected'``). A plume it finds but cannot outline gets no rate
+    (``'source_plume_not_outlined'``). With too little data around the source to ask it, the mask
+    rule stands alone (``'source_test_unavailable'``).
     No plume above threshold is a valid result (``flags`` gains ``'no_plume'``),
     not an exception.
     """
@@ -799,10 +801,16 @@ def analyze(
     else:
         emission, plume = measure(delta_omega, mask_field=mask_delta_omega)
         measured = t_pass
-        if view is not None and plume.source_hit:
-            # Something stands out at the source, but it does not look like a plume from it.
-            # Measuring it all the same gave most of the very large false rates (§8.12).
+        if at_source is not None:
+            flags.append("source_plume_not_outlined")
+        elif view is not None and plume.source_hit:
             flags.append("source_mark_rejected")
+        elif view is None and reference is not None and source_rc is not None:
+            flags.append("source_test_unavailable")
+        if view is not None and plume.source_hit:
+            # Something stands out at the source, but the source test does not take it for a
+            # plume, or cannot outline one. Measured all the same, changed ground under the
+            # source read more than 100 t/h on 6 of 999 days without a plume (§8.12).
             nothing = PlumeMask(np.zeros_like(plume.mask), plume.sigma, k_sigma, 0, 0.0)
             emission, plume = measure(delta_omega, outline=lambda _k: nothing)
 

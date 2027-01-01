@@ -19,6 +19,7 @@ import {
   tagCounts,
 } from "./feedFilter";
 import {
+  NOISE_FLOOR_TOOLTIP,
   detectionNumbers,
   disagreementBadge,
   formatEmission,
@@ -371,8 +372,31 @@ it("says that a rate at a known source tends to read high, and nothing of the so
       result: { mask_domain },
     } as unknown as DetectionDetail).find((r) => r.label === "Q (median)");
   expect(rate("source_signal")?.value).toBe("5.0 ± 1.9 t/h");
-  expect(rate("source_signal")?.hint).toMatch(/1\.28 times UNEP's.*58%.*below it for 33%/);
+  expect(rate("source_signal")?.hint).toMatch(
+    /part of the noise.*58% of the plumes found.*below it for 33% and above it for 9%/,
+  );
   expect(rate("frozen_lut_delta_omega")?.hint).toBeUndefined();
+  // docs/methane_methods.md §8.12. Shown under the rate, not only on hover.
+  expect(rate("source_signal")?.note).toMatch(
+    /half of the plumes found.*more than 1\.28 times UNEP's rate.*± does not include this/,
+  );
+  expect(rate("frozen_lut_delta_omega")?.note).toBeUndefined();
+});
+
+it("leaves out the band ratios where the rate does not rest on them", () => {
+  const labels = (mask_domain: string) =>
+    detectionNumbers({
+      flags: [],
+      result: { mask_domain, calibration: { c_target: 1.01, c_ref: 1.02 } },
+    } as unknown as DetectionDetail).map((r) => r.label);
+  expect(labels("frozen_lut_delta_omega")).toEqual(
+    expect.arrayContaining(["c (target)", "c (reference)"]),
+  );
+  expect(labels("source_signal").filter((l) => l.startsWith("c ("))).toEqual([]);
+});
+
+it("says that the noise floor was measured without a source point", () => {
+  expect(NOISE_FLOOR_TOOLTIP).toMatch(/when no source point is set/);
 });
 
 it("says what a plume needs to show up", () => {
@@ -382,7 +406,9 @@ it("says what a plume needs to show up", () => {
     );
   const visible = row({ visible_q50_t_h: 5.4, visible_q90_t_h: 10.6 });
   expect(visible?.value).toBe("~5–11 t/h");
-  expect(visible?.hint).toMatch(/not a detection limit.*74 of 85.*30 of 68/);
+  expect(visible?.hint).toMatch(
+    /not a detection limit.*with a source point found 74 of 85 above.*52 of 73 between.*30 of 68 below/,
+  );
   expect(row({ visible_q50_t_h: null, visible_q90_t_h: null })).toBeUndefined();
 });
 

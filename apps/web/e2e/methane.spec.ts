@@ -26,6 +26,8 @@ async function openSite(app: Page): Promise<void> {
 
 const warnings = (app: Page) => app.getByRole("list", { name: "Warnings" });
 
+const RATE_NOTE = /Rates at a known source tend to read high.*± does not include this/;
+
 interface RunOptions {
   target?: string;
   pin?: boolean;
@@ -61,8 +63,23 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await openSite(app);
   await analyze(app, CLEAN);
   await expect(app.getByText("Visible from (simulated)")).toBeVisible();
+  // Beside the rate, not only on hover: the ± alone says too little.
+  await expect(app.getByText(RATE_NOTE)).toBeVisible();
   await expect(warnings(app)).toHaveCount(0);
   await expect(app.locator(".flag-tag")).toHaveCount(0);
+});
+
+test("the panel says what a source point changes", async ({ app }) => {
+  await openSite(app);
+  await scene(app, TARGET).click();
+  await expect(app.getByText(/strongest blob anywhere in the area/)).toBeVisible();
+  await expect(
+    app.getByText(/Away from a source point, or without one, changed ground can still give a/),
+  ).toBeVisible();
+  await app.getByLabel("Source latitude").fill(SOURCE.lat);
+  await app.getByLabel("Source longitude").fill(SOURCE.lon);
+  await app.getByLabel("Source longitude").press("Enter");
+  await expect(app.getByText(/separate test decides whether a plume starts/)).toBeVisible();
 });
 
 test("a plume too faint for the mask rule is found at its source", async ({ app }) => {
@@ -86,6 +103,7 @@ test("the same changed ground is marked when no source is given", async ({ app }
   await openSite(app);
   await analyze(app, CLEAN, { target: WET_GROUND, source: null });
   await expect(app.getByRole("list", { name: "Notes" })).toHaveCount(0);
+  await expect(app.getByText(RATE_NOTE)).toHaveCount(0);
 });
 
 test("a run that marks nothing has no warning about the ground", async ({ app }) => {

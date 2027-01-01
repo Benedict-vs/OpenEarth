@@ -46,6 +46,8 @@ describe("notes", () => {
     for (const flag of [
       "blind_ground",
       "source_mark_rejected",
+      "source_plume_not_outlined",
+      "source_test_unavailable",
       "sparse_chip",
       "source_outside_chip",
       "no_reference_mbsp_fallback",
@@ -54,6 +56,15 @@ describe("notes", () => {
       "composite_amf_spread",
     ])
       expect(notes([flag])).toEqual([expect.stringMatching(/^[A-Z].{40,}\.$/)]);
+  });
+
+  it("says that a spot without a rate can still be a plume", () => {
+    // docs/methane_methods.md §8.12: of the marks of the mask rule, how many the test drops.
+    expect(notes(["no_plume", "source_mark_rejected"])).toEqual([
+      expect.stringMatching(
+        /does not look like a plume.*can still be one.*43 of 68 false marks, and 16 of 150 real plumes/,
+      ),
+    ]);
   });
 
   it("does not speak of a single reference when there was none either", () => {
@@ -93,6 +104,7 @@ describe("notes", () => {
     ]);
     // docs/methane_methods.md §8.12: where 2C does worse has to be said.
     expect(note[0]).toMatch(/above 1\.29 times UNEP's rate \(2A and 2B: 1\.16\)/);
+    expect(note[0]).toMatch(/off by more than a factor of 1\.5, as with 2A and 2B/);
     expect(labels("no_plume")).toEqual([]);
     for (const spacecraft of ["Sentinel-2A", "Sentinel-2B"])
       expect(notes([], { spacecraft })).toEqual([]);

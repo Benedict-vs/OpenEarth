@@ -75,8 +75,8 @@ _TURN_UNIT = np.radians(60.0)
 _TURN_COST = 0.7
 # Below this speed (m/s) the direction means less and less: turns count by speed / this.
 _CALM_MS = 2.0
-# A flare, a road or a shore answers in every direction: half of the best answer across or
-# against the wind is taken off.
+# A flare or a shore answers in every direction: half of the best answer across or against the
+# wind is taken off. A new road along the wind, or one round dark patch, still passes (§8.12).
 _ASIDE_MIN = np.radians(60.0)
 _ASIDE_SHARE = 0.5
 
@@ -128,11 +128,15 @@ def _flare_halo(chip: RetrievalChip) -> NDArray[np.bool_]:
     excess = np.clip(chip.bands["B12"] - chip.bands["B11"] / _HALO_B11_SHARE, 0.0, None)
     ids = range(1, n + 1)
     strength = ndimage.sum(np.nan_to_num(excess), labels, ids)
-    rows, cols = np.mgrid[: hot.shape[0], : hot.shape[1]]
     smallest, growth, largest = _HALO_PX
+    reach = int(largest) + 1
     for (row, col), glow in zip(ndimage.center_of_mass(hot, labels, ids), strength, strict=True):
         radius = min(smallest + growth * float(np.sqrt(glow)), largest)
-        halo |= (rows - row) ** 2 + (cols - col) ** 2 <= radius**2
+        # Bright ground can count as thousands of flares, so each is drawn in its own corner.
+        top, left = max(0, int(row) - reach), max(0, int(col) - reach)
+        corner = halo[top : int(row) + reach + 1, left : int(col) + reach + 1]
+        rows, cols = np.ogrid[: corner.shape[0], : corner.shape[1]]
+        corner |= (rows + top - row) ** 2 + (cols + left - col) ** 2 <= radius**2
     return halo
 
 
@@ -220,7 +224,7 @@ class _Template:
     width: tuple[float, float]
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=1)  # about 140 MB; every area of 5 km or more has the same shape
 def _templates(
     shape: tuple[int, int],
 ) -> tuple[tuple[int, int], list[tuple[_Template, int, NDArray[np.complex128]]]]:

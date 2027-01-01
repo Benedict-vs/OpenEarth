@@ -11,6 +11,9 @@ export function PhysicsDiagnostics({ detail }: { detail: DetectionDetail }) {
   const kEntries = Object.entries(byK).sort((a, b) => Number(a[0]) - Number(b[0]));
   const hasClip = Object.keys(clip).length > 0;
 
+  // At a known source the rate comes from one cleaned signal, so there is no second image to clip.
+  const twoPasses = detail.method === "mbmp" && result.mask_domain !== "source_signal";
+
   if (!hasClip && !kEntries.length) return null;
   return (
     <div className="diagnostics">
@@ -23,7 +26,7 @@ export function PhysicsDiagnostics({ detail }: { detail: DetectionDetail }) {
               </th>
               <td>
                 target {pctFraction(clip.target_hi)} / {pctFraction(clip.target_lo)}
-                {detail.method === "mbmp"
+                {twoPasses
                   ? ` · ref ${pctFraction(clip.ref_hi)} / ${pctFraction(clip.ref_lo)}`
                   : ""}
               </td>

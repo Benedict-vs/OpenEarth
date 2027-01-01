@@ -202,7 +202,7 @@ function DetectionCard({
       </div>
       <div className="card-q">
         {noPlume ? (
-          <span className="muted">no plume ≥ kσ</span>
+          <span className="muted">no plume</span>
         ) : isMl ? (
           <span title={ML_Q_CAPTION}>
             {formatEmission(detection.q_kg_h, detection.q_sigma_kg_h, { approx: true })}

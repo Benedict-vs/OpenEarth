@@ -410,7 +410,8 @@ def test_a_blob_in_the_reference_alone_is_not_a_mark_that_looks_like_ground(
         source_lonlat=_lonlat_of(*source_rc) if source_rc else None,
         mc=McParams(n=50, seed=1),
     )
-    assert result.flags == ["no_plume"]
+    # These 60 pixels are too few for the source test, which the mask rule then replaces.
+    assert result.flags == ["source_test_unavailable"] * bool(source_rc) + ["no_plume"]
 
 
 @pytest.mark.parametrize(("darker", "flagged"), [(1.0, False), (0.5, True)])
@@ -867,7 +868,8 @@ def test_linked_mask_counts_as_at_the_source(monkeypatch: pytest.MonkeyPatch) ->
         mc=McParams(n=50, seed=1),
     )
     assert result.plume.source_linked
-    assert result.flags == []  # as often right as a direct hit (methods §8.8)
+    # No warning: as often right as a direct hit (methods §8.8).
+    assert result.flags == ["source_test_unavailable"]
     assert result.source_distance_m is not None
     assert result.source_distance_m > 200
 
@@ -1245,6 +1247,16 @@ def test_blind_ground_elsewhere_changes_neither_the_verdict_nor_the_visible_rate
     assert blind.shape.q90_t_h == pytest.approx(clear.q90_t_h, rel=0.25)
 
 
+def test_the_source_test_measures_a_plume_over_blind_ground_all_the_same(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It does not convert each image on its own, which is what bright ground spoils (§7)."""
+    clear = _shape_run(monkeypatch, (0, 0), peak=0.05)
+    blind = _shape_run(monkeypatch, (60, 125), peak=0.05)
+    assert "blind_ground" in blind.flags
+    assert blind.emission.q_kg_h == pytest.approx(clear.emission.q_kg_h, rel=0.1)
+
+
 def test_no_visible_rate_for_a_source_on_blind_ground(monkeypatch: pytest.MonkeyPatch) -> None:
     result = _shape_run(monkeypatch, (90, 125), peak=0.0)
     assert "blind_ground" in result.flags
@@ -1284,7 +1296,7 @@ def _changed_ground_run(
 def test_a_mark_that_is_no_plume_from_the_source_gets_no_rate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Most of the very large false rates were this: changed ground under the source (§8.12)."""
+    """Changed ground under the source, which the mask rule measured as a large plume (§8.12)."""
     result = _changed_ground_run(monkeypatch, source=(130, 120))
     assert result.source_score is not None
     assert "source_mark_rejected" in result.flags
