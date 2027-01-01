@@ -171,7 +171,7 @@ class DetectionResult:
     # pass, or where the field cannot be judged.
     shape: ShapeEvidence | None = None
     # Score of the source test that decides whether there is a plume at the given source
-    # (source_plume, methods §8.10). None where it cannot be asked: no source, no reference
+    # (source_plume, methods §8.11). None where it cannot be asked: no source, no reference
     # pass, or too little data around the source.
     source_score: float | None = None
 
@@ -679,7 +679,7 @@ def analyze(
     left out (§8.9). Fewer than ``COMPOSITE_MIN`` left falls back to ``'single'`` (``flags``
     gains ``'composite_reference_unavailable'``): the best-ranked scene that passes the
     same check, or the least bad of the first ``REFERENCE_ATTEMPTS``, flagged, when none does.
-    With *source_lonlat* and a reference, the source test (``source_plume``, §8.10) decides
+    With *source_lonlat* and a reference, the source test (``source_plume``, §8.11) decides
     whether there is a plume at the source, and draws and measures it on its own signal. A mark
     of the mask rule at the source that the test does not take for a plume is dropped (``flags``
     gains ``'source_mark_rejected'``).
@@ -789,7 +789,7 @@ def analyze(
         measured = t_pass
         if view is not None and plume.source_hit:
             # Something stands out at the source, but it does not look like a plume from it.
-            # Measuring it all the same gave most of the very large false rates (§8.10).
+            # Measuring it all the same gave most of the very large false rates (§8.11).
             flags.append("source_mark_rejected")
             nothing = PlumeMask(np.zeros_like(plume.mask), plume.sigma, k_sigma, 0, 0.0)
             emission, plume = measure(delta_omega, outline=lambda _k: nothing)

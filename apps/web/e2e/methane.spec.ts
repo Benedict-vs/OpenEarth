@@ -4,6 +4,8 @@ import { expect, openView, recordPosts, test } from "./fixtures";
 // The scenes and the plume come from e2e/server.py; the retrieval is the real one.
 const TARGET = "2024-07-20";
 const FAINT = "2024-07-06";
+/** No plume, but ground that changed in patches, one of them at the source. */
+const WET_GROUND = "2024-07-08";
 const CLEAN = "2024-07-10";
 const CONTAMINATED = "2024-07-15";
 const CLOUDED = "2024-07-18";
@@ -28,10 +30,11 @@ interface RunOptions {
   target?: string;
   pin?: boolean;
   source?: typeof SOURCE | null;
+  outcome?: string;
 }
 
 async function analyze(app: Page, used: string, options: RunOptions = {}): Promise<void> {
-  const { target = TARGET, pin = true, source = SOURCE } = options;
+  const { target = TARGET, pin = true, source = SOURCE, outcome = "t/h" } = options;
   await scene(app, target).click();
   if (pin) await scene(app, used).getByRole("button", { name: "Pin as reference" }).click();
   if (source) {
@@ -41,7 +44,6 @@ async function analyze(app: Page, used: string, options: RunOptions = {}): Promi
   }
   await app.getByRole("button", { name: "Run analysis" }).click();
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
-  const outcome = [FAINT, CLOUDED].includes(target) ? "no plume" : "t/h";
   await expect(app.locator(".detection-card.active")).toContainText(outcome);
   await expect(app.getByText(new RegExp(`${used.replaceAll("-", "")}T`))).toBeVisible();
 }
@@ -63,20 +65,36 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await expect(app.locator(".flag-tag")).toHaveCount(0);
 });
 
-test("a plume too faint for the mask is no plume, without a hint of one", async ({ app }) => {
+test("a plume too faint for the mask rule is found at its source", async ({ app }) => {
   await openSite(app);
   await analyze(app, CLEAN, { target: FAINT });
   await expect(warnings(app)).toHaveCount(0);
+  await expect(app.getByText(/No plume detected/)).toHaveCount(0);
+});
+
+test("changed ground at the source gets a note and no rate", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, CLEAN, { target: WET_GROUND, outcome: "no plume" });
+  await expect(app.getByRole("list", { name: "Notes" })).toContainText(
+    /does not look like a plume that starts there, so no rate is given/,
+  );
+  await expect(warnings(app)).toHaveCount(0);
   await expect(app.getByTitle(/not a detection limit/)).toHaveText("Visible from (simulated)");
+});
+
+test("the same changed ground is marked when no source is given", async ({ app }) => {
+  await openSite(app);
+  await analyze(app, CLEAN, { target: WET_GROUND, source: null });
+  await expect(app.getByRole("list", { name: "Notes" })).toHaveCount(0);
 });
 
 test("a run that marks nothing has no warning about the ground", async ({ app }) => {
   await openSite(app);
   // Without a source, and with a plume in the comparison image only.
-  await analyze(app, CONTAMINATED, { target: FAINT, source: null });
+  await analyze(app, CONTAMINATED, { target: FAINT, source: null, outcome: "no plume" });
   await expect(app.getByText(/No plume detected/)).toBeVisible();
   await expect(warnings(app)).toHaveCount(0);
-  await expect(app.locator(".flag-tag")).toHaveCount(0);
+  await expect(app.locator(".detection-card.active .flag-tag")).toHaveCount(0);
 });
 
 for (const [what, used, source, label, reason] of [

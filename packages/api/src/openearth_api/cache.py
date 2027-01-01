@@ -52,7 +52,9 @@ if TYPE_CHECKING:
 #    to masks or rates).
 # 17: a composite reference leaves out the days that fail the pixel check, and gives way to a
 #    single day when fewer than three are left (methods §8.9).
-ALGO_VERSION = 17
+# 18: at a given source, the source test decides whether there is a plume, and draws and
+#    measures it on its own signal (methods §8.11). Nothing changes without a source.
+ALGO_VERSION = 18
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

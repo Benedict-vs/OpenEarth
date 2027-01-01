@@ -45,6 +45,7 @@ describe("notes", () => {
   it("gives every other flag that is still raised a text of its own", () => {
     for (const flag of [
       "blind_ground",
+      "source_mark_rejected",
       "sparse_chip",
       "source_outside_chip",
       "no_reference_mbsp_fallback",

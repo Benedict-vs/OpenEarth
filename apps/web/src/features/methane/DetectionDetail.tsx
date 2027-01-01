@@ -56,7 +56,7 @@ export function DetectionDetail() {
         <MlCandidatePanel detail={detail} />
       ) : noPlume ? (
         <>
-          <p className="muted no-plume">No plume detected above the kσ threshold at this scene.</p>
+          <p className="muted no-plume">No plume detected in this scene.</p>
           <NumbersTable rows={visibleFromRows(detail)} />
         </>
       ) : (

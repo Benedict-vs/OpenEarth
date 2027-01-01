@@ -68,6 +68,8 @@ const WARNINGS: readonly WarningSpec[] = [
 const NOTES: Record<string, string> = {
   blind_ground:
     "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane in both images, or has no usable data. A plume over it looks weaker or vanishes. In our test plumes were still found about as often as elsewhere.",
+  source_mark_rejected:
+    "Something at the source stands out, but it does not look like a plume that starts there, so no rate is given. In our test most of the very large false rates came from such spots.",
   sparse_chip: "Less than 70% of the area has data in the target image.",
   source_outside_chip:
     "The source point lies outside the analysis area and was not used. Centre the area on the source.",

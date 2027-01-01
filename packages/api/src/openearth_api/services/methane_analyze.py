@@ -73,6 +73,16 @@ def _xch4_max(result: DetectionResult) -> float | None:
     return float(finite.max()) if finite.size else None
 
 
+def _mask_domain(result: DetectionResult) -> str:
+    """The field the footprint was drawn on.
+
+    Since ALGO 18 a mark at the source is always the source test's own, where that test could
+    be asked: it is drawn on the cleaned signal. Every other footprint comes from the mask rule."""
+    if result.source_score is not None and result.plume.source_hit:
+        return "source_signal"
+    return "frozen_lut_delta_omega"
+
+
 def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str, Any]:
     em = result.emission
     quality = result.reference_quality
@@ -93,10 +103,10 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             "wind_from_deg": em.wind_from_deg,
             "xch4_max_ppb": xch4_max,
             "n_mc": em.n_mc,
-            # The plume footprint is thresholded on the FROZEN mask-LUT ΔΩ (invariant to
-            # reporting-LUT recalibration); the mask σ and the reporting-ΔΩ noise σ are
-            # distinct populations and must not be conflated.
-            "mask_domain": "frozen_lut_delta_omega",
+            # The mask rule thresholds the FROZEN mask-LUT ΔΩ (invariant to reporting-LUT
+            # recalibration), the source test its cleaned signal. Either way the mask σ and the
+            # reporting-ΔΩ noise σ are distinct populations and must not be conflated.
+            "mask_domain": _mask_domain(result),
             "sigma_mask": result.plume.sigma,
             "sigma_noise_delta_omega": em.sigma_noise_delta_omega,
             "plume": {
@@ -140,6 +150,8 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             "shape_score": result.shape.score if result.shape else None,
             "visible_q50_t_h": result.shape.q50_t_h if result.shape else None,
             "visible_q90_t_h": result.shape.q90_t_h if result.shape else None,
+            # The source test (ALGO 18), which decides whether there is a plume at the source.
+            "source_score": result.source_score,
             "reference_scene_ids": [m.scene_id for m in result.reference_members],
             "reference_members": [
                 {
@@ -174,7 +186,7 @@ def persist_detection(
     """Write the npz artifact then the detection row (own Session, worker thread)."""
     det_id = uuid4().hex
     params = req.model_dump()
-    params["mask_domain"] = "frozen_lut_delta_omega"  # footprint from the frozen mask LUT
+    params["mask_domain"] = _mask_domain(result)
     xch4_max = _xch4_max(result)
     mask_geojson = (
         json.dumps(mask_outline_geojson(result.plume.mask, result.grid))

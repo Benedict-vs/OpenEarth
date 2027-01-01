@@ -1147,7 +1147,7 @@ def _shape_run(
 
 
 def test_a_faint_plume_at_the_source_is_found_and_measured(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The mask rule sees speckle here and gave no plume. The source test decides (§8.10)."""
+    """The mask rule sees speckle here and gave no plume. The source test decides (§8.11)."""
     result = _shape_run(monkeypatch, (0, 0), peak=0.008)
     assert result.plume.source_hit is True
     assert result.source_score is not None
@@ -1220,7 +1220,7 @@ def _changed_ground_run(
 def test_a_mark_that_is_no_plume_from_the_source_gets_no_rate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Most of the very large false rates were this: changed ground under the source (§8.10)."""
+    """Most of the very large false rates were this: changed ground under the source (§8.11)."""
     result = _changed_ground_run(monkeypatch, source=(130, 120))
     assert result.source_score is not None
     assert "source_mark_rejected" in result.flags

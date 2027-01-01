@@ -281,6 +281,24 @@ def test_a_result_says_where_its_reference_comes_from(
     assert payload["flare_distance_m"] == 212.5
 
 
+@pytest.mark.parametrize(
+    ("score", "at_source", "domain"),
+    [
+        (5.2, True, "source_signal"),
+        (1.1, False, "frozen_lut_delta_omega"),  # no plume at the source, a mark elsewhere
+        (None, True, "frozen_lut_delta_omega"),  # the source test could not be asked
+    ],
+)
+def test_a_result_says_which_signal_its_outline_was_drawn_on(
+    score: float | None, at_source: bool, domain: str
+) -> None:
+    canned = _canned_result()
+    plume = dataclasses.replace(canned.plume, source_hit=at_source)
+    result = dataclasses.replace(canned, plume=plume, source_score=score)
+    payload = svc_analyze._result_payload(result, 120.0)
+    assert (payload["source_score"], payload["mask_domain"]) == (score, domain)
+
+
 def test_analyze_requires_site_or_roi(client: TestClient, analyze_ready: None) -> None:
     resp = client.post("/api/methane/analyze", json={"target_scene_id": "x"})
     assert resp.status_code == 422  # neither site_id nor roi
