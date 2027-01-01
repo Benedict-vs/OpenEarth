@@ -50,7 +50,9 @@ if TYPE_CHECKING:
 #    result as before).
 # 16: only the flags that held up on UNEP's images are left (methods §8.8; no change
 #    to masks or rates).
-ALGO_VERSION = 16
+# 17: a composite reference leaves out the days that fail the pixel check, and gives way to a
+#    single day when fewer than three are left (methods §8.9).
+ALGO_VERSION = 17
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.
