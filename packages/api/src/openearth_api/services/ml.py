@@ -23,7 +23,6 @@ import numpy as np
 from fastapi import HTTPException
 from numpy.typing import NDArray
 
-from openearth.errors import RetrievalError
 from openearth.methane.channels import (
     ChannelStats,
     build_channels,
@@ -45,6 +44,7 @@ from openearth.methane.scenes import (
     dedupe_overpasses,
     list_scenes,
     pick_reference,
+    require_supported,
 )
 from openearth.methane.wind import GLOBAL_ERA5_HOURLY_ID, sample_wind_at
 from openearth_api.models import Detection, utcnow_iso
@@ -67,10 +67,6 @@ if TYPE_CHECKING:
     from openearth.methane.ime import EmissionEstimate
     from openearth.settings import Settings
     from openearth_api.jobs import JobContext, JobManager
-
-# Spacecraft whose images the scan reads. The retrieval covers Sentinel-2C as well, but the
-# model has only ever been checked on these two.
-SCAN_SPACECRAFT = frozenset({"Sentinel-2A", "Sentinel-2B"})
 
 # Nominal 10 m wind σ (m/s): recorded on the row but unused by the single-pass
 # point estimate (only the MC budget, a physics-tier feature, consumes it).
@@ -181,11 +177,7 @@ def _scan_scene(
     # against single-reference channels (Phase 7 aligned the serve pool to
     # training), so a composite reference would break channel parity. The
     # composite mode is a physics-analyze option only — do not thread it here.
-    if scene.spacecraft not in SCAN_SPACECRAFT:
-        raise RetrievalError(
-            f"Scene {scene.scene_id!r} is from {scene.spacecraft}, which the ML scan does not "
-            "support yet. An analysis of the single scene does."
-        )
+    require_supported(scene)
     reference = pick_reference(scene, ref_pool)
     if reference is None:
         return None

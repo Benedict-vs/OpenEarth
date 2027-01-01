@@ -6,7 +6,7 @@ import json
 import time
 import weakref
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -18,7 +18,7 @@ from openearth.ee.pixels import grid_for
 from openearth.geometry import BBox
 from openearth.methane.channels import CHANNELS
 from openearth.methane.retrieval import RetrievalChip
-from openearth.methane.scenes import S2Scene, pick_reference
+from openearth.methane.scenes import S2Scene
 from openearth.methane.wind import WindSample
 from openearth_api.deps import ensure_ee
 from openearth_api.services import ml as svc_ml
@@ -347,7 +347,7 @@ def test_ml_scan_frees_a_scene_before_fetching_the_next(
     assert alive_at_fetch == [0, 0]
 
 
-def test_ml_scan_leaves_sentinel_2c_out_as_target_and_as_reference(
+def test_ml_scan_reads_sentinel_2c_and_refuses_an_unknown_spacecraft_without_fetching_it(
     client: TestClient, scan_ready: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fetched: list[str] = []
@@ -356,16 +356,8 @@ def test_ml_scan_leaves_sentinel_2c_out_as_target_and_as_reference(
         fetched.append(scene.scene_id)
         return _chip(scene)
 
-    target = _scene("A")
-    nearby_2c = replace(_scene("C"), spacecraft="Sentinel-2C", time=target.time + timedelta(days=2))
-    reference = replace(_scene("REF"), time=target.time + timedelta(days=20))
-
-    def list_scenes(*_a: Any, **kwargs: Any) -> list[S2Scene]:
-        pool = [reference] if "max_cloud" in kwargs else []  # the second search, for references
-        return [target, nearby_2c, *pool]
-
-    monkeypatch.setattr(svc_ml, "list_scenes", list_scenes)
-    monkeypatch.setattr(svc_ml, "pick_reference", pick_reference)
+    scenes = [replace(_scene(s), spacecraft=f"Sentinel-2{s}") for s in ("A", "C", "D")]
+    monkeypatch.setattr(svc_ml, "list_scenes", lambda *a, **k: scenes)
     monkeypatch.setattr(svc_ml, "fetch_chip", fetch)
     site_id = client.get("/api/methane/sites").json()[0]["id"]
     resp = client.post(
@@ -373,11 +365,11 @@ def test_ml_scan_leaves_sentinel_2c_out_as_target_and_as_reference(
         json={"site_id": site_id, "roi": SCAN_ROI, "start": "2021-07-01", "end": "2021-08-01"},
     )
     result = _wait_succeeded(client, resp.json()["job_id"])["result"]
-    assert len(result["detection_ids"]) == 1
+    assert len(result["detection_ids"]) == 2
     (failed,) = result["failed_scenes"]
-    assert failed["scene_id"] == "C"
+    assert failed["scene_id"] == "D"
     assert "does not support yet" in failed["error"]
-    assert fetched == ["A", "REF"]
+    assert fetched == ["A", "REF", "C", "REF"]
 
 
 def test_ml_scan_failed_hit_leaves_no_array_file(

@@ -172,6 +172,7 @@ test("a Sentinel-2C scene is analysed like the others, against its own days", as
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
   await expect(app.locator(".detection-card.active")).toContainText("t/h");
   await expect(app.getByText("Composite — median of 3 same-orbit scenes.")).toBeVisible();
+  await expect(app.getByRole("list", { name: "Notes" })).toContainText(/^Sentinel-2C image\./);
   await expect(warnings(app)).toHaveCount(0);
 });
 

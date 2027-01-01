@@ -85,6 +85,15 @@ describe("notes", () => {
     expect(notes(["brand_new_flag"])).toEqual(["brand_new_flag"]);
   });
 
+  it("says for Sentinel-2C alone how its test went, also where no plume was found", () => {
+    expect(notes(["no_plume"], { spacecraft: "Sentinel-2C" })).toEqual([
+      expect.stringMatching(/40% of UNEP's plumes.*46% in 2A and 2B/),
+    ]);
+    expect(labels("no_plume")).toEqual([]);
+    for (const spacecraft of ["Sentinel-2A", "Sentinel-2B"])
+      expect(notes([], { spacecraft })).toEqual([]);
+  });
+
   it("mentions a flare as a fact, also right at the source", () => {
     expect(notes([], { n_hot_target: 0, n_hot_reference: 0 })).toEqual([]);
     expect(notes([], { n_hot_target: 16, n_hot_reference: 0, flare_distance_m: 641.3 })[0]).toMatch(
