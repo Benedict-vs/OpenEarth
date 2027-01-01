@@ -18,6 +18,9 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
   // The stored request params say whether the user pinned the reference.
   const pinned = typeof (detail.params ?? {}).reference_scene_id === "string";
 
+  const satellite = result.reference_spacecraft; // not stored before ALGO 18
+  const otherSatellite =
+    typeof satellite === "string" && satellite !== result.spacecraft ? satellite : null;
   const elsewhere = [
     result.reference_other_orbit === true ? "orbit" : null,
     result.reference_other_tile === true ? "tile" : null,
@@ -52,6 +55,12 @@ export function ReferenceBlock({ detail }: { detail: DetectionDetail }) {
         <p className="muted small">
           Left out, because clouded, changed or incomplete here:{" "}
           {leftOut.map((s) => s.scene_id.slice(0, 8)).join(", ")}
+        </p>
+      ) : null}
+      {otherSatellite ? (
+        <p className="muted small">
+          Taken by {otherSatellite}, not by the target&apos;s satellite. Their bands differ a
+          little, which can add noise.
         </p>
       ) : null}
       {elsewhere.length ? (

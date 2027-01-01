@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +15,8 @@ from openearth.methane import conversion
 from openearth.methane.constants import OMEGA_CH4_BACKGROUND_MOL_M2
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+_LUT_DIR = _REPO_ROOT / "packages" / "core" / "src" / "openearth" / "methane" / "data"
+_SPACECRAFT = ("Sentinel-2A", "Sentinel-2B", "Sentinel-2C")
 
 # Anchor values of the committed ch4_lut_v4.npz at Varon's geometry (AMF ≈ 2.305,
 # ΔΩ = 0.65 mol/m²) — our own layered-model reference for regression pinning.
@@ -20,6 +24,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 # v3's −0.036307 / −0.027335 — see docs/methane_methods.md §2), NOT estimated beforehand.
 V4_ANCHOR_M_S2A = -0.035719
 V4_ANCHOR_M_S2B = -0.026830
+
+# The grids and the 2A and 2B curves of the frozen mask table as committed before 2C ("mask-1").
+MASK_1_SHA256 = "fe7720beae18d0d72030be55f99a083579b5ca6a28739b765cb4861c55bf9640"
 
 
 @pytest.fixture(scope="module")
@@ -31,10 +38,10 @@ def lut() -> conversion.CH4Lut:
 
 
 def test_lut_structure(lut: conversion.CH4Lut) -> None:
-    assert lut.version == "5"
+    assert lut.version == "6"
     assert lut.delta_omega.shape == (651,)
     assert lut.amf.shape == (9,)
-    for name in ("Sentinel-2A", "Sentinel-2B"):
+    for name in _SPACECRAFT:
         assert lut.m[name].shape == (9, 651)
         assert np.isfinite(lut.m[name]).all()
     # Grid endpoints: ΔΩ top raised to 6.0 in v5 (fix 5) so strong plumes invert to
@@ -45,9 +52,36 @@ def test_lut_structure(lut: conversion.CH4Lut) -> None:
     assert lut.amf[-1] == pytest.approx(4.0)
 
 
-_V4_LUT_PATH = (
-    _REPO_ROOT / "packages" / "core" / "src" / "openearth" / "methane" / "data" / "ch4_lut_v4.npz"
-)
+def test_v6_is_v5_with_sentinel_2c_added(lut: conversion.CH4Lut) -> None:
+    """2A and 2B results must not move: v6 carries v5's numbers bit for bit."""
+    v5 = conversion.load_lut(_LUT_DIR / "ch4_lut_v5.npz")
+    assert set(v5.m) == {"Sentinel-2A", "Sentinel-2B"}  # a table without 2C still loads
+    np.testing.assert_array_equal(lut.delta_omega, v5.delta_omega)
+    np.testing.assert_array_equal(lut.amf, v5.amf)
+    for name, curve in v5.m.items():
+        np.testing.assert_array_equal(lut.m[name], curve)
+
+
+def test_mask_lut_keeps_its_2a_and_2b_curves() -> None:
+    """The frozen mask table got 2C added; footprints of 2A and 2B must not move."""
+    mask = conversion.load_mask_lut()
+    assert mask.version == "mask-2"
+    digest = hashlib.sha256()
+    for array in (mask.delta_omega, mask.amf, mask.m["Sentinel-2A"], mask.m["Sentinel-2B"]):
+        digest.update(array.tobytes())
+    assert digest.hexdigest() == MASK_1_SHA256
+
+
+@pytest.mark.parametrize("load", [conversion.load_lut, conversion.load_mask_lut])
+def test_sentinel_2c_lies_between_2a_and_2b(load: Callable[[], conversion.CH4Lut]) -> None:
+    """2C's B12 is centred between the two others (2191 nm; 2B 2186, 2A 2202), and so is the
+    signal the same methane gives in it: about 17 % weaker than in 2A, 10 % stronger than in 2B."""
+    table = load()
+    j = int(np.argmin(np.abs(table.delta_omega - 0.65)))
+    a, b, c = (np.abs(table.m[name][:, j]) for name in _SPACECRAFT)
+    assert np.all((b < c) & (c < a))
+    np.testing.assert_allclose(c / a, 0.83, atol=0.02)
+    np.testing.assert_allclose(c / b, 1.10, atol=0.02)
 
 
 def test_v5_shared_subgrid_identical_to_v4(lut: conversion.CH4Lut) -> None:
@@ -57,8 +91,7 @@ def test_v5_shared_subgrid_identical_to_v4(lut: conversion.CH4Lut) -> None:
     subgrid must be bit-identical. A divergence means the HAPI line-list inputs
     drifted between v4 and the v5 regeneration — the tripwire that says do not freeze.
     """
-    v4 = conversion.load_lut(_V4_LUT_PATH)
-    assert lut.version == "5"
+    v4 = conversion.load_lut(_LUT_DIR / "ch4_lut_v4.npz")
     assert v4.version == "4"
     n = v4.delta_omega.size  # 351
     np.testing.assert_array_equal(lut.delta_omega[:n], v4.delta_omega)  # bit-identical grid
@@ -96,12 +129,12 @@ def test_load_lut_is_cached(lut: conversion.CH4Lut) -> None:
 def test_m_zero_at_zero_enhancement(lut: conversion.CH4Lut) -> None:
     j0 = int(np.argmin(np.abs(lut.delta_omega)))
     assert lut.delta_omega[j0] == pytest.approx(0.0)
-    for name in ("Sentinel-2A", "Sentinel-2B"):
+    for name in _SPACECRAFT:
         assert np.allclose(lut.m[name][:, j0], 0.0, atol=1e-12)
 
 
 def test_m_strictly_decreasing_in_delta_omega(lut: conversion.CH4Lut) -> None:
-    for name in ("Sentinel-2A", "Sentinel-2B"):
+    for name in _SPACECRAFT:
         for row in lut.m[name]:
             assert np.all(np.diff(row) < 0)
 
@@ -109,7 +142,7 @@ def test_m_strictly_decreasing_in_delta_omega(lut: conversion.CH4Lut) -> None:
 def test_abs_m_increasing_in_amf(lut: conversion.CH4Lut) -> None:
     # At a fixed strong enhancement, deeper slant path ⇒ larger |signal|.
     j = int(np.argmin(np.abs(lut.delta_omega - 1.0)))
-    for name in ("Sentinel-2A", "Sentinel-2B"):
+    for name in _SPACECRAFT:
         col = np.abs(lut.m[name][:, j])
         assert np.all(np.diff(col) > 0)
 
@@ -154,7 +187,7 @@ def test_v4_regression_pin(lut: conversion.CH4Lut) -> None:
 
 
 def test_forward_invert_round_trip(lut: conversion.CH4Lut) -> None:
-    for sat in ("Sentinel-2A", "Sentinel-2B"):
+    for sat in _SPACECRAFT:
         do, m = conversion.forward_signal(lut, sat, 2.5)
         recovered = conversion.invert_fractional_signal(m, lut, sat, 2.5)
         # Interior only (the ends clip by design).
@@ -288,3 +321,38 @@ def test_top_hat_identity_unchanged_under_constant_solar() -> None:
     m = gen.band_fractional_signal(nu, weight, tau_bg, k, delta_omega, amf)
     expected = np.exp(-amf * delta_omega * 1e-21 * gen.AVOGADRO_PER_MOL * 1e-4) - 1.0
     assert m == pytest.approx(expected, rel=1e-6)
+
+
+def test_band_centres_of_the_three_spacecraft() -> None:
+    """Weighted B12 centres that ESA gives in the same document as the curves (TN-15-0007, 4.0)."""
+    csv = _REPO_ROOT / "scripts" / "data" / "s2_srf_b11_b12.csv"
+    rows = [line for line in csv.read_text().splitlines() if not line.startswith("#")]
+    table = np.genfromtxt(rows, delimiter=",", names=True)
+    wavelength = table["wavelength_nm"]
+    for column, centre in (("s2a_b12", 2202.37), ("s2b_b12", 2185.71), ("s2c_b12", 2191.27)):
+        got = float(np.sum(wavelength * table[column]) / np.sum(table[column]))
+        assert got == pytest.approx(centre, abs=0.02), column
+
+
+def test_a_new_run_keeps_the_committed_2a_and_2b_curves(tmp_path: Path) -> None:
+    gen = _load_generator()
+    grid = -np.linspace(0.01, 0.2, 12).reshape(3, 4)
+    committed = tmp_path / "old.npz"
+    np.savez(committed, m_s2a=grid, m_s2b=2 * grid)
+    fresh = {"s2a": grid * (1 + 1e-11), "s2b": 2 * grid, "s2c": 3 * grid}
+    kept = gen.keep_committed_curves(fresh, committed)
+    np.testing.assert_array_equal(kept["s2a"], grid)
+    np.testing.assert_array_equal(kept["s2c"], 3 * grid)
+    for key, other in (("s2a", grid * 1.001), ("s2b", grid[:2])):
+        with pytest.raises(SystemExit, match=rf"^{key}: this run does not reproduce old\.npz"):
+            gen.keep_committed_curves(fresh | {key: other}, committed)
+
+
+@pytest.mark.parametrize("key", ["m_s2a", "m_s2b"])
+def test_a_table_without_2a_or_2b_is_refused(tmp_path: Path, key: str) -> None:
+    with np.load(_LUT_DIR / "ch4_lut_v5.npz", allow_pickle=False) as npz:
+        arrays = {name: npz[name] for name in npz.files if name != key}
+    path = tmp_path / "damaged.npz"
+    np.savez(path, **arrays)
+    with pytest.raises(KeyError, match=key):
+        conversion.load_lut(path)

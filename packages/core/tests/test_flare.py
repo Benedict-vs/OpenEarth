@@ -17,7 +17,7 @@ def _uniform(shape: tuple[int, int], r8a: float, r11: float, r12: float) -> dict
     }
 
 
-@pytest.mark.parametrize("spacecraft", ["Sentinel-2A", "Sentinel-2B"])
+@pytest.mark.parametrize("spacecraft", ["Sentinel-2A", "Sentinel-2B", "Sentinel-2C"])
 def test_nhi_translation_math_matches_hand_computed_radiances(spacecraft: str) -> None:
     e = SOLAR_IRRADIANCE[spacecraft]
     bands = _uniform((5, 5), r8a=0.4, r11=0.35, r12=0.30)  # ordinary bright desert
@@ -39,6 +39,16 @@ def test_nhi_translation_math_matches_hand_computed_radiances(spacecraft: str) -
     mask = nhi_hot_mask(bands, spacecraft, dilate=False)
     assert mask[2, 2]
     assert int(mask.sum()) == 1
+
+
+@pytest.mark.parametrize(
+    ("spacecraft", "threshold"),
+    [("Sentinel-2A", 2.881), ("Sentinel-2B", 2.816), ("Sentinel-2C", 2.833)],
+)
+def test_swir_threshold_of_each_spacecraft(spacecraft: str, threshold: float) -> None:
+    """E11/E12 from the irradiances in each satellite's own product metadata."""
+    e = SOLAR_IRRADIANCE[spacecraft]
+    assert e["B11"] / e["B12"] == pytest.approx(threshold, abs=5e-4)
 
 
 def test_nhi_reflectance_floor_suppresses_dark_pixels() -> None:

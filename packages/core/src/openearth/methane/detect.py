@@ -335,12 +335,22 @@ class _Reference:
     amf_spread: float = 0.0
 
 
+def _require_curve(scene: S2Scene, lut: CH4Lut) -> None:
+    """Refuse a satellite that the table in use has no curve for, before anything is fetched."""
+    if scene.spacecraft not in lut.m:
+        raise RetrievalError(
+            f"The methane table in use (version {lut.version}) has no curve for "
+            f"{scene.spacecraft}. Unset OPENEARTH_LUT_PATH to use the packaged table."
+        )
+
+
 def _given_reference(
     target: RetrievalChip,
     scene: S2Scene | None,
     scene_id: str,
     bbox: BBox,
     source_rc: tuple[int, int] | None,
+    lut: CH4Lut,
 ) -> _Reference:
     """The scene the caller asked for: used whatever its pixels look like."""
     if scene is None:
@@ -348,6 +358,7 @@ def _given_reference(
             f"Reference scene {scene_id!r} not found, or its metadata is incomplete."
         )
     require_supported(scene)
+    _require_curve(scene, lut)
     chip = fetch_chip(scene, bbox)
     quality = reference_quality(target.bands, chip.bands, source_rc)
     return _Reference(scene, chip, scene.amf, quality)
@@ -646,6 +657,7 @@ def analyze(
 
     steps.start(1, "Listing scenes")
     target, by_id = _find_scenes(bbox, target_scene_id)
+    _require_curve(target, lut)
 
     steps.start(2, "Fetching target chip")
     target_chip = fetch_chip(target, bbox)
@@ -661,7 +673,7 @@ def analyze(
         # An explicit scene is single mode by construction (composite ignored).
         steps.start(3, "Fetching reference chip")
         reference = _given_reference(
-            target_chip, by_id.get(reference_scene_id), reference_scene_id, bbox, source_rc
+            target_chip, by_id.get(reference_scene_id), reference_scene_id, bbox, source_rc, lut
         )
     else:
         reference, choice_flags = _automatic_reference(

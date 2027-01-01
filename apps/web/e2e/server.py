@@ -63,7 +63,14 @@ SCENES = {
     "20240715": (True, 1.2),  # reference with its own plume at the source
     "20240718": (True, 0.0),  # nearest day, but CLOUDED: the automatic choice must pass over it
     "20240720": (True, 2.4),  # target
+    # A year later Sentinel-2C flies here: a target and plume-free days of its own.
+    "20250620": (True, 0.0),
+    "20250630": (True, 0.0),
+    "20250710": (True, 0.0),
+    "20250720": (True, 2.4),
+    "20250725": (True, 2.4),  # OTHER_2025: taken by Sentinel-2A
 }
+OTHER_2025 = "20250725"
 CLOUDED = "20240718"  # its tile metadata still says 2 % cloud, as real scenes do
 FLARE = "20240712"
 SOURCE_LON, SOURCE_LAT = 54.2, 38.5  # centre of the site, so of the default area
@@ -80,7 +87,9 @@ def _scene_features(_roi: object, start: Any, end: Any, max_cloud: float) -> lis
             "time": int(when.timestamp() * 1000),
             "cloud_pct": min(2.0, max_cloud),
             "relative_orbit": 106,
-            "spacecraft": "Sentinel-2A",
+            "spacecraft": "Sentinel-2C"
+            if day.startswith("2025") and day != OTHER_2025
+            else "Sentinel-2A",
             "sun_zenith": 25.0,
             "view_zenith": 5.0 if complete else None,
         }

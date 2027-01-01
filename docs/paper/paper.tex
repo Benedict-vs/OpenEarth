@@ -439,7 +439,8 @@ $\dOm$ sits in the lowest 500\,m (the placement assumed by
 Band signals combine as $m_{\mathrm{MBSP}} = (1 + m_{B12})/(1 + m_{B11}) -
 1$, tabulated separately for Sentinel-2A and -2B (their B12 response
 functions differ measurably; Fig.~\ref{fig:lut}a) over $\dOm \in [-0.5,
-6.0]\molm$ and $\mathrm{AMF} \in [2, 4]$. Inversion is a monotonic
+6.0]\molm$ and $\mathrm{AMF} \in [2, 4]$. (Table v6, which the software now ships,
+adds a curve for Sentinel-2C and leaves these two unchanged.) Inversion is a monotonic
 interpolation per pass; MBMP inverts each pass with its own AMF and
 spacecraft before differencing, which handles mixed S2A/S2B pairs
 correctly. Column enhancements convert to mixing-ratio units as

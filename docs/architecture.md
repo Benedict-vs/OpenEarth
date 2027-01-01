@@ -99,8 +99,8 @@ in `packages/core/src/openearth/methane/`, all offline unit-tested.
 
 - **CH4 absorption LUT** — `scripts/generate_ch4_lut.py` (HITRAN via HAPI + ESA Sentinel-2
   SRFs, script-only `lut` dependency group) generates the committed
-  `methane/data/ch4_lut_v3.npz` (layered US Std Atmosphere background + 500 m enhancement
-  slab per Varon 2021); `conversion.py` loads it and does ΔR→ΔΩ→ΔXCH4. Regression-pinned to
+  `methane/data/ch4_lut_v6.npz` (layered US Std Atmosphere background + 500 m enhancement
+  slab per Varon 2021; curves for Sentinel-2A, 2B and 2C); `conversion.py` loads it and does ΔR→ΔΩ→ΔXCH4. Regression-pinned to
   its own layered reference; the Varon 2021 anchor is a ±30 % sanity band (methods §2).
 - **Retrieval** — `scenes.py` (S2 L1C metadata search + reference auto-select),
   `retrieval.py` (calibrated MBSP/MBMP on `computePixels` chips, refit calibration),

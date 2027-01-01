@@ -201,9 +201,16 @@ def rank_references(
     Tile copies of one acquisition collapse to a single candidate, preferring
     the target's tile (:func:`dedupe_overpasses`).
 
-    A spacecraft the LUT has no spectral response for (Sentinel-2C) is never
-    picked: its pass cannot be inverted, so it would fail a run whose target is fine.
+    A spacecraft the LUT has no spectral response for is never picked: its pass cannot be
+    inverted, so it would fail a run whose target is fine. A Sentinel-2C day is offered to
+    Sentinel-2C targets only (methods §8.11): on practice scenes a 2A or 2B day served a 2C
+    target as well as a 2C day twice as far away. The other way round this was not shown.
     """
+
+    def comparable(candidate: S2Scene) -> bool:
+        if candidate.spacecraft == "Sentinel-2C":
+            return target.spacecraft == "Sentinel-2C"
+        return candidate.spacecraft in SUPPORTED_SPACECRAFT
 
     def score(candidate: S2Scene) -> float:
         delta_days = abs((candidate.time - target.time).total_seconds()) / 86400.0
@@ -215,7 +222,7 @@ def rank_references(
         c
         for c in dedupe_overpasses(candidates, prefer_tile=mgrs_tile(target.scene_id))
         if c.scene_id != target.scene_id
-        and c.spacecraft in SUPPORTED_SPACECRAFT
+        and comparable(c)
         and c.cloud_pct <= max_cloud
         and min_days <= abs((c.time - target.time).total_seconds()) / 86400.0 <= max_days
     ]

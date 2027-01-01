@@ -37,6 +37,6 @@ SIGMA_U10_FLOOR_MS = 1.5
 IME_MODEL_SIGMA_FRAC = 0.15
 
 # Spacecraft whose B11/B12 spectral responses the committed LUTs (and the NHI solar
-# irradiances) cover. Sentinel-2C is absent: supporting it needs its SRF in
-# ``scripts/generate_ch4_lut.py`` and a regenerated LUT.
-SUPPORTED_SPACECRAFT = frozenset({"Sentinel-2A", "Sentinel-2B"})
+# irradiances) cover. A further one needs its SRF in ``scripts/generate_ch4_lut.py`` and
+# regenerated LUTs.
+SUPPORTED_SPACECRAFT = frozenset({"Sentinel-2A", "Sentinel-2B", "Sentinel-2C"})

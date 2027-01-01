@@ -52,7 +52,8 @@ if TYPE_CHECKING:
 #    to masks or rates).
 # 17: a composite reference leaves out the days that fail the pixel check, and gives way to a
 #    single day when fewer than three are left (methods §8.9).
-ALGO_VERSION = 17
+# 18: Sentinel-2C is analysed (methods §8.11; no change to masks or rates of 2A and 2B).
+ALGO_VERSION = 18
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.
