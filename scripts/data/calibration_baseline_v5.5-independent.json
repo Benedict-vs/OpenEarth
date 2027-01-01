@@ -6,8 +6,8 @@
   "algo_version": 17,
   "mc_seed": 0,
   "mc_n": 500,
-  "git_hash": "9483894",
-  "run_utc": "2027-01-01T17:08:27.620451+00:00",
+  "git_hash": "063ac98",
+  "run_utc": "2027-01-01T17:18:40.982830+00:00",
   "events": [
     {
       "id": "bhr-s-029-2025-12-29-0712",
@@ -912,7 +912,7 @@
       "id": "korpezhe-2018-06-29",
       "source": "korpezhe",
       "region": "Turkmenistan",
-      "group": "paper_same_image",
+      "group": "paper",
       "method": "mbmp",
       "published_q_t_h": 56.0,
       "published_sigma_t_h": 24.0,
@@ -940,7 +940,7 @@
       "id": "hassi-varon-2019-11-20",
       "source": "hassi-messaoud-varon",
       "region": "Algeria",
-      "group": "paper_same_image",
+      "group": "paper",
       "method": "mbmp",
       "published_q_t_h": 8.5,
       "published_sigma_t_h": 5.7,
@@ -970,7 +970,7 @@
       "id": "hassi-blowout-2020-01-04",
       "source": "hassi-messaoud-blowout",
       "region": "Algeria",
-      "group": "paper_same_image",
+      "group": "paper",
       "method": "mbmp",
       "published_q_t_h": 21.0,
       "published_sigma_t_h": 6.0,
@@ -1000,7 +1000,7 @@
       "id": "russia-2021-06-18",
       "source": "russia-pipeline",
       "region": "Russia",
-      "group": "paper_same_image",
+      "group": "paper",
       "method": "mbmp",
       "published_q_t_h": 269.0,
       "published_sigma_t_h": 67.0,
@@ -1027,7 +1027,7 @@
       "id": "russia-east-2021-06-18",
       "source": "russia-pipeline-east",
       "region": "Russia",
-      "group": "paper_same_image",
+      "group": "paper",
       "method": "mbmp",
       "published_q_t_h": 195.0,
       "published_sigma_t_h": 54.0,
@@ -1055,7 +1055,7 @@
       "id": "karaturun-2023-06-09",
       "source": "karaturun-east",
       "region": "Kazakhstan",
-      "group": "paper_same_image",
+      "group": "paper",
       "method": "mbmp",
       "published_q_t_h": 63.3,
       "published_sigma_t_h": 42.0,
@@ -1228,7 +1228,7 @@
         "log_scatter": 0.21006054462759308
       }
     },
-    "paper_same_image": {
+    "paper": {
       "n_quantified": 4,
       "slope_through_origin": 0.8417996549174911,
       "median_ratio": 0.9709497909116254,
