@@ -3,8 +3,8 @@ import type { DetectionDetail } from "../api/types";
 import { labNotes, labWarnings, warningInfo } from "./warnings";
 
 const labels = (...flags: string[]) => labWarnings(flags).map((w) => w.label);
-const notes = (flags: string[], result: Record<string, unknown> = {}) =>
-  labNotes({ flags, result } as unknown as DetectionDetail);
+const notes = (flags: string[], result: Record<string, unknown> = {}, run = {}) =>
+  labNotes({ flags, result, source: "physics", method: "mbmp", ...run } as DetectionDetail);
 
 describe("warnings", () => {
   it("gives every flag of the detector its plain name", () => {
@@ -87,12 +87,23 @@ describe("notes", () => {
   });
 
   it("says for Sentinel-2C alone how its test went, also where no plume was found", () => {
-    expect(notes(["no_plume"], { spacecraft: "Sentinel-2C" })).toEqual([
-      expect.stringMatching(/61% of UNEP's plumes.*as many as with 2A and 2B/),
-    ]);
+    const note = notes(["no_plume"], { spacecraft: "Sentinel-2C" });
+    expect(note).toEqual([expect.stringMatching(/source point set, 61% of UNEP's plumes.*as many as in 2A and 2B/)]);
+    // docs/methane_methods.md §8.12: where 2C does worse has to be said.
+    expect(note[0]).toMatch(/above 1\.29 times UNEP's rate \(2A and 2B: 1\.16\)/);
     expect(labels("no_plume")).toEqual([]);
     for (const spacecraft of ["Sentinel-2A", "Sentinel-2B"])
       expect(notes([], { spacecraft })).toEqual([]);
+  });
+
+  it("does not give the numbers of that test for a run of another kind", () => {
+    const spacecraft = "Sentinel-2C";
+    expect(notes([], { spacecraft }, { method: "mbsp" })).toEqual([
+      expect.stringMatching(/\(MBSP\) works with 2C has not been tested/),
+    ]);
+    expect(notes([], { spacecraft }, { source: "ml", method: "ml_unet" })).toEqual([
+      expect.stringMatching(/scan marked.*12% .* 2C images and for 9% in 2A and 2B/),
+    ]);
   });
 
   it("mentions a flare as a fact, also right at the source", () => {

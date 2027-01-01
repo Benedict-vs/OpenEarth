@@ -698,6 +698,7 @@ def test_the_pinned_configuration_runs_the_events_that_have_a_box(
     [
         ("5.5", _EVENTS_PATH),
         ("5.5-independent", _INDEPENDENT_PATH),
+        ("6", _EVENTS_PATH),
         ("6.1", _EVENTS_PATH),
         ("6.1-independent", _INDEPENDENT_PATH),
     ],

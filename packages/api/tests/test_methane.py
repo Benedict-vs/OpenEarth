@@ -299,6 +299,16 @@ def test_a_result_says_which_signal_its_outline_was_drawn_on(
     assert (payload["source_score"], payload["mask_domain"]) == (score, domain)
 
 
+def test_a_result_names_the_satellites_of_both_images() -> None:
+    result = _canned_result()
+    reference = dataclasses.replace(result.target, spacecraft="Sentinel-2C")
+    payload = svc_analyze._result_payload(dataclasses.replace(result, reference=reference), 120.0)
+    assert payload["spacecraft"] == "Sentinel-2A"
+    assert payload["reference_spacecraft"] == "Sentinel-2C"
+    alone = svc_analyze._result_payload(dataclasses.replace(result, reference=None), 120.0)
+    assert alone["reference_spacecraft"] is None
+
+
 def test_analyze_requires_site_or_roi(client: TestClient, analyze_ready: None) -> None:
     resp = client.post("/api/methane/analyze", json={"target_scene_id": "x"})
     assert resp.status_code == 422  # neither site_id nor roi

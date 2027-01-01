@@ -18,6 +18,7 @@ from openearth.ee.pixels import GridSpec, grid_for
 from openearth.errors import JobError, RetrievalError
 from openearth.geometry import BBox
 from openearth.methane import detect as detect_mod
+from openearth.methane import retrieval as retrieval_mod
 from openearth.methane.constants import SUPPORTED_SPACECRAFT
 from openearth.methane.conversion import forward_signal, load_lut
 from openearth.methane.detect import DetectionResult, analyze
@@ -153,6 +154,33 @@ def test_the_same_plume_gives_the_same_rate_from_every_spacecraft(
     assert set(rates) == {"Sentinel-2A", "Sentinel-2B", "Sentinel-2C"}
     for rate in rates.values():
         assert rate == pytest.approx(rates["Sentinel-2A"], rel=0.01)
+
+
+@pytest.mark.parametrize(
+    ("target_craft", "reference_craft"),
+    [("Sentinel-2C", "Sentinel-2A"), ("Sentinel-2A", "Sentinel-2C")],
+)
+def test_a_reference_of_another_spacecraft_is_read_with_its_own_curve(
+    monkeypatch: pytest.MonkeyPatch, target_craft: str, reference_craft: str
+) -> None:
+    """Both days hold the same extra column, so nothing is left after subtracting. Read with the
+    target's curve, the other day would leave a sixth of it behind."""
+    everywhere = np.full(_SHAPE, 0.3)
+    _install_fakes(
+        monkeypatch,
+        target_delta=everywhere,
+        ref_delta=everywhere,
+        target=replace(_target_scene(), spacecraft=target_craft),
+        reference=replace(_reference_scene(), spacecraft=reference_craft),
+    )
+    monkeypatch.setattr(retrieval_mod, "_fit_c", lambda *_a, **_k: 1.0)  # keep the offset
+    result = analyze(
+        _BBOX,
+        _target_scene().scene_id,
+        reference_scene_id=_reference_scene().scene_id,
+        mc=McParams(n=50, seed=3),
+    )
+    np.testing.assert_allclose(result.delta_omega, 0.0, atol=1e-3)
 
 
 def _textured_chip(
@@ -477,6 +505,22 @@ def test_unsupported_spacecraft_is_refused_before_its_chip_is_fetched(
     scenes[role] = replace(scenes[role], spacecraft="Sentinel-2D")
     counts = _install_fakes(monkeypatch, target_delta=np.zeros(_SHAPE), **scenes)
     with pytest.raises(RetrievalError, match=r"Sentinel-2D, which .* does not support"):
+        analyze(_BBOX, scenes["target"].scene_id, reference_scene_id=scenes["reference"].scene_id)
+    assert counts["fetch_chip"] == (0 if role == "target" else 1)  # the target's own chip
+
+
+@pytest.mark.parametrize("role", ["target", "reference"])
+def test_a_table_without_2c_refuses_2c_before_its_chip_is_fetched(
+    monkeypatch: pytest.MonkeyPatch, role: str
+) -> None:
+    """OPENEARTH_LUT_PATH can name an older table; it used to fail only after every download."""
+    scenes = {"target": _target_scene(), "reference": _reference_scene()}
+    scenes[role] = replace(scenes[role], spacecraft="Sentinel-2C")
+    counts = _install_fakes(monkeypatch, target_delta=np.zeros(_SHAPE), **scenes)
+    full = load_lut()
+    old = replace(full, version="5", m={k: v for k, v in full.m.items() if k != "Sentinel-2C"})
+    monkeypatch.setattr(detect_mod, "load_lut", lambda *_a: old)
+    with pytest.raises(RetrievalError, match=r"version 5\) has no curve for Sentinel-2C"):
         analyze(_BBOX, scenes["target"].scene_id, reference_scene_id=scenes["reference"].scene_id)
     assert counts["fetch_chip"] == (0 if role == "target" else 1)  # the target's own chip
 

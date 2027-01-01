@@ -63,7 +63,7 @@ def _load_lut_cached(path_str: str) -> CH4Lut:
         m = {
             name: np.asarray(npz[key], dtype=np.float64)
             for name, key in _SPACECRAFT_KEYS.items()
-            if key in npz
+            if key in npz or name != "Sentinel-2C"
         }
         version = str(npz["version"])
         provenance = str(npz["provenance"])

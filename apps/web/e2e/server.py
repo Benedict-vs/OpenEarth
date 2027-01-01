@@ -69,7 +69,9 @@ SCENES = {
     "20250630": (True, 0.0),
     "20250710": (True, 0.0),
     "20250720": (True, 2.4),
+    "20250725": (True, 2.4),  # OTHER_2025: taken by Sentinel-2A
 }
+OTHER_2025 = "20250725"
 CLOUDED = "20240718"  # its tile metadata still says 2 % cloud, as real scenes do
 FLARE = "20240712"
 WET_GROUND = "20240708"
@@ -87,7 +89,9 @@ def _scene_features(_roi: object, start: Any, end: Any, max_cloud: float) -> lis
             "time": int(when.timestamp() * 1000),
             "cloud_pct": min(2.0, max_cloud),
             "relative_orbit": 106,
-            "spacecraft": "Sentinel-2C" if day.startswith("2025") else "Sentinel-2A",
+            "spacecraft": "Sentinel-2C"
+            if day.startswith("2025") and day != OTHER_2025
+            else "Sentinel-2A",
             "sun_zenith": 25.0,
             "view_zenith": 5.0 if complete else None,
         }

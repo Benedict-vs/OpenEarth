@@ -194,6 +194,31 @@ test("a Sentinel-2C scene is analysed like the others, against its own days", as
   await expect(warnings(app)).toHaveCount(0);
 });
 
+test("a single Sentinel-2C image has a note without the numbers of the test", async ({ app }) => {
+  await openSite(app);
+  await app.getByRole("button", { name: "+1 yr" }).click();
+  await scene(app, "2025-07-20").click();
+  await app.getByRole("button", { name: "MBSP", exact: true }).click();
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  const notes = app.getByRole("list", { name: "Notes" });
+  await expect(notes).toContainText(/^Sentinel-2C image\..*\(MBSP\).*has not been tested/);
+});
+
+test("a 2C day pinned for a 2A image is allowed, and both places say so", async ({ app }) => {
+  await openSite(app);
+  await app.getByRole("button", { name: "+1 yr" }).click();
+  const target = scene(app, "2025-07-25");
+  await expect(target).toContainText("S2A");
+  await target.click();
+  await scene(app, "2025-07-10").getByRole("button", { name: "Pin as reference" }).click();
+  await expect(app.locator(".ref-warnings")).toContainText("a 2C day is never chosen");
+  await app.getByRole("button", { name: "Run analysis" }).click();
+  await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
+  await expect(app.getByText(/^Taken by Sentinel-2C, not by the target's/)).toBeVisible();
+  await expect(app.getByText(/^Sentinel-2C image\./)).toHaveCount(0);
+});
+
 test("the automatic single choice passes over a clouded reference", async ({ app }) => {
   await openSite(app);
   await app.getByRole("radio", { name: "Single scene" }).check();

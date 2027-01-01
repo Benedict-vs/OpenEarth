@@ -281,6 +281,18 @@ describe("referenceCheck", () => {
     expect(check.warnings.join(" ")).toMatch(/different relative orbit/);
     expect(check.warnings.join(" ")).toMatch(/different MGRS tile/);
   });
+
+  it("says for a 2C day of a 2A image what the check showed, but not for a 2C image", () => {
+    const day = (spacecraft: string) =>
+      scene({ scene_id: "20180629T070619_x", time: "2018-06-29T07:00:00Z", spacecraft });
+    const text = (target: string, reference: string) =>
+      referenceCheck({ ...TARGET, spacecraft: target }, day(reference)).warnings.join(" ");
+    expect(text("Sentinel-2A", "Sentinel-2C")).toMatch(
+      /^Sentinel-2C day for a 2A or 2B image.*fewer known plumes.*never chosen/,
+    );
+    expect(text("Sentinel-2C", "Sentinel-2A")).toMatch(/^different spacecraft/);
+    expect(text("Sentinel-2C", "Sentinel-2C")).toBe("");
+  });
 });
 
 describe("mgrsTile", () => {
@@ -357,7 +369,7 @@ it("says what a plume needs to show up", () => {
     );
   const visible = row({ visible_q50_t_h: 5.4, visible_q90_t_h: 10.6 });
   expect(visible?.value).toBe("~5–11 t/h");
-  expect(visible?.hint).toMatch(/not a detection limit.*74 of 85.*31 of 71/);
+  expect(visible?.hint).toMatch(/not a detection limit.*74 of 85.*30 of 68/);
   expect(row({ visible_q50_t_h: null, visible_q90_t_h: null })).toBeUndefined();
 });
 

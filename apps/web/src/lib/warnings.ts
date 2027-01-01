@@ -82,9 +82,13 @@ const NOTES: Record<string, string> = {
     "The images of the composite reference differ widely in sun and viewing angle, so its conversion to methane is only approximate.",
 };
 
-/** How Sentinel-2C compares with 2A and 2B since the source test (docs/methane_methods.md §8.12). */
-const SENTINEL_2C =
-  "Sentinel-2C image. On images of known sources we found 61% of UNEP's plumes, as many as with 2A and 2B. Half of the 2C rates were within a factor of 1.5 of UNEP's, and the median 2C rate read 29% higher than UNEP's (2A and 2B: 16%).";
+/** What the tests of Sentinel-2C against 2A and 2B showed (docs/methane_methods.md §8.12, for the
+ * scan §8.11), for the three ways to read an image. */
+const SENTINEL_2C = {
+  mbmp: "Sentinel-2C image. In our test with the source point set, 61% of UNEP's plumes of 2 t/h or more were found in 2C images, as many as in 2A and 2B images. The 2C rates read higher: half of them were above 1.29 times UNEP's rate (2A and 2B: 1.16). Half were off by more than a factor of 1.5, as with 2A and 2B.",
+  mbsp: "Sentinel-2C image. Our test of 2C images was done with a comparison image (MBMP). How well a single image (MBSP) works with 2C has not been tested.",
+  ml: "Sentinel-2C image. In our test the scan marked a spot near the source for 12% of the known plumes in 2C images and for 9% in 2A and 2B images, so it misses most of them with any satellite.",
+};
 
 /** Says something about the plume search itself and is shown in place of a rate. */
 const NO_PLUME = "no_plume";
@@ -106,7 +110,9 @@ export function warningInfo(id: string): { label: string; meaning: string } {
 }
 
 /** Facts about the run, not warnings. */
-export function labNotes(detail: Pick<DetectionDetail, "flags" | "result">): string[] {
+export function labNotes(
+  detail: Pick<DetectionDetail, "flags" | "method" | "result" | "source">,
+): string[] {
   const known = new Set([NO_PLUME, ...WARNINGS.flatMap((w) => Object.keys(w.flags))]);
   // Then there was no single image either, and the other note says so.
   const noReference = detail.flags.includes("no_reference_mbsp_fallback");
@@ -115,7 +121,10 @@ export function labNotes(detail: Pick<DetectionDetail, "flags" | "result">): str
     // A flag that this version of the app does not know is shown by its name, never dropped.
     .map((f) => NOTES[f] ?? f);
   const result = (detail.result ?? {}) as Record<string, unknown>;
-  if (result.spacecraft === "Sentinel-2C") notes.push(SENTINEL_2C);
+  if (result.spacecraft === "Sentinel-2C")
+    notes.push(
+      SENTINEL_2C[detail.source === "ml" ? "ml" : detail.method === "mbsp" ? "mbsp" : "mbmp"],
+    );
   const flare = flareNote(result);
   return flare ? [...notes, flare] : notes;
 }

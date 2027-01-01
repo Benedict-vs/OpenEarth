@@ -41,6 +41,16 @@ def test_nhi_translation_math_matches_hand_computed_radiances(spacecraft: str) -
     assert int(mask.sum()) == 1
 
 
+@pytest.mark.parametrize(
+    ("spacecraft", "threshold"),
+    [("Sentinel-2A", 2.881), ("Sentinel-2B", 2.816), ("Sentinel-2C", 2.833)],
+)
+def test_swir_threshold_of_each_spacecraft(spacecraft: str, threshold: float) -> None:
+    """E11/E12 from the irradiances in each satellite's own product metadata."""
+    e = SOLAR_IRRADIANCE[spacecraft]
+    assert e["B11"] / e["B12"] == pytest.approx(threshold, abs=5e-4)
+
+
 def test_nhi_reflectance_floor_suppresses_dark_pixels() -> None:
     # Ratio condition met but ρ12 below the 0.01 floor → dark-pixel noise, not hot.
     bands = _uniform((4, 4), r8a=0.001, r11=0.001, r12=0.005)

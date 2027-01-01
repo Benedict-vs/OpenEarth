@@ -354,7 +354,11 @@ def test_ml_scan_reads_sentinel_2c_and_refuses_an_unknown_spacecraft_without_fet
 
     def fetch(scene: S2Scene, bbox: Any, **_k: Any) -> RetrievalChip:
         fetched.append(scene.scene_id)
-        return _chip(scene)
+        chip = _chip(scene)
+        if scene.scene_id != "REF":
+            chip.bands["B12"] = chip.bands["B12"].copy()
+            chip.bands["B12"][4:16, 4:16] *= 0.98  # methane where the model marks
+        return chip
 
     scenes = [replace(_scene(s), spacecraft=f"Sentinel-2{s}") for s in ("A", "C", "D")]
     monkeypatch.setattr(svc_ml, "list_scenes", lambda *a, **k: scenes)
@@ -370,6 +374,15 @@ def test_ml_scan_reads_sentinel_2c_and_refuses_an_unknown_spacecraft_without_fet
     assert failed["scene_id"] == "D"
     assert "does not support yet" in failed["error"]
     assert fetched == ["A", "REF", "C", "REF"]
+    rows = {}
+    for det_id in result["detection_ids"]:
+        row = client.get(f"/api/methane/detections/{det_id}").json()
+        rows[row["result"]["spacecraft"]] = row
+    assert set(rows) == {"Sentinel-2A", "Sentinel-2C"}
+    assert {r["result"]["reference_spacecraft"] for r in rows.values()} == {"Sentinel-2A"}
+    # The same signal is more gas for 2C, whose band sees methane 17 % weaker.
+    ratio = rows["Sentinel-2C"]["q_kg_h"] / rows["Sentinel-2A"]["q_kg_h"]
+    assert ratio == pytest.approx(1.2, abs=0.04)
 
 
 def test_ml_scan_never_compares_a_sentinel_2a_scene_with_a_2c_day(
