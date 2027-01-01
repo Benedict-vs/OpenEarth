@@ -117,3 +117,20 @@ def test_fill_to_reflectance_maps_sentinel_to_nan() -> None:
     # Reflectances land in the expected physical band.
     finite = bands["B4"][np.isfinite(bands["B4"])]
     assert np.all((finite >= 0.0) & (finite < 1.5))
+
+
+@pytest.mark.parametrize("fill", [0.0, _FILL, float(np.iinfo(np.int32).min), -np.inf])
+def test_no_data_at_the_edge_of_a_strip_never_counts_as_ground(fill: float) -> None:
+    """Whatever a way of fetching writes where an image has no data, the ground beside it must
+    read the same. Once a fast download wrote the smallest int32, and it was taken for ground."""
+    rng = np.random.default_rng(3)
+    cube = np.full((40, 40, len(CHIP_BANDS)), 3000.0, dtype=np.float32)
+    cube[..., CHIP_BANDS.index("B12")] = rng.normal(2600.0, 20.0, (40, 40))
+    bands = _fill_to_reflectance(cube, CHIP_BANDS)
+    whole = mbsp(bands["B11"][:, 10:], bands["B12"][:, 10:])
+    cube[:, :10, :] = fill
+    bands = _fill_to_reflectance(cube, CHIP_BANDS)
+    edge = mbsp(bands["B11"], bands["B12"])
+    assert edge.c == pytest.approx(whole.c, rel=1e-6)
+    assert np.isnan(edge.delta_r[:, :10]).all()
+    np.testing.assert_allclose(edge.delta_r[:, 10:], whole.delta_r, atol=1e-6)
