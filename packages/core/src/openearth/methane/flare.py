@@ -14,7 +14,8 @@ with a hot pixel where either index is positive. Our chips are TOA **reflectance
 ρ, and L_i = ρ_i·E_i·cos(SZA)/(π d²) shares the factor cos(SZA)/(π d²) across all
 bands, so the *sign* conditions translate exactly to (E = solar irradiance):
 
-    NHI_SWIR  > 0  ⇔  ρ12·E12 > ρ11·E11   (ρ12/ρ11 > E11/E12 ≈ 2.881 S2A / 2.816 S2B)
+    NHI_SWIR  > 0  ⇔  ρ12·E12 > ρ11·E11   (ρ12/ρ11 > E11/E12 ≈ 2.881 S2A / 2.816 S2B /
+                                                                  2.833 S2C)
     NHI_SWNIR > 0  ⇔  ρ11·E11 > ρ8A·E8A
 
 The reference implementation's *absolute* SWIR radiance floor does not translate
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
 SOLAR_IRRADIANCE: dict[str, dict[str, float]] = {
     "Sentinel-2A": {"B8A": 955.19, "B11": 245.59, "B12": 85.25},
     "Sentinel-2B": {"B8A": 953.93, "B11": 247.08, "B12": 87.75},
+    "Sentinel-2C": {"B8A": 957.92, "B11": 246.31, "B12": 86.94},
 }
 
 # ── Declared modeling constants (NOT literature values) ──

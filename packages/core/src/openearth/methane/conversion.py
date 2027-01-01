@@ -1,7 +1,7 @@
 """Load the committed CH4 absorption LUT and convert MBSP/MBMP fractional
 signal ΔR to a methane column enhancement ΔΩ (and ΔXCH4).
 
-The LUT (``methane/data/ch4_lut_v5.npz``) is generated offline by
+The LUT (``methane/data/ch4_lut_v6.npz``) is generated offline by
 ``scripts/generate_ch4_lut.py`` (HITRAN + Sentinel-2 SRFs) and shipped inside
 the package; nothing here touches Earth Engine or HAPI. This module is pure
 NumPy and passes mypy strict with no exemptions.
@@ -10,7 +10,7 @@ The forward model per band is a Beer–Lambert, SRF-weighted band transmittance
 ratio relative to the background column Ω0 (see the generator and
 ``docs/methane_methods.md``). ``m`` stored in the LUT is already the MBSP
 fractional signal ``(1 + m_B12) / (1 + m_B11) − 1`` per (AMF, ΔΩ), computed
-separately for Sentinel-2A and Sentinel-2B.
+separately for each spacecraft.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from numpy.typing import NDArray
 from openearth.methane.constants import OMEGA_AIR_MOL_M2
 
 _METHANE_PACKAGE = "openearth.methane"
-_LUT_FILENAME = "ch4_lut_v5.npz"
+_LUT_FILENAME = "ch4_lut_v6.npz"
 # Frozen canonical inversion used ONLY to build plume masks (Phase 3.5 Stage 2). Decoupling
 # the masking inversion from the reporting LUT makes plume footprints invariant to a
 # reporting-LUT recalibration: v3→v4 changes the retrieved columns/IME but never which pixels
@@ -36,7 +36,7 @@ _MASK_LUT_FILENAME = "ch4_lut_mask.npz"
 
 # Map the compact npz array keys to full SPACECRAFT_NAME values used everywhere
 # else (S2Scene.spacecraft, retrieval, the API).
-_SPACECRAFT_KEYS = {"Sentinel-2A": "m_s2a", "Sentinel-2B": "m_s2b"}
+_SPACECRAFT_KEYS = {"Sentinel-2A": "m_s2a", "Sentinel-2B": "m_s2b", "Sentinel-2C": "m_s2c"}
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class CH4Lut:
 
     delta_omega: NDArray[np.float64]  # (N,) mol/m²
     amf: NDArray[np.float64]  # (M,) air mass factor grid
-    m: dict[str, NDArray[np.float64]]  # {"Sentinel-2A": (M,N), "Sentinel-2B": (M,N)}
+    m: dict[str, NDArray[np.float64]]  # {"Sentinel-2A": (M,N), …}
     version: str
     provenance: str
 
@@ -59,7 +59,12 @@ def _load_lut_cached(path_str: str) -> CH4Lut:
     with np.load(path_str, allow_pickle=False) as npz:
         delta_omega = np.asarray(npz["delta_omega"], dtype=np.float64)
         amf = np.asarray(npz["amf"], dtype=np.float64)
-        m = {name: np.asarray(npz[key], dtype=np.float64) for name, key in _SPACECRAFT_KEYS.items()}
+        # A table from before Sentinel-2C (v5, or one set by hand) still loads, without 2C.
+        m = {
+            name: np.asarray(npz[key], dtype=np.float64)
+            for name, key in _SPACECRAFT_KEYS.items()
+            if key in npz
+        }
         version = str(npz["version"])
         provenance = str(npz["provenance"])
     # Validate the provenance is JSON so a corrupt artifact fails loudly at load.
@@ -68,7 +73,7 @@ def _load_lut_cached(path_str: str) -> CH4Lut:
 
 
 def load_lut(path: Path | None = None) -> CH4Lut:
-    """Load the CH4 LUT (cached). *path* defaults to the packaged ``ch4_lut_v5.npz``."""
+    """Load the CH4 LUT (cached). *path* defaults to the packaged ``ch4_lut_v6.npz``."""
     resolved = path if path is not None else _packaged_lut_path()
     return _load_lut_cached(str(resolved))
 

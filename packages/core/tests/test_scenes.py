@@ -281,12 +281,12 @@ def test_scene_without_zenith_is_never_built() -> None:
 
 def test_pick_reference_skips_spacecraft_without_a_lut() -> None:
     target = _scene("t", 19)
-    nearest_2c = _scene("c", 17, sat="Sentinel-2C")
+    nearest_2d = _scene("c", 17, sat="Sentinel-2D")
     farther_2a = _scene("a", 9)
-    picked = pick_reference(target, [nearest_2c, farther_2a])
+    picked = pick_reference(target, [nearest_2d, farther_2a])
     assert picked is not None
     assert picked.scene_id == "a"
-    assert pick_reference(target, [nearest_2c]) is None
+    assert pick_reference(target, [nearest_2d]) is None
 
 
 def test_supported_spacecraft_match_the_committed_tables() -> None:

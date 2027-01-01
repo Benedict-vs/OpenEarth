@@ -137,7 +137,7 @@ def test_list_scenes_korpezhe_june_2018() -> None:
     # The documented 2018-06-19 super-emitter acquisition must be present.
     assert any(s.time.date().isoformat() == "2018-06-19" for s in scenes)
     for s in scenes:
-        assert s.spacecraft in ("Sentinel-2A", "Sentinel-2B")
+        assert s.spacecraft in ("Sentinel-2A", "Sentinel-2B")  # 2018: before Sentinel-2C
         assert s.amf > 1.0
 
 

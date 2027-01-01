@@ -18,6 +18,7 @@ from openearth.ee.pixels import GridSpec, grid_for
 from openearth.errors import JobError, RetrievalError
 from openearth.geometry import BBox
 from openearth.methane import detect as detect_mod
+from openearth.methane.constants import SUPPORTED_SPACECRAFT
 from openearth.methane.conversion import forward_signal, load_lut
 from openearth.methane.detect import DetectionResult, analyze
 from openearth.methane.ime import McParams, ime_kg, plume_length_m, u_eff_ms
@@ -133,6 +134,25 @@ def test_analyze_recovers_injected_plume_q_within_20pct(monkeypatch: pytest.Monk
     assert result.method == "mbmp"
     assert np.isfinite(result.calibration["c_target"])
     assert np.isfinite(result.calibration["c_ref"])
+
+
+def test_the_same_plume_gives_the_same_rate_from_every_spacecraft(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each spacecraft sees the same gas with a different strength (2C 17 % weaker than 2A), so
+    the rate agrees only if every pass is inverted with its own spacecraft's curve."""
+    rates = {}
+    for spacecraft in sorted(SUPPORTED_SPACECRAFT):
+        target = replace(_target_scene(), spacecraft=spacecraft)
+        reference = replace(_reference_scene(), spacecraft=spacecraft)
+        _install_fakes(
+            monkeypatch, target_delta=_truth_delta_omega(), target=target, reference=reference
+        )
+        result = analyze(_BBOX, target.scene_id, mc=McParams(n=50, seed=3))
+        rates[spacecraft] = result.emission.q_kg_h
+    assert set(rates) == {"Sentinel-2A", "Sentinel-2B", "Sentinel-2C"}
+    for rate in rates.values():
+        assert rate == pytest.approx(rates["Sentinel-2A"], rel=0.01)
 
 
 def _textured_chip(
@@ -454,9 +474,9 @@ def test_unsupported_spacecraft_is_refused_before_its_chip_is_fetched(
     monkeypatch: pytest.MonkeyPatch, role: str
 ) -> None:
     scenes = {"target": _target_scene(), "reference": _reference_scene()}
-    scenes[role] = replace(scenes[role], spacecraft="Sentinel-2C")
+    scenes[role] = replace(scenes[role], spacecraft="Sentinel-2D")
     counts = _install_fakes(monkeypatch, target_delta=np.zeros(_SHAPE), **scenes)
-    with pytest.raises(RetrievalError, match=r"Sentinel-2C, which .* does not support"):
+    with pytest.raises(RetrievalError, match=r"Sentinel-2D, which .* does not support"):
         analyze(_BBOX, scenes["target"].scene_id, reference_scene_id=scenes["reference"].scene_id)
     assert counts["fetch_chip"] == (0 if role == "target" else 1)  # the target's own chip
 
