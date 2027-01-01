@@ -21,6 +21,7 @@ import pytest
 
 from openearth.geometry import BBox
 from openearth.methane import conversion
+from openearth.methane.ime import McParams
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _EVENTS_PATH = _REPO_ROOT / "scripts" / "data" / "calibration_events.json"
@@ -232,6 +233,39 @@ def test_outline_parser_reads_every_polygon() -> None:
     assert [ring[0] for ring in rings] == [(0.0, 0.0), (5.0, 5.0)]
 
 
+def _fake_result(grid: object, mask: np.ndarray, **other: object) -> SimpleNamespace:
+    """What ``run_event`` reads of a DetectionResult: 5 ± 1 t/h from *mask*."""
+    values: dict[str, object] = {
+        "flags": [],
+        "source_distance_m": 120.0,
+        "reference": None,
+        "reference_mode": "single",
+        "wind": SimpleNamespace(speed_ms=3.0),
+        "reference_members": [],
+        "composite_amf_spread": 0.0,
+        "emission": SimpleNamespace(q_kg_h=5000.0, q_sigma_kg_h=1000.0),
+        "delta_omega": np.full(mask.shape, 0.2),
+        "grid": grid,
+        "plume": SimpleNamespace(mask=mask, n_pixels=int(mask.sum()), source_hit=True),
+    }
+    return SimpleNamespace(**(values | other))
+
+
+_EVENT: dict[str, object] = {
+    "id": "x",
+    "region": "r",
+    "source_ref": "UNEP-IMEO (id_plume=aa-11, id_source=bb-22)",
+    "method": "mbsp",
+    "bbox": [0.0, 0.0, 1.0, 1.0],
+    "reference_scene_id": "R",
+    "published_q_t_h": 6.0,
+    "published_sigma_t_h": 1.0,
+    "target_scene_id": "T",
+    "source_lonlat": [0.5, 0.5],
+    "published_wind_ms": 6.0,
+}
+
+
 @pytest.mark.parametrize("config", ["lab", "pinned"])
 @pytest.mark.parametrize(
     ("has_outline", "mask_col", "source_hit", "counted"),
@@ -253,36 +287,22 @@ def test_run_event_counts_only_masks_on_the_plume(
     harness, grid, wkt = _overlap_case()
     mask = np.zeros((10, 10), dtype=bool)
     mask[2, mask_col] = True
-    result = SimpleNamespace(
-        flags=[],
-        source_distance_m=120.0,
-        reference=None,
-        reference_mode="single",
-        wind=SimpleNamespace(speed_ms=3.0),
-        reference_members=[],
-        composite_amf_spread=0.0,
-        emission=SimpleNamespace(q_kg_h=5000.0, q_sigma_kg_h=1000.0),
-        delta_omega=np.full((10, 10), 0.2),
-        grid=grid,
+    result = _fake_result(
+        grid,
+        mask,
+        flags=["blind_ground"],
         plume=SimpleNamespace(mask=mask, n_pixels=1, source_hit=source_hit),
     )
     calls: list[tuple[object, dict[str, object]]] = []
     monkeypatch.setattr(harness, "analyze", lambda box, _t, **k: calls.append((box, k)) or result)
-    event = {
-        "id": "x",
-        "region": "r",
-        "method": "mbsp",
-        "bbox": [0.0, 0.0, 1.0, 1.0],
-        "reference_scene_id": "R",
-        "published_q_t_h": 6.0,
-        "published_sigma_t_h": 1.0,
-        "target_scene_id": "T",
-        "source_lonlat": [0.5, 0.5],
-        "published_wind_ms": 6.0,
-    }
     outline = harness.parse_outline(wkt) if has_outline else None  # type: ignore[attr-defined]
-    row = harness.run_event(event, outline=outline, config=config)  # type: ignore[attr-defined]
+    row = harness.run_event(_EVENT, outline=outline, config=config)  # type: ignore[attr-defined]
     ((box, kwargs),) = calls
+    # Everything else is the detector's default, which is the Lab's.
+    assert set(kwargs) == {"reference_mode", "reference_scene_id", "method", "source_lonlat", "mc"}
+    assert kwargs["source_lonlat"] == (0.5, 0.5)
+    assert kwargs["mc"] == McParams(n=500, seed=0)
+    assert (row["source"], row["flags"]) == ("bb-22", ["blind_ground"])
     if config == "lab":  # what a user gets, whatever the event file pins
         assert (kwargs["reference_mode"], kwargs["reference_scene_id"]) == ("composite", None)
         assert kwargs["method"] == "mbmp"
@@ -293,13 +313,56 @@ def test_run_event_counts_only_masks_on_the_plume(
         assert box == BBox(0.0, 0.0, 1.0, 1.0)
     assert row["excluded"] is not counted
     if counted:
-        assert row["q_ours_t_h"] == 5.0
+        assert (row["q_ours_t_h"], row["sigma_ours_t_h"]) == (5.0, 1.0)
         # U_eff = 0.33 U10 + 0.45: 2.43 m/s with the published wind, 1.44 m/s with ours
         assert row["q_with_published_wind_t_h"] == pytest.approx(5.0 * 2.43 / 1.44, abs=1e-3)
     else:
         assert row["q_ours_t_h"] is None  # its rate must not look like this source's rate
         assert row["q_off_plume_t_h"] == 5.0
         assert "not_detected" in row["exclusion_reason"]
+
+
+@pytest.mark.parametrize(
+    ("n_out", "column", "counted"),
+    [(2, 3.0, True), (3, 3.0, False), (3, 2.9, True)],  # of ten pixels; more than 20 % is too many
+)
+def test_a_mask_outside_the_range_of_the_conversion_does_not_count(
+    monkeypatch: pytest.MonkeyPatch, n_out: int, column: float, counted: bool
+) -> None:
+    harness, grid, _wkt = _overlap_case()
+    mask = np.zeros((10, 10), dtype=bool)
+    mask[2] = True
+    delta_omega = np.full((10, 10), 0.2)
+    delta_omega[2, :n_out] = column
+    result = _fake_result(grid, mask, delta_omega=delta_omega)
+    monkeypatch.setattr(harness, "analyze", lambda *_a, **_k: result)
+    row = harness.run_event(_EVENT)  # type: ignore[attr-defined]
+    assert row["excluded"] is not counted
+    if not counted:
+        assert row["q_ours_t_h"] is None
+        assert row["q_out_of_range_t_h"] == 5.0
+        assert "inversion_validity" in row["exclusion_reason"]
+
+
+def test_a_mask_that_only_touches_the_outline_counts(monkeypatch: pytest.MonkeyPatch) -> None:
+    harness, grid, wkt = _overlap_case()
+    mask = np.zeros((10, 10), dtype=bool)
+    mask[2, 5:10] = True  # one of five pixels inside
+    monkeypatch.setattr(harness, "analyze", lambda *_a, **_k: _fake_result(grid, mask))
+    outline = harness.parse_outline(wkt)  # type: ignore[attr-defined]
+    row = harness.run_event(_EVENT, outline=outline)  # type: ignore[attr-defined]
+    assert (row["excluded"], row["mask_in_outline"]) == (False, 0.2)
+
+
+def test_no_plume_and_a_failed_analysis_are_told_apart(monkeypatch: pytest.MonkeyPatch) -> None:
+    harness, grid, _wkt = _overlap_case()
+    result = _fake_result(grid, np.zeros((10, 10), dtype=bool), flags=["no_plume"])
+    monkeypatch.setattr(harness, "analyze", lambda *_a, **_k: result)
+    none = harness.run_event(_EVENT)  # type: ignore[attr-defined]
+    monkeypatch.setattr(harness, "analyze", lambda *_a, **_k: {}["B12"])
+    broken = harness.run_event(_EVENT)  # type: ignore[attr-defined]
+    assert (none["excluded"], none["exclusion_reason"]) == (True, "no_plume")
+    assert harness._failed([none, broken]) == ["x: analyze failed: 'B12'"]  # type: ignore[attr-defined]
 
 
 # ── The harness itself ──
@@ -340,6 +403,8 @@ def test_rate_classes_count_misses_and_sort_three_ways() -> None:
     assert classes["published"][-1]["to_t_h"] is None  # JSON has no infinity
     assert classes["ours"][-1]["median_ratio"] == pytest.approx(4.0)
     assert sum(c["n_found"] for c in classes["geometric_mean"]) == 2  # sqrt(24) is below 5
+    limit = harness.rate_classes([_row(8.0, 8.0)])["published"]  # a limit opens its class
+    assert [c["n_found"] for c in limit] == [c["n_events"] for c in limit] == [0, 1, 0, 0]
 
 
 def test_summary_keeps_kinds_of_truth_apart_and_weak_rates_out() -> None:
@@ -394,6 +459,79 @@ def test_cache_answers_the_second_call_from_disk(tmp_path: Path) -> None:
         again(SimpleNamespace(scene_id="S2"), scale_m=20)
 
 
+def test_events_of_a_single_source_get_no_interval() -> None:
+    rows = [_row(q, 6.0, "a") for q in (5.0, 6.0, 7.0)]
+    values = _load_harness().summary(rows)["aggregates"]
+    assert (values["n_sources"], values["median_ratio"]) == (1, 1.0)
+    assert not [key for key in values if key.endswith(("_ci95", "_without_one_source"))]
+
+
+def test_cache_keeps_every_question_of_the_detector_apart(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    harness = _load_harness()
+    asked: list[tuple[object, ...]] = []
+    for name in ("list_scenes", "fetch_chip", "sample_wind_at"):
+        monkeypatch.setattr(harness.detect, name, lambda *a, _n=name: asked.append((_n, *a)) or 1)
+    cache = harness.EarthEngineCache(tmp_path)
+    cache._ready = True
+    cache.install()
+    scene, box, other = SimpleNamespace(scene_id="S"), BBox(0, 0, 1, 1), BBox(0, 0, 1, 2)
+    for _ in range(2):
+        harness.detect.fetch_chip(scene, box)
+        harness.detect.fetch_chip(scene, other)
+        harness.detect.list_scenes(box, "2020-01-01", "2020-02-01")
+        harness.detect.list_scenes(box, "2020-01-01", "2020-03-01")
+        harness.detect.sample_wind_at(box, "07:00")
+        harness.detect.sample_wind_at(box, "08:00")
+        harness.detect.sample_wind_at(scene, box)  # the arguments of another question
+    assert len(asked) == len(set(map(repr, asked))) == 7
+
+
+def test_a_damaged_answer_is_fetched_again_or_stops_an_offline_run(tmp_path: Path) -> None:
+    harness = _load_harness()
+    cache = harness.EarthEngineCache(tmp_path)
+    cache._ready = True
+    fetch = cache._cached("fetch_chip", lambda _scene: "pixels")
+    fetch("S1")
+    (file,) = tmp_path.glob("*.pkl.z")
+    file.write_bytes(file.read_bytes()[:-4])
+    offline = harness.EarthEngineCache(tmp_path, offline=True)
+    with pytest.raises(harness.CacheMissError):
+        offline._cached("fetch_chip", lambda _scene: pytest.fail("went online"))("S1")
+    assert offline.missed == 1
+    assert fetch("S1") == "pixels"
+    assert cache.downloaded == 2
+    assert harness._read_answer(file) == "pixels"
+
+
+def test_a_cache_made_with_other_fetch_settings_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    harness = _load_harness()
+    harness.EarthEngineCache(tmp_path)
+    harness.EarthEngineCache(tmp_path)  # the same settings: fine
+    monkeypatch.setattr(harness, "CHIP_BANDS", (*harness.CHIP_BANDS, "B9"))
+    with pytest.raises(RuntimeError, match="other fetching code"):
+        harness.EarthEngineCache(tmp_path)
+
+
+def test_outlines_are_not_downloaded_offline_and_none_may_be_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    harness = _load_harness()
+    table = tmp_path / "plumes.csv"
+    monkeypatch.setattr(harness, "_OUTLINES_PATH", table)
+    monkeypatch.setattr(harness.urllib.request, "urlretrieve", lambda *_a: pytest.fail("online"))
+    with pytest.raises(harness.CacheMissError, match="outlines"):
+        harness.load_outlines([_EVENT], offline=True)
+    wkt = "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)))"
+    table.write_text(f'id_plume,geometry\naa-11,"{wkt}"\n', encoding="utf-8")
+    assert set(harness.load_outlines([_EVENT], offline=True)) == {"x"}
+    with pytest.raises(RuntimeError, match="no published outline"):
+        harness.load_outlines([_EVENT, _EVENT | {"id": "y", "source_ref": "id_plume=cc-33"}])
+
+
 @pytest.mark.parametrize("swallowed", [False, True])
 def test_an_offline_run_stops_at_a_gap(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, swallowed: bool
@@ -445,16 +583,114 @@ def test_a_baseline_is_never_overwritten(
     assert "append-only" in capsys.readouterr().out
 
 
-def test_compare_names_changed_rates_and_reference_days() -> None:
+def _run(rows: list[dict[str, object]], **other: object) -> dict[str, object]:
+    return {"events": rows, "config": "lab", **_load_harness().summary(rows), **other}
+
+
+def _event_lines(lines: list[str]) -> list[str]:
+    return [line.strip() for line in lines if re.match(r"\s+\w-\d", line)]
+
+
+def test_compare_names_every_changed_event() -> None:
+    names = "abcdefg"
+    old = [_row(5.0, 6.0, name) for name in names]
+    new = [_row(5.0, 6.0, name) for name in names[:-1]] + [_row(5.0, 6.0, "h")]
+    new[1] |= {"q_ours_t_h": 5.5}
+    new[2] |= {"reference_members": ["A", "C"]}
+    new[3] |= {"q_ours_t_h": None, "excluded": True, "exclusion_reason": "no_plume"}
+    new[4] |= {"sigma_ours_t_h": 2.0, "flags": ["surface_change"]}
+    for row in old:
+        row |= {"flags": [], "exclusion_reason": None}
+    old[5] |= {"q_ours_t_h": None, "excluded": True, "exclusion_reason": "no_plume"}
+    for row in (new[0], new[1], new[2], new[3], new[5]):
+        row["flags"] = []
+    assert _event_lines(_load_harness().compare(_run(old), _run(new))) == [
+        "b-6.0: 5.0 t/h → 5.5 t/h",
+        "c-6.0: other reference days",
+        "d-6.0: 5.0 t/h → not counted; exclusion_reason None → no_plume",
+        "e-6.0: sigma_ours_t_h 1.0 → 2.0; flags [] → ['surface_change']",
+        "f-6.0: not counted → 5.0 t/h; exclusion_reason no_plume → None",
+        "h-6.0: not in the baseline",
+        "g-6.0: only in the baseline",
+    ]
+
+
+def test_compare_says_when_the_runs_are_of_different_kinds_or_too_small() -> None:
     harness = _load_harness()
-    old = [_row(4.0, 6.0, "a"), _row(5.0, 6.0, "b"), _row(6.0, 7.0, "c")]
-    new = [_row(4.0, 6.0, "a"), _row(5.5, 6.0, "b"), _row(6.0, 7.0, "c")]
-    new[2]["reference_members"] = ["A", "C"]
-    lines = harness.compare(
-        {"events": old, **harness.summary(old)}, {"events": new, **harness.summary(new)}
-    )
-    events = [line.strip() for line in lines if line.strip()[1] == "-"]
-    assert events == ["b-6.0: 5.0 → 5.5 t/h", "c-7.0: other reference days than in the baseline"]
+    rows = [_row(5.0, 6.0, name) for name in "abc"]
+    lines = harness.compare(_run(rows), _run(rows[:2], config="pinned"))
+    assert lines[0] == "  config: lab in the baseline, pinned now"
+    assert sum("too few events" in line for line in lines) == 4
+
+
+def _main(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rows: list[dict[str, object]], *args: str
+) -> tuple[int, list[tuple[object, ...]], list[str]]:
+    """``main`` with *args* over a run that gives *rows*: exit code, calls, files written."""
+    harness = _load_harness()
+    calls: list[tuple[object, ...]] = []
+
+    def run_harness(config: str, *, events_path: Path, offline: bool) -> dict[str, object]:
+        calls.append((config, events_path, offline))
+        provenance = dict.fromkeys(("lut_version", "algo_version", "mc_seed", "mc_n", "git_hash"))
+        return _run(rows, **provenance)
+
+    monkeypatch.setattr(harness, "run_harness", run_harness)
+    monkeypatch.setattr(harness, "_REPO_ROOT", tmp_path)
+    (tmp_path / "scripts" / "data").mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(sys, "argv", ["calibration_harness.py", *args])
+    code = harness.main()
+    return code, calls, [f.name for f in (tmp_path / "scripts" / "data").iterdir()]
+
+
+_GOOD = {"exclusion_reason": None, "flags": []}
+
+
+def test_main_runs_the_lab_settings_unless_told_otherwise(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    rows = [_row(5.0, 6.0, name) | _GOOD for name in "abc"]
+    assert _main(monkeypatch, tmp_path, rows) == (0, [("lab", _EVENTS_PATH, False)], [])
+    other = ["--config", "pinned", "--offline", "--events", "other.json"]
+    _code, calls, _files = _main(monkeypatch, tmp_path, rows, *other)
+    assert calls == [("pinned", Path("other.json"), True)]
+
+
+@pytest.mark.parametrize(
+    ("n_good", "n_failed", "written"), [(10, 0, True), (9, 0, False), (10, 1, False)]
+)
+def test_a_baseline_needs_enough_events_and_no_failed_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, n_good: int, n_failed: int, written: bool
+) -> None:
+    rows = [_row(5.0, 6.0, f"s{i}") | _GOOD for i in range(n_good)]
+    broken = {"exclusion_reason": "analyze failed: no answer", "flags": []}
+    rows += [_row(None, 6.0, "f") | broken] * n_failed
+    code, _calls, files = _main(monkeypatch, tmp_path, rows, "--freeze-as", "9.9")
+    assert (code == 0) is written
+    assert files == (["calibration_baseline_v9.9.json"] if written else [])
+
+
+def test_a_comparison_with_a_failed_event_ends_with_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_row(5.0, 6.0, f"s{i}") | _GOOD for i in range(10)]
+    _main(monkeypatch, tmp_path, rows, "--freeze-as", "9.9")
+    assert _main(monkeypatch, tmp_path, rows, "--compare", "9.9")[0] == 0
+    rows[3] |= {"q_ours_t_h": None, "excluded": True, "exclusion_reason": "analyze failed: gone"}
+    assert _main(monkeypatch, tmp_path, rows, "--compare", "9.9")[0] == 1
+    assert "1 events could not be analysed" in capsys.readouterr().out
+
+
+def test_the_pinned_configuration_runs_the_events_that_have_a_box(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    harness = _load_harness()
+    monkeypatch.setattr(harness.EarthEngineCache, "install", lambda _self: None)
+    monkeypatch.setattr(harness, "_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(harness, "load_outlines", lambda _events, *, offline: {})
+    monkeypatch.setattr(harness, "run_event", lambda e, **_k: _row(5.0, 6.0) | {"id": e["id"]})
+    assert len(harness.run_harness("pinned")["events"]) == 17
+    assert len(harness.run_harness("lab")["events"]) == 140
 
 
 @pytest.mark.parametrize(

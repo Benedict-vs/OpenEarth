@@ -4,10 +4,10 @@
 Runs ``openearth.methane.detect.analyze`` on every event of ``scripts/data/calibration_events.json``
 and compares the rate with the one published for the same Sentinel-2 image.
 
-    OPENEARTH_EE_TESTS=1 uv run python scripts/calibration_harness.py                        # print
-    OPENEARTH_EE_TESTS=1 uv run python scripts/calibration_harness.py --compare 5.5          # diff
-    OPENEARTH_EE_TESTS=1 uv run python scripts/calibration_harness.py --freeze-as 5.6        # write
-    OPENEARTH_EE_TESTS=1 uv run python scripts/calibration_harness.py --config pinned --compare 5.4
+    uv run python scripts/calibration_harness.py                                # print
+    uv run python scripts/calibration_harness.py --compare 5.5                  # diff
+    uv run python scripts/calibration_harness.py --freeze-as 5.6                # write
+    uv run python scripts/calibration_harness.py --config pinned --compare 5.4
 
 Two configurations:
 
@@ -19,20 +19,26 @@ Two configurations:
 **Repeating a run.** Every answer from Earth Engine (scene lists, image chips, wind) is kept in
 ``data/calibration_cache/``. After a change of the masks or the rates the same command measures the
 whole set again from identical input, in minutes and without a download. ``--offline`` makes sure
-of that: it stops where an answer is missing. Delete the folder to fetch everything again;
-``--compare`` names events whose reference days have changed.
+of that: it stops where an answer is missing or damaged. The answers are what our own fetching code
+made of Earth Engine's data, so the folder says what it was made with (``fetched_with.json``) and
+is refused when the bands, the pixel size or the collections are others. Raise ``_FETCH_VERSION``
+when that code changes in another way. Delete the folder to fetch everything again. ``--compare``
+names events whose reference days have changed.
 
 **Baselines are append-only.** ``--freeze-as`` refuses to write over an existing file.
 
 An event counts only when our mask lies on the published plume: it must overlap the outline
 UNEP-IMEO publishes for that scene or, where there is none, be at the source. A blob elsewhere is
 some other object, and its rate says nothing about this source. Such an event is excluded as
-``not_detected`` with its rate kept in ``q_off_plume_t_h``. The rule never looks at the rates.
+``not_detected`` with its rate kept in ``q_off_plume_t_h``. A mask with more than 20 % of its pixels
+outside the range of the conversion to a column is excluded too, its rate in
+``q_out_of_range_t_h``. Neither rule looks at the published rate.
 
 **How to read the numbers** (docs/methane_methods.md §8.10). The centre is the median of
 ours/published, with an interval from resampling whole sources. Both rates are noisy, so the ratio
 falls when events are sorted by the published rate and rises when they are sorted by ours, even
-without any bias; ``rate_classes`` gives both, and the geometric mean of the two. UNEP's rates are
+without any bias; ``rate_classes`` gives both, and the geometric mean of the two. The list is cut
+at a published rate, which lowers the median as well. UNEP's rates are
 estimates from the same image, so agreement with them is not accuracy:
 ``--events scripts/data/independent_events.json`` holds rates measured in another way.
 
@@ -40,8 +46,9 @@ The outlines are CC BY-NC-SA 4.0 and stay out of this repository: the plume tabl
 downloaded to ``data/mars_s2l/`` on first use, and a baseline stores only how much of
 our mask lies inside the outline.
 
-A ``no_plume`` result or any per-event failure is a recorded *exclusion with reason*, never a
-crash. CI never executes this; offline tests check the files and the arithmetic.
+A ``no_plume`` result is a recorded exclusion. An event whose analysis fails is recorded too, but
+the run then ends with an error and writes no baseline. CI never executes this; offline tests check
+the files and the arithmetic.
 """
 
 from __future__ import annotations
@@ -49,6 +56,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import inspect
 import itertools
 import json
 import math
@@ -68,6 +76,7 @@ from typing import Any
 
 import numpy as np
 
+from openearth.catalog.builtin.s2 import S2_COLLECTION_ID
 from openearth.ee.client import initialize
 from openearth.geometry import BBox
 from openearth.methane import detect
@@ -84,7 +93,9 @@ from openearth.methane.metrics import (
     spearman,
     theil_sen_slope,
 )
+from openearth.methane.retrieval import CHIP_BANDS, fetch_chip
 from openearth.methane.unep import TABLE_NAME, TABLE_URL, Outline, outline_overlap, parse_outline
+from openearth.methane.wind import ERA5_LAND_HOURLY_ID, GLOBAL_ERA5_HOURLY_ID
 from openearth_api.cache import ALGO_VERSION
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +112,9 @@ _MIN_QUANTIFIED = 10
 LAB_BOX_KM = 10.0
 # Classes of rate (t/h) for the share found and the ratio; fixed before the events were run.
 RATE_CLASSES = (5.0, 8.0, 12.0, 20.0, math.inf)
+# Cached answers are only good for the code that fetched them: raise this when it changes its
+# meaning in a way that _fetched_with() does not show.
+_FETCH_VERSION = 1
 # Events at a time. analyze() is thread-safe and every Earth Engine call passes ee_call's limit.
 _WORKERS = 8
 # A retrieval whose plume mask is dominated by out-of-validity pixels is outside the
@@ -114,6 +128,8 @@ _WORKERS = 8
 # campeche/caspian-class exclusions are stable across the grid extension.
 MBSP_VALIDITY_DELTA_OMEGA = 3.0  # mol/m²
 _INVALID_FRACTION_MAX = 0.20
+# Begins the reason of an event whose analysis raised: a fault of the run, not a result.
+_FAILED = "analyze failed"
 
 
 # ── Aggregate diagnostics ──
@@ -145,16 +161,19 @@ def aggregates(
     }
     if sources is not None:
         out["n_sources"] = len(set(sources))
-        out["median_ratio_ci95"] = cluster_bootstrap_ci(median_ratio, a, p, sources)
-        out["slope_through_origin_ci95"] = cluster_bootstrap_ci(slope_through_origin, a, p, sources)
-        out["median_ratio_without_one_source"] = _leave_one_out(a, p, sources)
+        if len(set(sources)) > 1:
+            out["median_ratio_ci95"] = cluster_bootstrap_ci(median_ratio, a, p, sources)
+            slope_ci = cluster_bootstrap_ci(slope_through_origin, a, p, sources)
+            out["slope_through_origin_ci95"] = slope_ci
+            out["median_ratio_without_one_source"] = _leave_one_out(a, p, sources)
         out["factor_68"] = factor_holding(a, p, 0.68)
         out["factor_95"] = factor_holding(a, p, 0.95)
-    if sigma_ours is not None and sigma_pub is not None:
+    if sigma_ours is not None:
         so = np.asarray(sigma_ours, dtype=np.float64)
-        sp = np.asarray(sigma_pub, dtype=np.float64)
         out["share_within_our_sigma"] = share_within_sigma(a, p, so)
-        out["share_within_both_sigmas"] = share_within_sigma(a, p, np.hypot(so, sp))
+        if sigma_pub is not None:
+            sp = np.asarray(sigma_pub, dtype=np.float64)
+            out["share_within_both_sigmas"] = share_within_sigma(a, p, np.hypot(so, sp))
     return out
 
 
@@ -163,8 +182,6 @@ def _leave_one_out(
 ) -> tuple[float, float]:
     """Lowest and highest median ratio when any single source is left out."""
     names = np.asarray(sources)
-    if len(set(sources)) < 2:
-        return float("nan"), float("nan")
     medians = [median_ratio(a[names != s], p[names != s]) for s in sorted(set(sources))]
     return min(medians), max(medians)
 
@@ -173,7 +190,8 @@ def rate_classes(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Share found and median ratio per class of rate.
 
     Sorted by the published rate the ratio falls, sorted by ours it rises: both rates are noisy,
-    and sorting by one collects its errors. Only the geometric mean of both treats them alike.
+    and sorting by one collects its errors. The geometric mean collects half of each. The lowest
+    class reads low in every sorting, because the list is cut at a published rate.
     """
     found = [r for r in rows if not r["excluded"]]
 
@@ -206,14 +224,36 @@ def rate_classes(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
 
 
 def lab_box(lon: float, lat: float, km: float = LAB_BOX_KM) -> BBox:
-    """The square the Lab draws around a source (``boxAround`` in analysisArea.ts)."""
+    """The square the Lab draws around a source (``analysisAreaToBBox`` in analysisArea.ts)."""
     half_lat = km / 111.32 / 2
     half_lon = km / (111.32 * math.cos(math.radians(lat))) / 2
     return BBox(lon - half_lon, lat - half_lat, lon + half_lon, lat + half_lat)
 
 
 class CacheMissError(RuntimeError):
-    """An offline run asked for something that was never downloaded."""
+    """An offline run asked for something that was never downloaded, or cannot be read."""
+
+
+def _fetched_with() -> dict[str, Any]:
+    """What a cached answer depends on besides the arguments of the call."""
+    return {
+        "version": _FETCH_VERSION,
+        "images": S2_COLLECTION_ID,
+        "bands": list(CHIP_BANDS),
+        "scale_m": inspect.signature(fetch_chip).parameters["scale_m"].default,
+        "wind": [ERA5_LAND_HOURLY_ID, GLOBAL_ERA5_HOURLY_ID],
+    }
+
+
+_UNREADABLE = object()
+
+
+def _read_answer(path: Path) -> Any:
+    """A cached answer, or ``_UNREADABLE``: damaged, or made by a class that has moved."""
+    try:
+        return pickle.loads(zlib.decompress(path.read_bytes()))
+    except (zlib.error, pickle.UnpicklingError, EOFError, ImportError, AttributeError):
+        return _UNREADABLE
 
 
 class EarthEngineCache:
@@ -233,6 +273,14 @@ class EarthEngineCache:
         self._lock = threading.Lock()
         self._ready = False
         folder.mkdir(parents=True, exist_ok=True)
+        note = folder / "fetched_with.json"
+        if not note.exists():
+            note.write_text(json.dumps(_fetched_with(), indent=2) + "\n")
+        elif json.loads(note.read_text()) != _fetched_with():
+            raise RuntimeError(
+                f"{folder} was filled by other fetching code (see {note.name}): "
+                "move it away or delete it, and run without --offline"
+            )
 
     def install(self) -> None:
         for name in self.NAMES:
@@ -245,10 +293,11 @@ class EarthEngineCache:
             named = sorted((k, repr(v)) for k, v in kwargs.items())
             digest = hashlib.sha256(json.dumps([name, parts, named]).encode()).hexdigest()
             path = self.folder / f"{digest}.pkl.z"
-            if path.exists():
-                return pickle.loads(zlib.decompress(path.read_bytes()))
+            if path.exists() and (answer := _read_answer(path)) is not _UNREADABLE:
+                return answer
             if self.offline:
-                self.missed += 1
+                with self._lock:
+                    self.missed += 1
                 raise CacheMissError(f"not in the cache: {name}")
             self._connect()
             value = live(*args, **kwargs)
@@ -288,7 +337,7 @@ def source_key(event: dict[str, object]) -> str:
     return match.group(1) if match else str(event.get("site") or event["id"])
 
 
-def load_outlines(events: list[dict[str, object]]) -> dict[str, Outline]:
+def load_outlines(events: list[dict[str, object]], *, offline: bool = False) -> dict[str, Outline]:
     """Published plume outlines by event id; an event without a MARS-S2L id has none."""
     plume_ids = {
         match.group(1): str(e["id"])
@@ -298,6 +347,8 @@ def load_outlines(events: list[dict[str, object]]) -> dict[str, Outline]:
     if not plume_ids:
         return {}
     if not _OUTLINES_PATH.exists():
+        if offline:
+            raise CacheMissError(f"UNEP's outlines are not at {_OUTLINES_PATH}")
         _OUTLINES_PATH.parent.mkdir(parents=True, exist_ok=True)
         partial = _OUTLINES_PATH.with_suffix(".part")
         urllib.request.urlretrieve(TABLE_URL, partial)
@@ -371,7 +422,7 @@ def run_event(
             mc=_MC,
         )
     except Exception as exc:
-        row["exclusion_reason"] = f"analyze failed: {exc}"
+        row["exclusion_reason"] = f"{_FAILED}: {exc}"
         return row
     row["flags"] = list(result.flags)
     row["reference_mode"] = result.reference_mode
@@ -393,6 +444,7 @@ def run_event(
     frac = _inversion_validity_fraction(result)
     row["invalid_fraction"] = round(frac, 4)
     if frac > _INVALID_FRACTION_MAX:
+        row["q_out_of_range_t_h"] = round(float(q), 4)
         row["exclusion_reason"] = f"excluded_inversion_validity (frac={frac:.2f})"
         return row
     if outline is not None:
@@ -427,7 +479,7 @@ def run_harness(
     events = _load_events(events_path)
     if config == "pinned":
         events = [e for e in events if "bbox" in e]
-    outlines = load_outlines(events)
+    outlines = load_outlines(events, offline=offline)
     done = 0
 
     def run(event: dict[str, object]) -> dict[str, object]:
@@ -444,7 +496,8 @@ def run_harness(
         # run_event turns any error into an exclusion and analyze replaces some (the wind), so
         # the gap is counted in the cache: an event must not drop out because a file is missing.
         raise CacheMissError(
-            f"{cache.missed} answers are not in {cache.folder}; run once without --offline"
+            f"{cache.missed} answers are not in {cache.folder} or cannot be read; "
+            "run once without --offline"
         )
     return {
         "schema": 2,
@@ -454,6 +507,9 @@ def run_harness(
         "algo_version": ALGO_VERSION,
         "mc_seed": _MC.seed,
         "mc_n": _MC.n,
+        "outlines_sha256": (
+            hashlib.sha256(_OUTLINES_PATH.read_bytes()).hexdigest() if outlines else None
+        ),
         "git_hash": _git_hash(),
         "run_utc": datetime.now(UTC).isoformat(),
         "events": rows,
@@ -557,29 +613,56 @@ def _baseline_path(version: str) -> Path:
     return _REPO_ROOT / "scripts" / "data" / f"calibration_baseline_v{version}.json"
 
 
+def _failed(rows: list[dict[str, Any]]) -> list[str]:
+    return [f"{r['id']}: {r['exclusion_reason']}" for r in rows if _is_failed(r)]
+
+
+def _is_failed(row: dict[str, Any]) -> bool:
+    return str(row["exclusion_reason"]).startswith(_FAILED)
+
+
 def compare(committed: dict[str, Any], now: dict[str, Any]) -> list[str]:
     """What differs from a committed baseline, and whether the input was the same."""
     lines = [
-        f"  {key:<24} baseline={committed['aggregates'][key]:.4f}  "
-        f"now={now['aggregates'][key]:.4f}  "
-        f"Δ={now['aggregates'][key] - committed['aggregates'][key]:+.4f}"
-        for key in ("slope_through_origin", "median_ratio", "log_scatter", "theil_sen_slope")
+        f"  {key}: {committed[key]} in the baseline, {now[key]} now"
+        for key in ("events_file", "config", "lut_version", "algo_version", "outlines_sha256")
+        # Older baselines don't say all of these.
+        if key in committed and committed[key] != now.get(key)
     ]
+    for key in ("slope_through_origin", "median_ratio", "log_scatter", "theil_sen_slope"):
+        old, new = committed["aggregates"].get(key), now["aggregates"].get(key)
+        if old is None or new is None:
+            lines.append(f"  {key:<24} too few events to compare")
+        else:
+            lines.append(f"  {key:<24} baseline={old:.4f}  now={new:.4f}  Δ={new - old:+.4f}")
     before = {r["id"]: r for r in committed["events"]}
     for r in now["events"]:
-        old = before.pop(r["id"], None)
-        if old is None:
+        old_row = before.pop(r["id"], None)
+        if old_row is None:
             lines.append(f"  {r['id']}: not in the baseline")
-            continue
-        q_old, q_new = old["q_ours_t_h"], r["q_ours_t_h"]
-        if q_old != q_new:
-            lines.append(f"  {r['id']}: {q_old} → {q_new} t/h")
-        # Baselines before v5.5 name the members of a composite only.
-        days_old, days_new = old.get("reference_members"), r.get("reference_members")
-        if days_old and days_new and set(days_old) != set(days_new):
-            lines.append(f"  {r['id']}: other reference days than in the baseline")
+        elif changes := _changes(old_row, r):
+            lines.append(f"  {r['id']}: {'; '.join(changes)}")
     lines += [f"  {name}: only in the baseline" for name in before]
     return lines
+
+
+def _changes(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    changes = []
+    if old["q_ours_t_h"] != new["q_ours_t_h"]:
+        q_old, q_new = (
+            "not counted" if r["q_ours_t_h"] is None else f"{r['q_ours_t_h']} t/h"
+            for r in (old, new)
+        )
+        changes.append(f"{q_old} → {q_new}")
+    for key in ("sigma_ours_t_h", "mask_px", "flags", "exclusion_reason"):
+        # mask_px is new in v5.5.
+        if key in old and old[key] != new.get(key):
+            changes.append(f"{key} {old[key]} → {new.get(key)}")
+    # Baselines before v5.5 name the members of a composite only.
+    days_old, days_new = old.get("reference_members"), new.get("reference_members")
+    if days_old and days_new and set(days_old) != set(days_new):
+        changes.append("other reference days")
+    return changes
 
 
 def main() -> int:
@@ -613,8 +696,15 @@ def main() -> int:
 
     run = run_harness(args.config, events_path=args.events, offline=args.offline)
     _print_table(run)
+    failed = _failed(run["events"])  # type: ignore[arg-type]
+    if failed:
+        print(f"\nFAIL: {len(failed)} events could not be analysed:")
+        print("\n".join(f"  {line}" for line in failed))
 
     if args.freeze_as:
+        if failed:
+            print("no baseline written: these events would be missing from it.")
+            return 1
         n = run["aggregates"]["n_quantified"]  # type: ignore[index]
         if n < _MIN_QUANTIFIED:
             print(f"\nFAIL: only {n} events quantified (need ≥ {_MIN_QUANTIFIED})")
@@ -627,7 +717,7 @@ def main() -> int:
         committed = json.loads(path.read_text())
         print(f"\ncompare vs {path.name} (git {committed['git_hash']}):")
         print("\n".join(compare(committed, run)))
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
