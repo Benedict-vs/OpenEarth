@@ -82,6 +82,10 @@ const NOTES: Record<string, string> = {
     "The images of the composite reference differ widely in sun and viewing angle, so its conversion to methane is only approximate.",
 };
 
+/** What the test of Sentinel-2C against 2A and 2B showed (docs/methane_methods.md §8.11). */
+const SENTINEL_2C =
+  "Sentinel-2C image. In our test on new images of known sources, 40% of UNEP's plumes were found in 2C images and 46% in 2A and 2B images. Half of the 2C rates were within a factor of 1.7 of UNEP's (2A and 2B: 1.4).";
+
 /** Says something about the plume search itself and is shown in place of a rate. */
 const NO_PLUME = "no_plume";
 
@@ -110,7 +114,9 @@ export function labNotes(detail: Pick<DetectionDetail, "flags" | "result">): str
     .filter((f) => !known.has(f) && !(noReference && f === "composite_reference_unavailable"))
     // A flag that this version of the app does not know is shown by its name, never dropped.
     .map((f) => NOTES[f] ?? f);
-  const flare = flareNote((detail.result ?? {}) as Record<string, unknown>);
+  const result = (detail.result ?? {}) as Record<string, unknown>;
+  if (result.spacecraft === "Sentinel-2C") notes.push(SENTINEL_2C);
+  const flare = flareNote(result);
   return flare ? [...notes, flare] : notes;
 }
 

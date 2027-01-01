@@ -1,10 +1,11 @@
 #!/usr/bin/env python
-"""Generate the committed CH4 absorption LUT (``ch4_lut_v5.npz``).
+"""Generate the committed CH4 absorption LUTs (``ch4_lut_v6.npz`` and ``ch4_lut_mask.npz``).
 
 Run manually, once, with network access (HITRAN line tables are cached in the
 scratch directory and re-used offline on later runs):
 
-    uv run --group lut python scripts/generate_ch4_lut.py
+    uv run --group lut python scripts/generate_ch4_lut.py            # reporting LUT
+    uv run --group lut python scripts/generate_ch4_lut.py --mask-lut # frozen mask LUT
 
 The runtime library never imports this script or HAPI — it loads only the
 committed ``.npz`` via :mod:`openearth.methane.conversion`. HITRAN line tables
@@ -34,9 +35,14 @@ Physics (layered Beer–Lambert band transmittance, no scattering):
 v4 adds interfering **H2O** (AFGL US Standard profile — USSA 1976 is dry) and
 **CO2** (well-mixed, 420 ppm) to the background optical depth τ_bg, and weights
 the band by the **TSIS-1 HSRS** solar irradiance E_ν (λ² Jacobian applied). The
-enhancement slab stays CH4-only. Computed separately for Sentinel-2A and
-Sentinel-2B (their B12 SRFs differ enough to matter). HAPI is imported lazily so
+enhancement slab stays CH4-only. Computed separately for Sentinel-2A, -2B and
+-2C (their B12 SRFs differ enough to matter). HAPI is imported lazily so
 the pure profile + band helpers below can be unit-tested without it.
+
+v6 adds Sentinel-2C and changes nothing else. The physics of the mask LUT is frozen
+at v3 (no interfering gases, no solar weighting), so that masks do not move when the
+reporting LUT does; ``--mask-lut`` repeats that physics. Both runs refuse to write
+unless they reproduce the committed 2A and 2B curves, which are kept as they are.
 """
 
 from __future__ import annotations
@@ -100,12 +106,20 @@ _R_AIR = 287.053  # J/(kg·K)
 _M_AIR_KG = 0.0289644  # dry-air molar mass, kg/mol
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+SRF_DOCUMENT = (
+    "ESA Sentinel-2 Spectral Response Functions, "
+    "COPE-GSEG-EOPG-TN-15-0007 issue 4.0 (2024), via scripts/data/s2_srf_b11_b12.csv"
+)
 SRF_CSV = REPO_ROOT / "scripts" / "data" / "s2_srf_b11_b12.csv"
 SOLAR_CSV = REPO_ROOT / "scripts" / "data" / "tsis1_hsrs_b11_b12.csv"
 AFGL_H2O_CSV = REPO_ROOT / "scripts" / "data" / "afgl_us_standard_h2o.csv"
-LUT_OUT = (
-    REPO_ROOT / "packages" / "core" / "src" / "openearth" / "methane" / "data" / "ch4_lut_v5.npz"
-)
+DATA_DIR = REPO_ROOT / "packages" / "core" / "src" / "openearth" / "methane" / "data"
+LUT_OUT = DATA_DIR / "ch4_lut_v6.npz"
+# What a run must reproduce before it writes: a drift in HITRAN or HAPI would otherwise
+# give 2C a curve that does not belong to the 2A and 2B ones next to it.
+LUT_BEFORE_S2C = DATA_DIR / "ch4_lut_v5.npz"
+MASK_LUT = DATA_DIR / "ch4_lut_mask.npz"
+SPACECRAFT_KEYS = ("s2a", "s2b", "s2c")
 
 # The ΔΩ × AMF grid the runtime interpolates over. The ΔΩ top end is 6.0 (v4: 3.0,
 # v2: 2.0) so saturated super-emitter cores (Tier 1 F3: gulf-of-thailand 67 %,
@@ -346,12 +360,15 @@ def compute_layer_cross_sections(
     scratch_dir: Path,
     layers: list[tuple[float, float, float]],
     enh_conditions: tuple[float, float],
+    *,
+    pin_grid: bool = True,
 ) -> dict[str, tuple[NDArray[np.float64], list[NDArray[np.float64]], NDArray[np.float64]]]:
     """Voigt cross sections per band: one σ_i per background layer + σ_enh.
 
     Returns ``{band: (nu, [sigma_layer, …], sigma_enh)}`` with σ in
     cm²/molecule. Cached HITRAN tables in *scratch_dir* are re-used; fetching
-    happens only when a band's table is missing (requires network).
+    happens only when a band's table is missing (requires network). ``pin_grid=False``
+    leaves the ν grid to HAPI, as in v3, whose curves the mask LUT holds.
     """
     import hapi
 
@@ -359,7 +376,7 @@ def compute_layer_cross_sections(
     hapi.db_begin(str(scratch_dir))
 
     def sigma_at(
-        table: str, t_k: float, p_atm: float, wn_range: tuple[float, float]
+        table: str, t_k: float, p_atm: float, wn_range: tuple[float, float] | None
     ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         # Pin WavenumberRange so EVERY gas/layer lands on the identical grid
         # arange(nu_min, nu_max, step); HAPI's default auto-range differs per line list.
@@ -377,6 +394,7 @@ def compute_layer_cross_sections(
     out: dict[str, tuple[NDArray[np.float64], list[NDArray[np.float64]], NDArray[np.float64]]] = {}
     for band, (nu_min, nu_max) in BAND_NU_RANGES.items():
         table = f"CH4_{band}"
+        wn_range = (nu_min, nu_max) if pin_grid else None
         if not (scratch_dir / f"{table}.header").exists():
             try:
                 hapi.fetch_by_ids(table, CH4_ISO_GLOBAL_IDS, nu_min, nu_max)
@@ -385,14 +403,14 @@ def compute_layer_cross_sections(
         nu_ref: NDArray[np.float64] | None = None
         sigmas: list[NDArray[np.float64]] = []
         for _, p_atm, t_k in layers:
-            nu, sigma = sigma_at(table, t_k, p_atm, (nu_min, nu_max))
+            nu, sigma = sigma_at(table, t_k, p_atm, wn_range)
             if nu_ref is None:
                 nu_ref = nu
             else:
                 assert nu.shape == nu_ref.shape, "HAPI ν grids must match across layers"
             sigmas.append(sigma)
         assert nu_ref is not None
-        _, sigma_enh = sigma_at(table, t_enh, p_enh, (nu_min, nu_max))
+        _, sigma_enh = sigma_at(table, t_enh, p_enh, wn_range)
         out[band] = (nu_ref, sigmas, sigma_enh)
     return out
 
@@ -448,15 +466,18 @@ def build_lut_arrays(
     interfering: dict[str, dict[str, list[NDArray[np.float64]]]],
     layers: list[tuple[float, float, float]],
     srf: dict[str, NDArray[np.float64]],
-    solar: dict[str, NDArray[np.float64]],
+    solar: dict[str, NDArray[np.float64]] | None,
     h2o_columns: NDArray[np.float64],
+    delta_omegas: NDArray[np.float64] = DELTA_OMEGA_GRID,
 ) -> dict[str, NDArray[np.float64]]:
-    """Assemble the (M, N) MBSP fractional-signal grids for S2A and S2B.
+    """Assemble the (M, N) MBSP fractional-signal grids for S2A, S2B and S2C.
 
     v4: the background optical depth adds interfering H2O + CO2 absorption, and the band
     weight adds the TSIS-1 solar irradiance shape (E_ν). The enhancement slab stays CH4-only
     (a plume adds methane, not water) — interfering gases matter through the *background*
     transmittance that shapes the band weight.
+
+    With ``interfering={}`` and ``solar=None`` this is the v3 physics of the mask LUT.
     """
     wl = srf["wavelength_nm"]
     fracs = np.array([f for f, _, _ in layers])
@@ -469,32 +490,36 @@ def build_lut_arrays(
     per_band: dict[str, tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]] = {}
     for band, (nu, sigmas, sigma_enh) in cross_sections.items():
         k_ch4 = np.stack(sigmas) * to_k  # (L, nnu)
-        k_h2o = np.stack(interfering[band]["h2o"]) * to_k
-        k_co2 = np.stack(interfering[band]["co2"]) * to_k
-        tau_bg_vert = (
-            np.tensordot(ch4_columns, k_ch4, axes=1)
-            + np.tensordot(h2o_columns, k_h2o, axes=1)
-            + np.tensordot(co2_columns, k_co2, axes=1)
-        )
+        tau_bg_vert = np.tensordot(ch4_columns, k_ch4, axes=1)
+        if interfering:
+            k_h2o = np.stack(interfering[band]["h2o"]) * to_k
+            k_co2 = np.stack(interfering[band]["co2"]) * to_k
+            tau_bg_vert = (
+                tau_bg_vert
+                + np.tensordot(h2o_columns, k_h2o, axes=1)
+                + np.tensordot(co2_columns, k_co2, axes=1)
+            )
         per_band[band] = (nu, tau_bg_vert, sigma_enh * to_k)
 
-    n = DELTA_OMEGA_GRID.size
+    def band_weight(nu: NDArray[np.float64], column: str) -> NDArray[np.float64]:
+        # Band weight base = SRF · E_ν (solar-radiance weighting; normalisation cancels).
+        weight = srf_on_nu_grid(nu, wl, srf[column])
+        if solar is None:
+            return weight
+        return weight * solar_e_nu_on_grid(nu, solar["wavelength_nm"], solar["irradiance_w_m2_nm"])
+
+    n = delta_omegas.size
     m = AMF_GRID.size
     out: dict[str, NDArray[np.float64]] = {}
-    for key in ("s2a", "s2b"):
+    for key in SPACECRAFT_KEYS:
         nu11, tau11, k11 = per_band["B11"]
         nu12, tau12, k12 = per_band["B12"]
-        # Band weight base = SRF · E_ν (solar-radiance weighting; normalisation cancels).
-        w11 = srf_on_nu_grid(nu11, wl, srf[f"{key}_b11"]) * solar_e_nu_on_grid(
-            nu11, solar["wavelength_nm"], solar["irradiance_w_m2_nm"]
-        )
-        w12 = srf_on_nu_grid(nu12, wl, srf[f"{key}_b12"]) * solar_e_nu_on_grid(
-            nu12, solar["wavelength_nm"], solar["irradiance_w_m2_nm"]
-        )
+        w11 = band_weight(nu11, f"{key}_b11")
+        w12 = band_weight(nu12, f"{key}_b12")
         grid = np.empty((m, n), dtype=np.float64)
         for i, amf in enumerate(AMF_GRID):
-            m11 = band_fractional_signals(nu11, w11, tau11, k11, DELTA_OMEGA_GRID, float(amf))
-            m12 = band_fractional_signals(nu12, w12, tau12, k12, DELTA_OMEGA_GRID, float(amf))
+            m11 = band_fractional_signals(nu11, w11, tau11, k11, delta_omegas, float(amf))
+            m12 = band_fractional_signals(nu12, w12, tau12, k12, delta_omegas, float(amf))
             grid[i] = (1.0 + m12) / (1.0 + m11) - 1.0
         out[key] = grid
     return out
@@ -509,6 +534,58 @@ def _git_hash() -> str:
         return "unknown"
 
 
+def keep_committed_curves(
+    grids: dict[str, NDArray[np.float64]], committed: Path, *, rtol: float = 1e-9
+) -> dict[str, NDArray[np.float64]]:
+    """The 2A and 2B curves of *committed* with the new 2C curve beside them.
+
+    Exits when the run does not reproduce the committed ones to *rtol*.
+    """
+    out = dict(grids)
+    with np.load(committed, allow_pickle=False) as npz:
+        for key in ("s2a", "s2b"):
+            old = np.asarray(npz[f"m_{key}"], dtype=np.float64)
+            if old.shape != grids[key].shape or not np.allclose(
+                old, grids[key], rtol=rtol, atol=1e-12
+            ):
+                raise SystemExit(f"{key}: this run does not reproduce {committed.name}")
+            print(f"{key}: max |difference| to {committed.name}: {np.abs(old - grids[key]).max()}")
+            out[key] = old
+    return out
+
+
+def add_s2c_to_mask_lut(
+    cross_sections: dict[
+        str, tuple[NDArray[np.float64], list[NDArray[np.float64]], NDArray[np.float64]]
+    ],
+    layers: list[tuple[float, float, float]],
+    srf: dict[str, NDArray[np.float64]],
+) -> None:
+    """Write ``ch4_lut_mask.npz`` with a 2C curve from the same (v3) physics as its others."""
+    with np.load(MASK_LUT, allow_pickle=False) as npz:
+        delta_omega = np.asarray(npz["delta_omega"], dtype=np.float64)
+        provenance = json.loads(str(npz["provenance"]))
+    grids = build_lut_arrays(
+        cross_sections, {}, layers, srf, None, np.zeros(len(layers)), delta_omega
+    )
+    grids = keep_committed_curves(grids, MASK_LUT)
+    provenance["s2c_added"] = {
+        "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "srf_document": SRF_DOCUMENT,
+        "script_git_hash": _git_hash(),
+        "note": "same physics as s2a and s2b, whose curves are unchanged from mask-1",
+    }
+    np.savez_compressed(
+        MASK_LUT,
+        delta_omega=delta_omega,
+        amf=AMF_GRID,
+        **{f"m_{key}": grids[key] for key in SPACECRAFT_KEYS},
+        version="mask-2",
+        provenance=json.dumps(provenance),
+    )
+    print(f"Wrote {MASK_LUT}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -518,17 +595,29 @@ def main() -> None:
         help="Directory for HITRAN line tables (not committed).",
     )
     parser.add_argument("--out", type=Path, default=LUT_OUT)
+    parser.add_argument(
+        "--mask-lut",
+        action="store_true",
+        help="Add the 2C curve to the frozen mask LUT instead of writing the reporting LUT.",
+    )
     args = parser.parse_args()
 
     layers = equal_mass_layers(N_LAYERS)
     enh_p_atm, enh_t_k = slab_conditions(ENHANCEMENT_TOP_M)
     srf = load_srf_csv(SRF_CSV)
+    if args.mask_lut:
+        cross_sections = compute_layer_cross_sections(
+            args.scratch, layers, (enh_p_atm, enh_t_k), pin_grid=False
+        )
+        add_s2c_to_mask_lut(cross_sections, layers, srf)
+        return
     solar = load_solar_csv(SOLAR_CSV)
     afgl_p_pa, afgl_vmr = load_afgl_h2o(AFGL_H2O_CSV)
     h2o_columns = layer_h2o_columns(N_LAYERS, afgl_p_pa, afgl_vmr)
     cross_sections = compute_layer_cross_sections(args.scratch, layers, (enh_p_atm, enh_t_k))
     interfering = compute_interfering_cross_sections(args.scratch, layers)
     grids = build_lut_arrays(cross_sections, interfering, layers, srf, solar, h2o_columns)
+    grids = keep_committed_curves(grids, LUT_BEFORE_S2C)
 
     # Fix 5: the extended ΔΩ range only helps if the forward curve stays invertible.
     # Assert m(ΔΩ) is strictly monotone (decreasing) for every spacecraft × AMF and
@@ -555,10 +644,7 @@ def main() -> None:
             "h2o": H2O_ISO_GLOBAL_IDS,
             "co2": CO2_ISO_GLOBAL_IDS,
         },
-        "srf_document": (
-            "ESA Sentinel-2 Spectral Response Functions, "
-            "COPE-GSEG-EOPG-TN-15-0007 issue 3.2 (2022), via scripts/data/s2_srf_b11_b12.csv"
-        ),
+        "srf_document": SRF_DOCUMENT,
         "solar_reference": (
             "TSIS-1 HSRS v1 (Coddington et al. 2021, doi:10.1029/2020GL091709; LASP LISIRD), "
             "via scripts/data/tsis1_hsrs_b11_b12.csv; E_λ→E_ν λ² Jacobian applied"
@@ -573,12 +659,13 @@ def main() -> None:
             "h2o_total_column_mol_m2": round(float(np.sum(h2o_columns)), 2),
         },
         "model": (
-            "layered Beer-Lambert with interfering absorbers + solar-radiance weighting (v5): "
+            "layered Beer-Lambert with interfering absorbers + solar-radiance weighting (v6): "
             "well-mixed CH4/CO2 + AFGL H2O background over the US Standard Atmosphere 1976 in "
             "equal-mass layers (per-layer absorber-weighted T/p Voigt cross sections); band weight "
             "w(ν) = SRF(ν)·E_ν(ν)·e^(−AMF·τ_bg); enhancement CH4-only in the lowest "
             f"{ENHANCEMENT_TOP_M:.0f} m (Varon et al. 2021 placement). v4 physics unchanged; v5 "
-            "extends the ΔΩ grid to 6.0 mol/m² (first 351 points identical to v4)."
+            "extends the ΔΩ grid to 6.0 mol/m² (first 351 points identical to v4); v6 adds "
+            "Sentinel-2C (2A and 2B identical to v5)."
         ),
         "n_layers": N_LAYERS,
         "layer_mass_fractions": [round(f, 6) for f, _, _ in layers],
@@ -601,9 +688,8 @@ def main() -> None:
         args.out,
         delta_omega=DELTA_OMEGA_GRID,
         amf=AMF_GRID,
-        m_s2a=grids["s2a"],
-        m_s2b=grids["s2b"],
-        version="5",
+        **{f"m_{key}": grids[key] for key in SPACECRAFT_KEYS},
+        version="6",
         provenance=json.dumps(provenance),
     )
     print(f"Wrote {args.out} ({args.out.stat().st_size / 1024:.0f} KiB)")

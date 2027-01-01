@@ -17,7 +17,7 @@ def _uniform(shape: tuple[int, int], r8a: float, r11: float, r12: float) -> dict
     }
 
 
-@pytest.mark.parametrize("spacecraft", ["Sentinel-2A", "Sentinel-2B"])
+@pytest.mark.parametrize("spacecraft", ["Sentinel-2A", "Sentinel-2B", "Sentinel-2C"])
 def test_nhi_translation_math_matches_hand_computed_radiances(spacecraft: str) -> None:
     e = SOLAR_IRRADIANCE[spacecraft]
     bands = _uniform((5, 5), r8a=0.4, r11=0.35, r12=0.30)  # ordinary bright desert

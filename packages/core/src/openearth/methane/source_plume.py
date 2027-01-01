@@ -10,7 +10,7 @@ there is more to go by:
    plume, and more so than across or against the wind.
 3. :func:`outline_source_plume` draws the outline, only where such a plume can be.
 
-Pure numpy/scipy. The numbers below were set on UNEP-IMEO scenes (methods §8.11).
+Pure numpy/scipy. The numbers below were set on UNEP-IMEO scenes (methods §8.12).
 """
 
 from __future__ import annotations
