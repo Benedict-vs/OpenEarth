@@ -482,7 +482,7 @@ takes their **per-pixel median** upstream of an unchanged retrieval. *Since ALGO
 Fewer than 3 days left falls back to a single day, flagged `composite_reference_unavailable`: the search of §7 among the five best-ranked days. This
 happened in 166 of the 1,478 scenes of §8.9. A day is not downloaded twice for that; the fallback fetched 1.5 more images on average there. In 3 of
 the 166 a day of the composite had passed but stood below those five (nearer days of the other satellite or of another orbit can rank higher), and the
-run used a day that just fails, with the warning. Preferring the day that passed was tried in review on these opened scenes and left out: no mark at a
+run used a day that fails, two of them only just, with the warning. Preferring the day that passed was tried in review on these opened scenes and left out: no mark at a
 source changed, and two marks elsewhere rose above 100 t/h (one at 10 km, one at 5 km). A reference scene the user pins is used alone, as before;
 `reference_mode="single"` asks for the best-ranked single scene.
 
@@ -1390,7 +1390,7 @@ The list holds many days from western Turkmenistan on purpose, so 35 of 1,101 is
 
 - **The gain is uneven.** One source gives 11 of the 16 fewer (15 → 4). Without it the count is 20 → 15 (p = 0.41); without any other source
   p stays below 0.03. At 5 km the fall alone is within chance (p = 0.24).
-- **It rests on one place** (counted in review). The neighbour 4 km from that source stands on the same ground. Without both it is 18 → 12 at 10 km (p = 0.27) and 10 → 11 at
+- **It rests on one place** (counted in review). Without that source and its neighbour 4 km away it is 18 → 12 at 10 km (p = 0.27) and 10 → 11 at
   5 km, so the whole fall at 5 km comes from there. The test counts each quarter of a year at a place separately; if each place counts once, p is 0.25. So the test
   shows fewer large false rates for this place and not for others.
 - **It comes mostly from the fallback.** Where fewer than three days pass, large false rates go from 20 to 6 of 144. Where a composite of fewer days remains, 12 → 10
