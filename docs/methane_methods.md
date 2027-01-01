@@ -1523,7 +1523,7 @@ be wrong, so this is the more independent check, and the weaker one: few events,
 uv run python scripts/calibration_harness.py --offline --compare 5.5
 ```
 
-It names every event whose rate or reference days changed. Other scenes than those in the cache need `OPENEARTH_EE_TESTS=1` and no `--offline`. `--freeze-as 5.6` writes a new baseline and never over an old one.
+It names every event whose rate or reference days changed. If a change asks for an image that is not in the cache, the run stops and says so. Other scenes than those in the cache need `OPENEARTH_EE_TESTS=1` and no `--offline`. `--freeze-as 5.6` writes a new baseline and never over an old one.
 
 **What this does not show.** The scenes had been opened in earlier tests, in which the composite was chosen, so the share found is no fresh estimate. UNEP chose which plumes to publish.
 122 of the 140 events lie in Turkmenistan, Algeria, Kazakhstan, the United States or Yemen. Nothing here is about images of Sentinel-2C or rates below 5 t/h.
