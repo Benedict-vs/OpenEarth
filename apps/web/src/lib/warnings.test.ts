@@ -88,7 +88,7 @@ describe("notes", () => {
 
   it("says for Sentinel-2C alone how its test went, also where no plume was found", () => {
     expect(notes(["no_plume"], { spacecraft: "Sentinel-2C" })).toEqual([
-      expect.stringMatching(/40% of UNEP's plumes.*46% in 2A and 2B/),
+      expect.stringMatching(/61% of UNEP's plumes.*as many as with 2A and 2B/),
     ]);
     expect(labels("no_plume")).toEqual([]);
     for (const spacecraft of ["Sentinel-2A", "Sentinel-2B"])

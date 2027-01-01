@@ -139,6 +139,21 @@ subtracting the columns) is Varon's definition and handles mixed S2A/S2B pairs c
 
 ## 3. Plume masking
 
+**With a known source the source test decides (ALGO 19, §8.12).** The mask rule described below still runs, and its result is kept wherever the source test cannot be asked: without a source point, without a reference day,
+or with data on less than half of the 300 m around the source. Otherwise (`source_plume.py`):
+
+1. *Signal.* `ln B12` of the target is predicted by a robust linear fit over 5 km around the source, from the target's B11, B8A and visible bands, the median of the reference days and the B12/B11 ratio of each
+   of them. The signal is predicted minus observed, so gas is positive. Lit flares are left out, on a reference day with the glow around them.
+2. *Test.* The signal over its local noise is compared with 96 templates: a widening, fading plume minus the ground beside it, in 16 directions, 3 lengths (200 m to 1 km) and 2 widths, starting within 60 m of the source. Each answer is
+   counted in spreads of the same template over the scene. A direction off the wind costs 0.7 at 60° and more beyond, and half of the best answer 60° or more away is taken off, because a shore or a field answers in every
+   direction. Below 2 m/s the wind direction counts less.
+3. *Decision.* A plume from a score of 4, or of 3 where the mask rule marks the source too. A mark at the source without that is dropped (`source_mark_rejected`). A mark elsewhere stays, with its warning.
+4. *Outline and rate.* Pixels 2σ above the scene in the smoothed signal, where the best template can reach. The signal is inverted once, at the target's air mass and with its satellite's curve, and goes into the same IME (§4).
+
+`result_json` then has `mask_domain: "source_signal"` and the `source_score`.
+
+**The mask rule.**
+
 The plume footprint is thresholded on the **ΔΩ field from a frozen canonical inversion**
 (`ch4_lut_mask.npz`), *decoupled from the reporting LUT*. This makes the footprint **invariant
 to a reporting-LUT recalibration** — v3→v4 changes the retrieved columns and IME but never which
@@ -191,7 +206,7 @@ The **mass** (IME) and the retrieval-noise bootstrap use the *reporting* ΔΩ (m
 reporting-ΔΩ population. There are therefore two distinct σ's — the mask-threshold σ on the
 frozen-LUT field (`sigma_mask`) and the retrieval-noise σ on the reporting field
 (`sigma_noise_delta_omega`); `result_json` names them separately, and
-`mask_domain: "frozen_lut_delta_omega"` records the choice.
+`mask_domain: "frozen_lut_delta_omega"` records the choice (`"source_signal"` where the source test drew the outline).
 
 **How small the masks are, and what that does to the rate** *(measured 2026-12-31, not fixed).* On 156 UNEP
 plumes outside the calibration set, a mask that finds the plume covers a median 11 % of UNEP's outline. That
@@ -286,6 +301,8 @@ are in this repository as calibration events (§8.10).
 
 ## 7. Limitations
 
+- **With a known source** *(ALGO 19, measured in §8.12)*: about four in ten of UNEP's plumes of 2 t/h or more are still missed, 7 % of plume-free days get a mark at the source, most of them without a warning, and the rates read
+  28 % above UNEP's in the median. Finding nothing does not prove that a source is quiet.
 - **No scattering / single-scene surface heterogeneity** — MBSP has no reference to cancel
   static surface structure, so bright/dark terrain produces false positives; MBMP needs a
   genuinely plume-free reference.
@@ -1549,7 +1566,7 @@ be wrong, so this is the more independent check, and the weaker one: few events,
 uv run python scripts/calibration_harness.py --offline --compare 5.5
 ```
 
-(Since §8.11 `--compare 6`: the same values, frozen with the lookup table that is shipped now.)
+(Since §8.12 `--compare 6.1`. Baseline v6 has the same values as v5.5, frozen with the lookup table of §8.11.)
 
 It names every event whose rate, σ, mask, flags, reference days or counting changed, and says first if the two runs differ in the event list, the settings, the lookup table or UNEP's table. If a
 change asks for an image that is not in the cache, or an answer in it is damaged, the run stops and says so. Without `--offline` such answers are fetched, which needs an Earth Engine login. The cache notes
@@ -1620,6 +1637,109 @@ high in 94 %. The marks for "as good as" would all hold in 23 to 45 % for a 2C t
 
 **What this does not show.** UNEP's rates are estimates from the same images. Unlabelled days are not confirmed as plume-free. UNEP chose which plumes to list. Nothing here is about offshore images, plumes
 below 2 t/h, MBSP or places without a known source.
+
+### 8.12 A test at the source instead of the mask rule (2027-01-01, ALGO 19, baseline v6.1)
+
+**Question.** In §8.9 the Lab missed 210 of 377 known plumes and gave a rate above 100 t/h on 19 of 1,101 days without one. The two pull against each other: a lower threshold finds
+more plumes and marks more ground. Can a rule that uses the known source and the wind do better at both?
+
+**Why plumes were missed** (on opened scenes). The mask rule judges pixels one by one. A faint plume stays scattered pixels, and a salt basin that flooded since the reference day
+becomes one large blob. In the test below, 72 of the 172 plumes that the mask rule missed have a plume-shaped signal at the source once the ground is predicted better.
+
+**The rule** (`methane/source_plume.py`; §3 has the steps). The B12 of the target is predicted from its other bands and from every reference day. What is darker than predicted is compared with
+96 plume shapes that start at the source. The score is the best answer downwind minus half of the best one 60° or more away, in spreads of the same shape over the scene. A score of 4 is a plume,
+or 3 where the mask rule marks the source too. Outline and rate then come from this signal. A mark of the mask rule at the source without such a score is dropped: no rate, the flag
+`source_mark_rejected` and a note in the Lab. Without a source point or a reference nothing changes, so the noise floors of §7 still hold.
+
+**Method.** As in §8.9: the shipped `analyze()`, boxes of 10 and 5 km around the source, one seed, intervals from a bootstrap over 0.5° cells, all settings made on opened scenes. Compared with ALGO 17.
+The list, by a fixed seed:
+
+- 324 plumes of ≥ 2 t/h at 239 places in 124 cells. 283 are from UNEP's newer table, which reaches into 2026. 114 of the places are more than 5 km from any scene of the last two tests;
+- 700 days that UNEP read as plume-free, 298 of them at places of the first group;
+- 299 days in western Turkmenistan that nobody has read, where most of the large false rates of §8.9 lie. They count only for rates above 100 t/h.
+
+No image within 10 km on that day had been used before in any role, and none of the possible reference days was reserved for §8.11. List, marks, both versions and the report were fixed by
+checksum before the first download, and the report was run once, after all 1,323 scenes had finished in both versions at both sizes. One plume is left out because the image covers less than half of the
+ground around it. SHA-256 of the marks: `0f9c3f93b1981a39c60b1c733834c6d34f3dfbadc7253c09e92156344ee8fdfd`, of the list: `c70a178247f68cd36530a69613c13f6fe777d20c9e1107f8cd36c151003e9755`.
+The main counts were computed again with a separate script.
+
+**Result: adopted.** All eight had to hold.
+
+| | Criterion | Result |
+|---|---|---|
+| 1 | 10 km: plumes found at least 5 points up, one-sided 95 % limit above 0 | +17.3, limit +12.5 |
+| 2 | 10 km: the same for marks that touch UNEP's outline | +21.1, limit +16.0 |
+| 3 | 10 km: plume-free days marked, one-sided 95 % limit below +2 points | −3.0, limit −0.6 |
+| 4 | 10 km: above 100 t/h without a plume at least halved, sign-flip p < 0.05 | 6 → 0, p = 0.016 |
+| 5 | 10 km: not more of these without a warning | 4 → 0 |
+| 6 | 10 km: median rate / UNEP 0.6 to 1.4, robust log-scatter at most 0.10 higher | 1.28; 0.50 instead of 0.68 |
+| 7 | 10 km: plumes of ≥ 20 t/h found not less often | 19 → 24 of 28 |
+| 8 | 5 km: plumes not less often, above 100 t/h not more often | 148 → 208, 4 → 0 |
+
+| Mark at the source, 10 km | ALGO 17 | with the source test | Difference in points (95 %) |
+|---|---|---|---|
+| **Plumes ≥ 2 t/h** | **151 of 323** | **207 of 323** | **+17.3 (+11.7 to +23.2)** |
+| … 2 to 5 t/h | 70 of 187 | 104 of 187 | +18.2 (+11.3 to +25.4) |
+| … 5 to 20 t/h | 62 of 108 | 79 of 108 | +15.7 (+6.1 to +26.6) |
+| … 20 t/h and more | 19 of 28 | 24 of 28 | +17.9 (+4.8 to +33.3) |
+| **Plume-free days** | **70 of 700** | **49 of 700** | **−3.0 (−5.7 to −0.2)** |
+| … at places that also have a plume in the list | 46 of 298 | 32 of 298 | −4.7 (−9.8 to +0.8) |
+| **Above 100 t/h without a plume** | **6 of 999** | **0 of 999** | **−0.6 (−1.1 to −0.1)** |
+
+| Rates of the plumes found, 10 km | ALGO 17 | with the source test |
+|---|---|---|
+| Median ours / UNEP | 1.11 (0.96 to 1.33) | 1.28 (1.18 to 1.43) |
+| Robust log-scatter | 0.68 | 0.50 |
+| More than 3 times off | 17 % | 10 % |
+| UNEP's rate inside our 5 to 95 % range | 65 % | 73 % |
+| Overlap of the outlines (intersection over union) | 0.10 | 0.35 |
+
+**Limits that come with it**
+
+- **The rates read higher than UNEP's here**, by 28 % in the median, and the interval leaves out 1. The wind is not the reason (ours is 0.99 times UNEP's). It is largest for small plumes (1.54 below 3 t/h, 1.16
+  above 20 t/h) and in Algeria (1.55). By eye, in several of the rates furthest off our outline includes a round patch at the source that UNEP's leaves out. On the 140 events below the same version reads 0.98. Nothing was corrected.
+- **116 of 323 plumes are still missed**, among them 4 of 20 t/h or more. 16 that the mask rule had marked are lost. By eye, UNEP's plume is plain in our signal in 6 of those 16; in the others the old mark was mostly a few pixels
+  beside it.
+- **A false mark is now more often a believable one.** 23 of the 49 are new, and their rates are higher (median 10.8 instead of 5.5 t/h). By eye (10 of them) they are dark patches at the source, smoke and its shadow, a field downwind, and flares that
+  burned on one day only. 39 of the 49 carry no warning (before: 52 of 70). A single round dark patch on clean ground can pass as a plume.
+- **Six large false rates are few.** The list was sized for the 19 of §8.9. The fall is beyond chance at 10 km and not alone at 5 km (p = 0.06).
+- **Bad days were not in the test**, because UNEP's plume-free days are clear. On 339 clouded or changed days from opened scenes, which decided nothing, marks at the source fell from 24 to 5 % and rates above 100 t/h from 24 to 2.
+
+**Sentinel-2C.** The list above has no 2C image. So the rule was also run on the 1,047 test cases of §8.11, which were opened by that test and not used for any setting here. The marks were
+written down before the first run and before the result above was known. All five hold for 2C, so 2C uses the source test too.
+
+| 10 km | 2C, ALGO 18 | 2C, source test | 2A and 2B, ALGO 18 | 2A and 2B, source test |
+|---|---|---|---|---|
+| Plumes found | 180 of 450 | 274 of 450 | 106 of 237 | 145 of 237 |
+| Unlabelled days marked | 27 of 238 | 26 of 238 | 17 of 108 | 11 of 108 |
+| … above 100 t/h | 3 | 0 | 1 | 0 |
+| Median ours / UNEP | 0.87 | 1.29 | 1.00 | 1.16 |
+| Half of the rates within a factor of | 1.7 | 1.5 | 1.4 | 1.5 |
+
+2C now finds as large a share as 2A and 2B together (61 %). Its unlabelled days are not marked less often (−0.4 points, at 5 km +1.3). 2C has the larger gap to UNEP's rates.
+
+**Calibration** (§8.10 again with this version, baselines v6.1 and v6.1-independent). These events were opened before, and parts of both lists had been seen while the rule was built, so this describes and does not test.
+
+| | v6 | **v6.1** |
+|---|---|---|
+| Counted events, sources | 75 of 140, 51 | **97 of 140, 57** |
+| Median ours / published | 0.84 (0.76 to 0.91) | **0.98 (0.92 to 1.12)** |
+| Slope through the origin | 1.09 (0.88 to 1.47) | 0.96 (0.86 to 1.09) |
+| Robust log-scatter (dex) | 0.20 | 0.16 |
+| Published rate within our σ, within both σ | 52 %, 69 % | 63 %, 77 % |
+| Factor that holds 68 % / 95 % of the events | 1.7 / 3.5 | 1.5 / 2.8 |
+| Other satellites, papers, metered releases: counted | 13 of 32 | 22 of 32 |
+| … median | 0.93 (0.71 to 1.17) | 0.88 (0.64 to 1.25) |
+| … factor that holds 68 % | 1.5 | 2.2 |
+
+- 30 events count that did not, 8 no longer do.
+- **Against rates that are not UNEP's reading of the same image it is not better.** More events count, but they scatter more. On those that count with both versions, ours moved closer in six and further off in eight. mex-s-003 counts only now and reads 88 t/h for 11
+  published, without a ground warning; usa-s-051 went from 9.7 to 31 for 9.5; Karaturun from 55 to 25 for 63.
+- Of the 13 events of 20 t/h or more 8 count, with a median of 0.60. The 24 found in the new test read 1.16. So for large plumes the direction of the error is open.
+- As in §8.10, a median near 1 on a list cut at 5 t/h is not proof of an unbiased method.
+
+**What this does not show.** UNEP's rates are estimates from the same images, and UNEP chose which plumes to list. A source position was always given: without one the Lab still uses the mask rule alone, with its misses and its large
+false rates. Nothing here is about offshore sources or plumes below 2 t/h.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

@@ -1,0 +1,1247 @@
+{
+  "schema": 2,
+  "events_file": "independent_events.json",
+  "config": "lab",
+  "lut_version": "6",
+  "algo_version": 19,
+  "mc_seed": 0,
+  "mc_n": 500,
+  "outlines_sha256": null,
+  "git_hash": "5041ade",
+  "run_utc": "2027-01-01T20:47:40.247320+00:00",
+  "events": [
+    {
+      "id": "bhr-s-029-2025-12-29-0712",
+      "source": "BHR_S_029",
+      "region": "Bahrain",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.482,
+      "published_sigma_t_h": 2.265,
+      "target_scene_id": "20251229T071219_20251229T071616_T39RVJ",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.3033,
+      "flags": [
+        "source_not_in_mask",
+        "surface_change"
+      ],
+      "excluded": true,
+      "exclusion_reason": "excluded_inversion_validity (frac=0.30)",
+      "reference_mode": "composite",
+      "source_distance_m": 4156.7,
+      "reference_members": [
+        "20260108T071159_20260108T071925_T39RVJ",
+        "20251219T071219_20251219T071220_T39RVJ",
+        "20260118T071129_20260118T071410_T39RVJ",
+        "20251129T071139_20251129T071139_T39RVJ",
+        "20251119T071109_20251119T071532_T39RVJ"
+      ],
+      "composite_amf_spread": 0.1473,
+      "mask_px": 122,
+      "q_out_of_range_t_h": 76.6898
+    },
+    {
+      "id": "irn-s-002-2024-03-27-0716",
+      "source": "IRN_S_002",
+      "region": "Iran (Islamic Republic of)",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.413,
+      "published_sigma_t_h": 1.902,
+      "target_scene_id": "20240327T071621_20240327T072056_T39RVP",
+      "reference_scene_id": null,
+      "q_ours_t_h": 22.7114,
+      "sigma_ours_t_h": 8.7082,
+      "invalid_fraction": 0.0909,
+      "flags": [
+        "composite_amf_spread",
+        "blind_ground",
+        "surface_change",
+        "lut_hi_clipped_mask"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20240406T071621_20240406T072925_T39RVP",
+        "20240317T071631_20240317T072135_T39RVP",
+        "20240307T071741_20240307T072135_T39RVP",
+        "20240226T071851_20240226T072131_T39RVP",
+        "20240426T071621_20240426T072822_T39RVP"
+      ],
+      "composite_amf_spread": 0.299,
+      "mask_px": 143,
+      "q_with_published_wind_t_h": 28.8867
+    },
+    {
+      "id": "irn-s-001-2025-05-26-0716",
+      "source": "IRN_S_001",
+      "region": "Iran (Islamic Republic of)",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 14.539,
+      "published_sigma_t_h": 5.35,
+      "target_scene_id": "20250526T071619_20250526T072316_T39RUQ",
+      "reference_scene_id": null,
+      "q_ours_t_h": 6.4971,
+      "sigma_ours_t_h": 2.6497,
+      "invalid_fraction": 0.0213,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 70.7,
+      "reference_members": [
+        "20250605T071619_20250605T072001_T39RUQ",
+        "20250516T071619_20250516T072949_T39RUQ",
+        "20250615T071619_20250615T072130_T39RUQ",
+        "20250506T071619_20250506T072133_T39RUQ",
+        "20250625T071619_20250625T073009_T39RUQ"
+      ],
+      "composite_amf_spread": 0.0225,
+      "mask_px": 47,
+      "q_with_published_wind_t_h": 9.2035
+    },
+    {
+      "id": "mex-s-003-2024-04-21-1628",
+      "source": "MEX_S_003",
+      "region": "Mexico",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 11.288,
+      "published_sigma_t_h": 3.832,
+      "target_scene_id": "20240421T162841_20240421T164310_T15QWB",
+      "reference_scene_id": null,
+      "q_ours_t_h": 87.9938,
+      "sigma_ours_t_h": 25.3738,
+      "invalid_fraction": 0.0681,
+      "flags": [
+        "wind_fallback_used"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20240501T162901_20240501T163950_T15QWB",
+        "20240401T162831_20240401T163914_T15QWB",
+        "20240521T162901_20240521T164512_T15QWB",
+        "20240322T162941_20240322T163911_T15QWB",
+        "20240531T162841_20240531T164607_T15QWB"
+      ],
+      "composite_amf_spread": 0.0822,
+      "mask_px": 749,
+      "q_with_published_wind_t_h": 63.5769
+    },
+    {
+      "id": "tkm-s-045-2022-10-06-0707",
+      "source": "TKM_S_045",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 7.031,
+      "published_sigma_t_h": 2.449,
+      "target_scene_id": "20221006T070739_20221006T071407_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 4.6504,
+      "sigma_ours_t_h": 1.8898,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 31.6,
+      "reference_members": [
+        "20221016T070849_20221016T070851_T39SYC",
+        "20220916T070629_20220916T071828_T39SYC",
+        "20221026T070959_20221026T071119_T39SYC",
+        "20220906T070619_20220906T071827_T39SYC",
+        "20220827T070619_20220827T071830_T39SYC"
+      ],
+      "composite_amf_spread": 0.4476,
+      "mask_px": 97,
+      "q_with_published_wind_t_h": 4.1063
+    },
+    {
+      "id": "tkm-s-047-2022-10-06-0707",
+      "source": "TKM_S_047",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 7.279,
+      "published_sigma_t_h": 2.409,
+      "target_scene_id": "20221006T070739_20221006T071407_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 4.6514,
+      "sigma_ours_t_h": 1.9113,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 190.3,
+      "reference_members": [
+        "20221016T070849_20221016T070851_T39SYC",
+        "20220916T070629_20220916T071828_T39SYC",
+        "20221026T070959_20221026T071119_T39SYC",
+        "20220906T070619_20220906T071827_T39SYC",
+        "20220827T070619_20220827T071830_T39SYC"
+      ],
+      "composite_amf_spread": 0.4476,
+      "mask_px": 95,
+      "q_with_published_wind_t_h": 3.9262
+    },
+    {
+      "id": "tkm-s-152-2023-06-23-0706",
+      "source": "TKM_S_152",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 10.896,
+      "published_sigma_t_h": 4.516,
+      "target_scene_id": "20230623T070629_20230623T071308_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 11.6241,
+      "sigma_ours_t_h": 3.076,
+      "invalid_fraction": 0.0,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 51.0,
+      "reference_members": [
+        "20230613T070629_20230613T071808_T39SYC",
+        "20230703T070629_20230703T071813_T39SYC",
+        "20230603T070629_20230603T071807_T39SYC",
+        "20230524T070629_20230524T071812_T39SYC",
+        "20230723T070629_20230723T071809_T39SYC"
+      ],
+      "composite_amf_spread": 0.0261,
+      "mask_px": 238,
+      "q_with_published_wind_t_h": 11.2705
+    },
+    {
+      "id": "tkm-s-022-2025-06-02-0706",
+      "source": "TKM_S_022",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 15.443,
+      "published_sigma_t_h": 4.347,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 3.0715,
+      "sigma_ours_t_h": 1.6335,
+      "invalid_fraction": 0.0,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 235.4,
+      "reference_members": [
+        "20250612T070619_20250612T071559_T39SYC",
+        "20250523T070619_20250523T071603_T39SYC",
+        "20250513T070619_20250513T070932_T39SYC",
+        "20250622T070619_20250622T071547_T39SYC"
+      ],
+      "composite_amf_spread": 0.0259,
+      "mask_px": 44,
+      "q_with_published_wind_t_h": 3.1302
+    },
+    {
+      "id": "tkm-s-024-2025-06-02-0706",
+      "source": "TKM_S_024",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 8.614,
+      "published_sigma_t_h": 2.601,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 18.1353,
+      "sigma_ours_t_h": 7.2382,
+      "invalid_fraction": 0.0,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 90.6,
+      "reference_members": [
+        "20250612T070619_20250612T071559_T39SYC",
+        "20250523T070619_20250523T071603_T39SYC",
+        "20250513T070619_20250513T070932_T39SYC",
+        "20250622T070619_20250622T071547_T39SYC",
+        "20250503T070619_20250503T071903_T39SYC"
+      ],
+      "composite_amf_spread": 0.0476,
+      "mask_px": 122,
+      "q_with_published_wind_t_h": 17.0599
+    },
+    {
+      "id": "tkm-s-367-2025-06-02-0706",
+      "source": "TKM_S_367",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 7.383,
+      "published_sigma_t_h": 2.331,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYB",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "source_not_in_mask",
+        "surface_correlated"
+      ],
+      "excluded": true,
+      "exclusion_reason": "not_detected (the mask is not on the published plume)",
+      "reference_mode": "composite",
+      "source_distance_m": 684.3,
+      "reference_members": [
+        "20250612T070619_20250612T071559_T39SYB",
+        "20250523T070619_20250523T071603_T39SYB",
+        "20250513T070619_20250513T070932_T39SYB",
+        "20250622T070619_20250622T071547_T39SYB",
+        "20250503T070619_20250503T071903_T39SYB"
+      ],
+      "composite_amf_spread": 0.0451,
+      "mask_px": 9,
+      "q_off_plume_t_h": 5.4683
+    },
+    {
+      "id": "tkm-s-019-2025-06-02-0706",
+      "source": "TKM_S_019",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.443,
+      "published_sigma_t_h": 1.588,
+      "target_scene_id": "20250602T070619_20250602T071656_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 4.2926,
+      "sigma_ours_t_h": 1.8081,
+      "invalid_fraction": 0.0,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 70.7,
+      "reference_members": [
+        "20250612T070619_20250612T071559_T39SYC",
+        "20250523T070619_20250523T071603_T39SYC",
+        "20250513T070619_20250513T070932_T39SYC",
+        "20250622T070619_20250622T071547_T39SYC"
+      ],
+      "composite_amf_spread": 0.0259,
+      "mask_px": 68,
+      "q_with_published_wind_t_h": 4.0588
+    },
+    {
+      "id": "tkm-s-012-2025-07-22-0706",
+      "source": "TKM_S_012",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.77,
+      "published_sigma_t_h": 2.335,
+      "target_scene_id": "20250722T070629_20250722T071017_T39SYD",
+      "reference_scene_id": null,
+      "q_ours_t_h": 5.6725,
+      "sigma_ours_t_h": 1.7124,
+      "invalid_fraction": 0.0,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20250801T070619_20250801T071659_T39SYD",
+        "20250712T070629_20250712T070939_T39SYD",
+        "20250702T070629_20250702T071748_T39SYD",
+        "20250821T070629_20250821T071546_T39SYD",
+        "20250622T070619_20250622T071547_T39SYD"
+      ],
+      "composite_amf_spread": 0.0954,
+      "mask_px": 33,
+      "q_with_published_wind_t_h": 6.0694
+    },
+    {
+      "id": "tkm-s-012-2025-07-22-0723",
+      "source": "TKM_S_012",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.77,
+      "published_sigma_t_h": 2.335,
+      "target_scene_id": "20250722T072331_20250722T072415_T39SYD",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread",
+        "source_not_in_mask"
+      ],
+      "excluded": true,
+      "exclusion_reason": "not_detected (the mask is not on the published plume)",
+      "reference_mode": "composite",
+      "source_distance_m": 4921.5,
+      "reference_members": [
+        "20250702T072321_20250702T072413_T39SYD",
+        "20250831T072321_20250831T072410_T39SYD",
+        "20250612T072321_20250612T072411_T39SYD",
+        "20250523T072321_20250523T072412_T39SYD",
+        "20251010T072321_20251010T072411_T39SYD"
+      ],
+      "composite_amf_spread": 0.4037,
+      "mask_px": 170,
+      "q_off_plume_t_h": 17.0961
+    },
+    {
+      "id": "tkm-s-198-2025-07-22-0706",
+      "source": "TKM_S_198",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 7.948,
+      "published_sigma_t_h": 3.005,
+      "target_scene_id": "20250722T070629_20250722T071017_T39SYD",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.1111,
+      "flags": [
+        "source_not_in_mask",
+        "surface_change"
+      ],
+      "excluded": true,
+      "exclusion_reason": "not_detected (the mask is not on the published plume)",
+      "reference_mode": "composite",
+      "source_distance_m": 3482.1,
+      "reference_members": [
+        "20250801T070619_20250801T071659_T39SYD",
+        "20250712T070629_20250712T070939_T39SYD",
+        "20250702T070629_20250702T071748_T39SYD",
+        "20250821T070629_20250821T071546_T39SYD",
+        "20250622T070619_20250622T071547_T39SYD"
+      ],
+      "composite_amf_spread": 0.0954,
+      "mask_px": 9,
+      "q_off_plume_t_h": 11.9943
+    },
+    {
+      "id": "tkm-s-198-2025-07-22-0723",
+      "source": "TKM_S_198",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 7.948,
+      "published_sigma_t_h": 3.005,
+      "target_scene_id": "20250722T072331_20250722T072415_T39SYD",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.5556,
+      "flags": [
+        "composite_amf_spread",
+        "source_not_in_mask",
+        "surface_correlated",
+        "surface_change",
+        "lut_hi_clipped_mask"
+      ],
+      "excluded": true,
+      "exclusion_reason": "excluded_inversion_validity (frac=0.56)",
+      "reference_mode": "composite",
+      "source_distance_m": 3213.8,
+      "reference_members": [
+        "20250702T072321_20250702T072413_T39SYD",
+        "20250831T072321_20250831T072410_T39SYD",
+        "20250612T072321_20250612T072411_T39SYD",
+        "20250523T072321_20250523T072412_T39SYD",
+        "20251010T072321_20251010T072411_T39SYD"
+      ],
+      "composite_amf_spread": 0.4037,
+      "mask_px": 9,
+      "q_out_of_range_t_h": 20.3392
+    },
+    {
+      "id": "tkm-s-029-2025-08-01-0706",
+      "source": "TKM_S_029",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.081,
+      "published_sigma_t_h": 0.981,
+      "target_scene_id": "20250801T070619_20250801T071659_T39SYD",
+      "reference_scene_id": null,
+      "q_ours_t_h": 2.2489,
+      "sigma_ours_t_h": 0.9495,
+      "invalid_fraction": 0.0,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 130.4,
+      "reference_members": [
+        "20250722T070629_20250722T071017_T39SYD",
+        "20250712T070629_20250712T070939_T39SYD",
+        "20250702T070629_20250702T071748_T39SYD",
+        "20250831T070619_20250831T071652_T39SYD"
+      ],
+      "composite_amf_spread": 0.1292,
+      "mask_px": 76,
+      "q_with_published_wind_t_h": 1.3877
+    },
+    {
+      "id": "tkm-s-021-2025-08-08-0713",
+      "source": "TKM_S_021",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 16.032,
+      "published_sigma_t_h": 6.367,
+      "target_scene_id": "20250808T071321_20250808T071343_T39SYC",
+      "reference_scene_id": null,
+      "q_ours_t_h": 12.0892,
+      "sigma_ours_t_h": 4.6145,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20250719T071321_20250719T071348_T39SYC",
+        "20250828T071321_20250828T071343_T39SYC",
+        "20250629T071321_20250629T071320_T39SYC",
+        "20250609T071321_20250609T071344_T39SYC",
+        "20251007T071321_20251007T071344_T39SYC"
+      ],
+      "composite_amf_spread": 0.3618,
+      "mask_px": 489,
+      "q_with_published_wind_t_h": 17.2306
+    },
+    {
+      "id": "tkm-s-027-2026-06-17-0706",
+      "source": "TKM_S_027",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.289,
+      "published_sigma_t_h": 1.641,
+      "target_scene_id": "20260617T070619_20260617T071849_T39SYB",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "source_not_in_mask",
+        "surface_change"
+      ],
+      "excluded": true,
+      "exclusion_reason": "not_detected (the mask is not on the published plume)",
+      "reference_mode": "composite",
+      "source_distance_m": 4300.8,
+      "reference_members": [
+        "20260627T070619_20260627T071859_T39SYB",
+        "20260707T070619_20260707T071853_T39SYB",
+        "20260528T070619_20260528T071531_T39SYB",
+        "20260518T070619_20260518T071757_T39SYB"
+      ],
+      "composite_amf_spread": 0.0147,
+      "mask_px": 24,
+      "q_off_plume_t_h": 5.4962
+    },
+    {
+      "id": "tkm-s-565-2026-10-05-0707",
+      "source": "TKM_S_565",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 10.359,
+      "published_sigma_t_h": 2.673,
+      "target_scene_id": "20261005T070739_20261005T071743_T39TYE",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_reference_unavailable",
+        "source_not_in_mask"
+      ],
+      "excluded": true,
+      "exclusion_reason": "not_detected (the mask is not on the published plume)",
+      "reference_mode": "single",
+      "source_distance_m": 4013.6,
+      "reference_members": [
+        "20261015T070849_20261015T071441_T39TYE"
+      ],
+      "composite_amf_spread": 0.0,
+      "mask_px": 14,
+      "q_off_plume_t_h": 5.6662
+    },
+    {
+      "id": "tkm-s-565-2026-10-05-0723",
+      "source": "TKM_S_565",
+      "region": "Turkmenistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 10.359,
+      "published_sigma_t_h": 2.673,
+      "target_scene_id": "20261005T072321_20261005T072409_T39TYE",
+      "reference_scene_id": null,
+      "q_ours_t_h": 3.8043,
+      "sigma_ours_t_h": 1.9897,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_reference_unavailable"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "single",
+      "source_distance_m": 70.7,
+      "reference_members": [
+        "20260928T071619_20260928T072420_T39TYE"
+      ],
+      "composite_amf_spread": 0.0,
+      "mask_px": 88,
+      "q_with_published_wind_t_h": 3.5529
+    },
+    {
+      "id": "usa-s-044-2024-01-20-1736",
+      "source": "USA_S_044",
+      "region": "United States of America",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 6.195,
+      "published_sigma_t_h": 2.32,
+      "target_scene_id": "20240120T173631_20240120T173955_T13SGR",
+      "reference_scene_id": null,
+      "q_ours_t_h": 7.7365,
+      "sigma_ours_t_h": 2.5199,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20240110T173711_20240110T174135_T13SGR",
+        "20240130T173551_20240130T173734_T13SGR",
+        "20231231T173731_20231231T174218_T13SGR",
+        "20240219T173351_20240219T173943_T13SGR",
+        "20231211T173721_20231211T174208_T13SGR"
+      ],
+      "composite_amf_spread": 0.3853,
+      "mask_px": 158,
+      "q_with_published_wind_t_h": 7.7994
+    },
+    {
+      "id": "usa-s-051-2024-01-27-1726",
+      "source": "USA_S_051",
+      "region": "United States of America",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 9.548,
+      "published_sigma_t_h": 3.372,
+      "target_scene_id": "20240127T172601_20240127T172816_T13SGR",
+      "reference_scene_id": null,
+      "q_ours_t_h": 31.1732,
+      "sigma_ours_t_h": 9.3694,
+      "invalid_fraction": 0.0374,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20240117T172641_20240117T172939_T13SGR",
+        "20240107T172711_20240107T173045_T13SGR",
+        "20231228T172731_20231228T173213_T13SGR",
+        "20231218T172731_20231218T173103_T13SGR",
+        "20231208T172711_20231208T173148_T13SGR"
+      ],
+      "composite_amf_spread": 0.0851,
+      "mask_px": 428,
+      "q_with_published_wind_t_h": 31.4342
+    },
+    {
+      "id": "usa-s-1269-2026-08-19-1737",
+      "source": "USA_S_1269",
+      "region": "United States of America",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 11.668,
+      "published_sigma_t_h": 3.762,
+      "target_scene_id": "20260819T173731_20260819T174224_T13SFR",
+      "reference_scene_id": null,
+      "q_ours_t_h": 20.4055,
+      "sigma_ours_t_h": 6.236,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 90.6,
+      "reference_members": [
+        "20260730T173731_20260730T174227_T13SFR",
+        "20260908T173731_20260908T173812_T13SFR",
+        "20260928T173721_20260928T174310_T13SFR",
+        "20260630T173731_20260630T173817_T13SFR",
+        "20261018T173721_20261018T174125_T13SFR"
+      ],
+      "composite_amf_spread": 0.3315,
+      "mask_px": 329,
+      "q_with_published_wind_t_h": 16.049
+    },
+    {
+      "id": "uzb-s-023-2026-08-21-0616",
+      "source": "UZB_S_023",
+      "region": "Uzbekistan",
+      "group": "other_satellite",
+      "method": "mbmp",
+      "published_q_t_h": 5.727,
+      "published_sigma_t_h": 2.225,
+      "target_scene_id": "20260821T061629_20260821T062614_T41SQC",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "blind_ground",
+        "source_not_in_mask",
+        "surface_change"
+      ],
+      "excluded": true,
+      "exclusion_reason": "not_detected (the mask is not on the published plume)",
+      "reference_mode": "composite",
+      "source_distance_m": 3954.9,
+      "reference_members": [
+        "20260811T061629_20260811T062554_T41SQC",
+        "20260831T061629_20260831T062307_T41SQC",
+        "20260801T061629_20260801T062459_T41SQC",
+        "20260910T061629_20260910T062806_T41SQC",
+        "20260722T061629_20260722T062734_T41SQC"
+      ],
+      "composite_amf_spread": 0.1483,
+      "mask_px": 12,
+      "q_off_plume_t_h": 9.9448
+    },
+    {
+      "id": "ehrenberg-2021-10-19",
+      "source": "ehrenberg",
+      "region": "United States",
+      "group": "metered_release",
+      "method": "mbmp",
+      "published_q_t_h": 7.2,
+      "published_sigma_t_h": null,
+      "target_scene_id": "20211019T181359_20211019T181945_T11SQT",
+      "reference_scene_id": null,
+      "q_ours_t_h": 8.5396,
+      "sigma_ours_t_h": 3.6373,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20211029T181459_20211029T181945_T11SQT",
+        "20211009T181249_20211009T182437_T11SQT",
+        "20211108T181549_20211108T182353_T11SQT",
+        "20210919T180919_20210919T181824_T11SQT",
+        "20211128T181709_20211128T181709_T11SQT"
+      ],
+      "composite_amf_spread": 0.6028,
+      "mask_px": 197
+    },
+    {
+      "id": "ehrenberg-2021-10-22",
+      "source": "ehrenberg",
+      "region": "United States",
+      "group": "metered_release",
+      "method": "mbmp",
+      "published_q_t_h": 1.69,
+      "published_sigma_t_h": null,
+      "target_scene_id": "20211022T182419_20211022T182939_T11SQT",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.9167,
+      "flags": [
+        "composite_amf_spread",
+        "source_not_in_mask",
+        "surface_change",
+        "lut_hi_clipped_mask"
+      ],
+      "excluded": true,
+      "exclusion_reason": "excluded_inversion_validity (frac=0.92)",
+      "reference_mode": "composite",
+      "source_distance_m": 3762.6,
+      "reference_members": [
+        "20211012T182309_20211012T182540_T11SQT",
+        "20211111T182609_20211111T182608_T11SQT",
+        "20211002T182109_20211002T182320_T11SQT",
+        "20210922T181959_20210922T182931_T11SQT"
+      ],
+      "composite_amf_spread": 0.4084,
+      "mask_px": 12,
+      "q_out_of_range_t_h": 14.6068
+    },
+    {
+      "id": "ehrenberg-2021-10-27",
+      "source": "ehrenberg",
+      "region": "United States",
+      "group": "metered_release",
+      "method": "mbmp",
+      "published_q_t_h": 3.5,
+      "published_sigma_t_h": null,
+      "target_scene_id": "20211027T182451_20211027T182500_T11SQT",
+      "reference_scene_id": null,
+      "q_ours_t_h": 5.6638,
+      "sigma_ours_t_h": 2.1758,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20211106T182551_20211106T182750_T11SQT",
+        "20211017T182351_20211017T183309_T11SQT",
+        "20211126T182711_20211126T182954_T11SQT",
+        "20211216T182751_20211216T182953_T11SQT",
+        "20210907T181921_20210907T182522_T11SQT"
+      ],
+      "composite_amf_spread": 0.76,
+      "mask_px": 221
+    },
+    {
+      "id": "ehrenberg-2021-10-29",
+      "source": "ehrenberg",
+      "region": "United States",
+      "group": "metered_release",
+      "method": "mbmp",
+      "published_q_t_h": 5.18,
+      "published_sigma_t_h": null,
+      "target_scene_id": "20211029T181459_20211029T181945_T11SQT",
+      "reference_scene_id": null,
+      "q_ours_t_h": 2.3638,
+      "sigma_ours_t_h": 2.0365,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20211108T181549_20211108T182353_T11SQT",
+        "20211019T181359_20211019T181945_T11SQT",
+        "20211009T181249_20211009T182437_T11SQT",
+        "20211128T181709_20211128T181709_T11SQT"
+      ],
+      "composite_amf_spread": 0.4786,
+      "mask_px": 73
+    },
+    {
+      "id": "ehrenberg-2021-11-03",
+      "source": "ehrenberg",
+      "region": "United States",
+      "group": "metered_release",
+      "method": "mbmp",
+      "published_q_t_h": 1.4,
+      "published_sigma_t_h": null,
+      "target_scene_id": "20211103T181531_20211103T182429_T11SQT",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.4643,
+      "flags": [
+        "composite_amf_spread",
+        "source_not_in_mask",
+        "surface_change",
+        "lut_hi_clipped_mask"
+      ],
+      "excluded": true,
+      "exclusion_reason": "excluded_inversion_validity (frac=0.46)",
+      "reference_mode": "composite",
+      "source_distance_m": 3715.0,
+      "reference_members": [
+        "20211113T181621_20211113T181616_T11SQT",
+        "20211014T181331_20211014T181716_T11SQT",
+        "20211203T181731_20211203T181851_T11SQT",
+        "20210914T180951_20210914T182041_T11SQT",
+        "20220102T181751_20220102T181931_T11SQT"
+      ],
+      "composite_amf_spread": 0.7574,
+      "mask_px": 56,
+      "q_out_of_range_t_h": 32.7805
+    },
+    {
+      "id": "korpezhe-2018-06-29",
+      "source": "korpezhe",
+      "region": "Turkmenistan",
+      "group": "paper",
+      "method": "mbmp",
+      "published_q_t_h": 56.0,
+      "published_sigma_t_h": 24.0,
+      "target_scene_id": "20180629T070619_20180629T071300_T40SBH",
+      "reference_scene_id": null,
+      "q_ours_t_h": 37.4907,
+      "sigma_ours_t_h": 14.6805,
+      "invalid_fraction": 0.0155,
+      "flags": [],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20180709T070619_20180709T071314_T40SBH",
+        "20180619T070619_20180619T071220_T40SBH",
+        "20180719T070619_20180719T071716_T40SBH",
+        "20180729T070619_20180729T071707_T40SBH",
+        "20180808T070619_20180808T071437_T40SBH"
+      ],
+      "composite_amf_spread": 0.0552,
+      "mask_px": 1158
+    },
+    {
+      "id": "hassi-varon-2019-11-20",
+      "source": "hassi-messaoud-varon",
+      "region": "Algeria",
+      "group": "paper",
+      "method": "mbmp",
+      "published_q_t_h": 8.5,
+      "published_sigma_t_h": 5.7,
+      "target_scene_id": "20191120T101321_20191120T101408_T32SKA",
+      "reference_scene_id": null,
+      "q_ours_t_h": 8.2249,
+      "sigma_ours_t_h": 4.6408,
+      "invalid_fraction": 0.0,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 51.0,
+      "reference_members": [
+        "20191130T101401_20191130T101406_T32SKA",
+        "20191031T101141_20191031T101411_T32SKA",
+        "20191220T101431_20191220T101426_T32SKA",
+        "20191021T101041_20191021T101730_T32SKA",
+        "20191230T101421_20191230T101423_T32SKA"
+      ],
+      "composite_amf_spread": 0.4783,
+      "mask_px": 1978
+    },
+    {
+      "id": "hassi-blowout-2020-01-04",
+      "source": "hassi-messaoud-blowout",
+      "region": "Algeria",
+      "group": "paper",
+      "method": "mbmp",
+      "published_q_t_h": 21.0,
+      "published_sigma_t_h": 6.0,
+      "target_scene_id": "20200104T101319_20200104T101320_T32SKA",
+      "reference_scene_id": null,
+      "q_ours_t_h": 34.508,
+      "sigma_ours_t_h": 10.8776,
+      "invalid_fraction": 0.001,
+      "flags": [
+        "composite_amf_spread"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "composite",
+      "source_distance_m": 31.6,
+      "reference_members": [
+        "20200114T101259_20200114T101254_T32SKA",
+        "20191225T101329_20191225T101330_T32SKA",
+        "20191215T101329_20191215T101327_T32SKA",
+        "20191205T101309_20191205T101308_T32SKA",
+        "20200223T100919_20200223T101143_T32SKA"
+      ],
+      "composite_amf_spread": 0.431,
+      "mask_px": 2099
+    },
+    {
+      "id": "russia-2021-06-18",
+      "source": "russia-pipeline",
+      "region": "Russia",
+      "group": "paper",
+      "method": "mbmp",
+      "published_q_t_h": 269.0,
+      "published_sigma_t_h": 67.0,
+      "target_scene_id": "20210618T084601_20210618T085323_T37VDC",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.3258,
+      "flags": [
+        "composite_reference_unavailable"
+      ],
+      "excluded": true,
+      "exclusion_reason": "excluded_inversion_validity (frac=0.33)",
+      "reference_mode": "single",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20210623T084559_20210623T085142_T37VDC"
+      ],
+      "composite_amf_spread": 0.0,
+      "mask_px": 4542,
+      "q_out_of_range_t_h": 177.9884
+    },
+    {
+      "id": "russia-east-2021-06-18",
+      "source": "russia-pipeline-east",
+      "region": "Russia",
+      "group": "paper",
+      "method": "mbmp",
+      "published_q_t_h": 195.0,
+      "published_sigma_t_h": 54.0,
+      "target_scene_id": "20210618T084601_20210618T085323_T37VDC",
+      "reference_scene_id": null,
+      "q_ours_t_h": null,
+      "sigma_ours_t_h": null,
+      "invalid_fraction": 0.227,
+      "flags": [
+        "composite_reference_unavailable",
+        "blind_ground",
+        "lut_hi_clipped_mask"
+      ],
+      "excluded": true,
+      "exclusion_reason": "excluded_inversion_validity (frac=0.23)",
+      "reference_mode": "single",
+      "source_distance_m": 14.1,
+      "reference_members": [
+        "20210623T084559_20210623T085142_T37VDC"
+      ],
+      "composite_amf_spread": 0.0,
+      "mask_px": 2595,
+      "q_out_of_range_t_h": 155.483
+    },
+    {
+      "id": "karaturun-2023-06-09",
+      "source": "karaturun-east",
+      "region": "Kazakhstan",
+      "group": "paper",
+      "method": "mbmp",
+      "published_q_t_h": 63.3,
+      "published_sigma_t_h": 42.0,
+      "target_scene_id": "20230609T072619_20230609T073151_T39TXL",
+      "reference_scene_id": null,
+      "q_ours_t_h": 25.0764,
+      "sigma_ours_t_h": 9.1925,
+      "invalid_fraction": 0.0061,
+      "flags": [
+        "composite_reference_unavailable"
+      ],
+      "excluded": false,
+      "exclusion_reason": null,
+      "reference_mode": "single",
+      "source_distance_m": 196.5,
+      "reference_members": [
+        "20230614T072621_20230614T073151_T39TXL"
+      ],
+      "composite_amf_spread": 0.0,
+      "mask_px": 330
+    }
+  ],
+  "aggregates": {
+    "n_quantified": 22,
+    "slope_through_origin": 0.7532537116346703,
+    "median_ratio": 0.8781406307075468,
+    "log_scatter": 0.4124737946714105,
+    "theil_sen_slope": 0.6706344830402907,
+    "spearman_rho": 0.5652173913043479,
+    "spearman_p": 0.006122602001517654,
+    "n_sources": 21,
+    "median_ratio_ci95": [
+      0.6390163483995054,
+      1.2488297013720742
+    ],
+    "slope_through_origin_ci95": [
+      0.5129327773673081,
+      1.8542455159177351
+    ],
+    "median_ratio_without_one_source": [
+      0.7886459672974464,
+      0.967635294117647
+    ],
+    "factor_68": 2.2437833630644892,
+    "factor_95": 4.982558290339225,
+    "share_within_our_sigma": 0.3181818181818182,
+    "with_published_wind": {
+      "n": 16,
+      "median_ratio": 1.0431297463079323,
+      "log_scatter": 0.3931395865016662
+    }
+  },
+  "rate_classes": {
+    "published": [
+      {
+        "from_t_h": 5.0,
+        "to_t_h": 8.0,
+        "n_found": 9,
+        "median_ratio": 0.7886459672974464,
+        "n_events": 16
+      },
+      {
+        "from_t_h": 8.0,
+        "to_t_h": 12.0,
+        "n_found": 7,
+        "median_ratio": 1.7488429893726432,
+        "n_events": 8
+      },
+      {
+        "from_t_h": 12.0,
+        "to_t_h": 20.0,
+        "n_found": 3,
+        "median_ratio": 0.44687392530435377,
+        "n_events": 3
+      },
+      {
+        "from_t_h": 20.0,
+        "to_t_h": null,
+        "n_found": 3,
+        "median_ratio": 0.6694767857142857,
+        "n_events": 5
+      }
+    ],
+    "ours": [
+      {
+        "from_t_h": 5.0,
+        "to_t_h": 8.0,
+        "n_found": 4,
+        "median_ratio": 1.1159659772025017
+      },
+      {
+        "from_t_h": 8.0,
+        "to_t_h": 12.0,
+        "n_found": 3,
+        "median_ratio": 1.0668226872246696
+      },
+      {
+        "from_t_h": 12.0,
+        "to_t_h": 20.0,
+        "n_found": 2,
+        "median_ratio": 1.4296977006052904
+      },
+      {
+        "from_t_h": 20.0,
+        "to_t_h": null,
+        "n_found": 7,
+        "median_ratio": 1.7488429893726432
+      }
+    ],
+    "geometric_mean": [
+      {
+        "from_t_h": 5.0,
+        "to_t_h": 8.0,
+        "n_found": 7,
+        "median_ratio": 0.66141373915517
+      },
+      {
+        "from_t_h": 8.0,
+        "to_t_h": 12.0,
+        "n_found": 4,
+        "median_ratio": 1.0172289906711582
+      },
+      {
+        "from_t_h": 12.0,
+        "to_t_h": 20.0,
+        "n_found": 4,
+        "median_ratio": 1.9270857621578794
+      },
+      {
+        "from_t_h": 20.0,
+        "to_t_h": null,
+        "n_found": 4,
+        "median_ratio": 1.1563574404761905
+      }
+    ]
+  },
+  "groups": {
+    "metered_release": {
+      "n_quantified": 2
+    },
+    "other_satellite": {
+      "n_quantified": 16,
+      "slope_through_origin": 1.5375835006537806,
+      "median_ratio": 0.8858741101651877,
+      "log_scatter": 0.43926903175814513,
+      "theil_sen_slope": 0.44582359621913314,
+      "spearman_rho": 0.2352941176470588,
+      "spearman_p": 0.3803558011886571,
+      "n_sources": 16,
+      "median_ratio_ci95": [
+        0.6004703957859094,
+        1.7488429893726432
+      ],
+      "slope_through_origin_ci95": [
+        0.7029005095335755,
+        2.890798097706552
+      ],
+      "median_ratio_without_one_source": [
+        0.7886459672974464,
+        0.9831022530329291
+      ],
+      "factor_68": 2.3452646392588057,
+      "factor_95": 5.6104104126245335,
+      "share_within_our_sigma": 0.3125,
+      "share_within_both_sigmas": 0.4375,
+      "with_published_wind": {
+        "n": 16,
+        "median_ratio": 1.0431297463079323,
+        "log_scatter": 0.3931395865016662
+      }
+    },
+    "paper": {
+      "n_quantified": 4,
+      "slope_through_origin": 0.5853334669951176,
+      "median_ratio": 0.8185560399159664,
+      "log_scatter": 0.2875133695341932,
+      "theil_sen_slope": 0.19636456204379557,
+      "spearman_rho": 0.39999999999999997,
+      "spearman_p": 0.6,
+      "n_sources": 4,
+      "median_ratio_ci95": [
+        0.39615165876777253,
+        1.6432380952380954
+      ],
+      "slope_through_origin_ci95": [
+        0.4062738150688626,
+        1.5481337554797856
+      ],
+      "median_ratio_without_one_source": [
+        0.6694767857142857,
+        0.967635294117647
+      ],
+      "factor_68": 1.6716987422119782,
+      "factor_95": 2.366861346849218,
+      "share_within_our_sigma": 0.25,
+      "share_within_both_sigmas": 0.75
+    }
+  }
+}

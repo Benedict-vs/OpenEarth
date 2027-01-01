@@ -357,7 +357,7 @@ it("says what a plume needs to show up", () => {
     );
   const visible = row({ visible_q50_t_h: 5.4, visible_q90_t_h: 10.6 });
   expect(visible?.value).toBe("~5–11 t/h");
-  expect(visible?.hint).toMatch(/not a detection limit.*72 of 120.*22 of 104/);
+  expect(visible?.hint).toMatch(/not a detection limit.*74 of 85.*31 of 71/);
   expect(row({ visible_q50_t_h: null, visible_q90_t_h: null })).toBeUndefined();
 });
 

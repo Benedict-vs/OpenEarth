@@ -82,9 +82,9 @@ const NOTES: Record<string, string> = {
     "The images of the composite reference differ widely in sun and viewing angle, so its conversion to methane is only approximate.",
 };
 
-/** What the test of Sentinel-2C against 2A and 2B showed (docs/methane_methods.md §8.11). */
+/** How Sentinel-2C compares with 2A and 2B since the source test (docs/methane_methods.md §8.12). */
 const SENTINEL_2C =
-  "Sentinel-2C image. In our test on new images of known sources, 40% of UNEP's plumes were found in 2C images and 46% in 2A and 2B images. Half of the 2C rates were within a factor of 1.7 of UNEP's (2A and 2B: 1.4).";
+  "Sentinel-2C image. On images of known sources we found 61% of UNEP's plumes, as many as with 2A and 2B. Half of the 2C rates were within a factor of 1.5 of UNEP's, and the median 2C rate read 29% higher than UNEP's (2A and 2B: 16%).";
 
 /** Says something about the plume search itself and is shown in place of a rate. */
 const NO_PLUME = "no_plume";

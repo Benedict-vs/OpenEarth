@@ -162,11 +162,11 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =
-  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes are harder: of UNEP's plumes of 2 t/h or more on fresh images, the automatic composite reference found 72 of 120 above the upper rate, 49 of 98 between the two and 22 of 104 below the lower one. So finding nothing does not prove that the source emits less";
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes are harder: of UNEP's plumes of 2 t/h or more on fresh images, the Lab with a source point found 74 of 85 above the upper rate, 52 of 72 between the two and 31 of 71 below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
-  "the median rate this method reports on plume-free scenes from this site (or from all sites). Context only, not a test of a result: many real plumes that we find lie below it too";
+  "the median rate this method reports on plume-free scenes from this site (or from all sites) when no source point is set. Context only, not a test of a result: many real plumes that we find lie below it too";
 
 /** Format a floor Q (kg/h) as "6.3 t/h", or "—". */
 export function formatFloorTh(kgh: number | null | undefined): string {
