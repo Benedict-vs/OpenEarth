@@ -41,7 +41,7 @@ async function analyze(app: Page, used: string, options: RunOptions = {}): Promi
   }
   await app.getByRole("button", { name: "Run analysis" }).click();
   await expect(app.getByText("7/7 · Done")).toBeVisible({ timeout: 20_000 });
-  const outcome = target === FAINT ? "no plume" : "t/h";
+  const outcome = [FAINT, CLOUDED].includes(target) ? "no plume" : "t/h";
   await expect(app.locator(".detection-card.active")).toContainText(outcome);
   await expect(app.getByText(new RegExp(`${used.replaceAll("-", "")}T`))).toBeVisible();
 }
@@ -165,6 +165,17 @@ test("the automatic single choice passes over a clouded reference", async ({ app
   // The clouded day is nearer, so its metadata ranks it first.
   await analyze(app, CONTAMINATED, { pin: false });
   await expect(app.getByText("References rejected")).toBeVisible();
+  await expect(app.getByText(/^Left out, because clouded.*: 20240718$/)).toBeVisible();
+});
+
+test("a run with too few usable days says so and names the days it left out", async ({ app }) => {
+  await openSite(app);
+  // Against a clouded target every day fails: the nearest is as good as any, with a warning.
+  await analyze(app, TARGET, { target: CLOUDED, pin: false });
+  await expect(app.getByText(/three usable days among the five nearest/)).toBeVisible();
+  await expect(app.getByText(/^Single scene \(auto-selected\)/)).toBeVisible();
+  await expect(app.getByText(/^Left out, because clouded.*: (\d{8}, ){3}\d{8}$/)).toBeVisible();
+  await expect(warnings(app).filter({ hasText: "Comparison image unusable" })).toHaveCount(1);
 });
 
 test("a pinned clouded reference is used all the same", async ({ app }) => {

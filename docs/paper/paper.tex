@@ -39,7 +39,7 @@ detection suite}}
 \small Faculty of Physics and Astronomy, Heidelberg University\\
 \small \texttt{benedictvonschubert@gmail.com}}
 
-\date{\small July 2026, revised November and December 2026 (corrections in Sects.~\ref{sec:composite}, \ref{sec:gate} and \ref{sec:calibration}) \;\textperiodcentered\; preprint describing OpenEarth~v2 (development phase~8)}
+\date{\small July 2026, revised November and December 2026 and January 2027 (corrections in Sects.~\ref{sec:composite}, \ref{sec:gate} and \ref{sec:calibration}) \;\textperiodcentered\; preprint describing OpenEarth~v2 (development phase~8)}
 
 \begin{document}
 \maketitle
@@ -690,6 +690,19 @@ that emits on most days remains untested. Every calibration event keeps its
 pinned reference, so no baseline moves; the noise floor was measured again for
 the composite, beside the old one.
 
+\paragraph{Update (January 2027): a composite leaves out its bad days.}
+Each day of the composite must now pass the same pixel check as a single
+reference (cloud, change or missing data at the site); with fewer than three
+days left the run uses one. This was tested on 1478 further unopened scenes,
+again with scene list, pass marks and code fixed first. On the $10$\,km area
+false rates above $100\perh$ fell from 35 to 19 of 1101 days without a plume
+($p = 0.016$); 167 instead of 158 of 377 plumes were hit ($+2.4$ points,
+$+0.4$ to $+4.7$), and any false hit occurred on 131 instead of 135 of 877
+plume-free days. All six criteria held. The fall in large false rates rests on
+one place in western Turkmenistan, however: without it and its neighbour the
+count is 18 to 12 ($p = 0.27$). Large false rates that carry no warning went
+from 7 to 10, so a very high rate without a warning is still no proof.
+
 % ---------------------------------------------------------------------------
 \subsection{Screening and validation tiers}\label{sec:tiers}
 
@@ -1226,10 +1239,10 @@ composite-reference A/B (Table~\ref{tab:composite}): its numbers are
 recorded from a single documented live run in the methods document, with
 no frozen per-event artifact --- re-running it requires live Earth
 Engine --- and they are void for 6 of its 14 MBMP events
-(Sect.~\ref{sec:composite}). The second is the December 2026 test of the
-repaired composite: its pass mark, aggregate results and the checksums of
-its scene list are in the methods document, but the scene list and UNEP's
-per-scene data are not redistributed. Live-Earth-Engine reproduction
+(Sect.~\ref{sec:composite}). The second are the December 2026 and January
+2027 tests of the repaired composite: their pass marks, aggregate results and
+the checksums of their scene lists are in the methods document, but the scene
+lists and UNEP's per-scene data are not redistributed. Live-Earth-Engine reproduction
 scripts (\code{validate\_events.py}, \code{calibration\_harness.py})
 require user credentials; the offline test suite requires none. CH4Net
 derivatives (chips, masks, weights) are not distributed, per

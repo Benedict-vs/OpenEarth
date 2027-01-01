@@ -327,8 +327,8 @@ are in this repository as calibration events (§8.2).
   *Update (2027-01-01), v6 instead of v5 for the composite (`noise_floor_v6.json`, ALGO 17, the same 35 targets).* Without the days that fail the
   pixel check (§8.9) the pooled floor is 15.7 instead of 17.3 t/h, and 27 instead of 29 scenes "detect" something. 16 of the 35 use other days, 9 of them
   a single one; the rates of the other 19 are identical. Per site, v5 → v6: Galkynysh 454 → 78 (the 830 t/h scene marks nothing any more, so this is one
-  scene), Permian 20.8 → 10.1, Four Corners 20.7 → 18.1, Upper Silesia 24.7 → 40.3 (one scene instead of two), Korpezhe, Hassi Messaoud and Basra
-  unchanged. The warning about Galkynysh still holds: its floor lies above every rate UNEP lists in western Turkmenistan.
+  scene), Permian 20.8 → 10.1, Four Corners 20.7 → 18.1, Upper Silesia 24.7 → 40.3 (one scene instead of two), Basra 16.0 → 15.9, Korpezhe and
+  Hassi Messaoud unchanged. The warning about Galkynysh still holds: its floor lies above every rate UNEP lists in western Turkmenistan.
 - **Borrowed IME wind coefficients — an unquantified transfer systematic (F6).** The effective
   wind `U_eff = α·U₁₀ + β` uses α, β from Varon et al. 2021, which were LES-calibrated against
   *their* plume mask (p95 threshold + median filter). Ours is a different estimator (`k·σ`
@@ -377,9 +377,9 @@ are in this repository as calibration events (§8.2).
   A single automatic reference is the first of the five best-ranked candidates that passes. If none does, it
   takes the least bad one, the one that matches the largest share of the target's pixels, and sets the
   flag. A pinned reference is always used and only flagged. A composite leaves out each of its days that fails
-  (ALGO 17, §8.9), and the finished median is compared with the target once more. Rejected scenes are stored in
-  `skipped_references`. In ALGO 15 and 16 only the finished median was compared: two clouded or changed days of five were outvoted,
-  three were not.
+  (ALGO 17, §8.9), and the finished median is compared with the target once more. The days looked at and rejected are stored in
+  `skipped_references`, also where the composite gave way to one day, and the Lab lists them. In ALGO 15 and 16 only the finished median
+  was compared: two clouded or changed days of five were outvoted, three were not.
 
   *How it was checked.* Scene pairs from sites unrelated to the calibration were labelled by eye from
   the images before scoring: *bad* where cloud, shadow or snow hides part of one image, *good*, or
@@ -478,7 +478,8 @@ The default MBMP reference (`reference_mode="composite"`). Instead of
 one reference chip it fetches up to **k = 5 same-orbit, same-spacecraft** reference chips and
 takes their **per-pixel median** upstream of an unchanged retrieval. *Since ALGO 17* a day that fails the pixel check of §7
 (clouded, changed or incomplete here) is left out of the median; the evidence is **§8.9**. It is not replaced by a day further away. Fewer than 3
-days left falls back to single (flagged `composite_reference_unavailable`), which happened in 166 of the 1,478 scenes of §8.9. A day is not
+days left falls back to a single day, flagged `composite_reference_unavailable`: the search of §7, and if all five of its candidates fail while a day of the composite had passed,
+that day. This happened in 166 of the 1,478 scenes of §8.9. A day is not
 downloaded twice for that; the fallback fetched 1.5 more images on average there. A reference scene the
 user pins is used alone, as before; `reference_mode="single"` asks for the best-ranked single scene.
 
@@ -1386,14 +1387,23 @@ The list holds many days from western Turkmenistan on purpose, so 35 of 1,101 is
 
 - **The gain is uneven.** One source gives 11 of the 16 fewer (15 → 4). Without it the count is 20 → 15 (p = 0.41); without any other source
   p stays below 0.03. At 5 km the fall alone is within chance (p = 0.24).
+- **It rests on one place** (counted in review). The neighbour 4 km from that source stands on the same ground. Without both it is 18 → 12 at 10 km (p = 0.27) and 10 → 11 at
+  5 km, so the whole fall at 5 km comes from there. The test counts each quarter of a year at a place separately; if each place counts once, p is 0.25. So the test
+  shows fewer large false rates for this place and not for others.
 - **It comes mostly from the fallback.** Where fewer than three days pass, large false rates go from 20 to 6 of 144. Where a composite of fewer days remains, 12 → 10
   of 425 large ones and 60 → 67 of 141 plumes. In 746 runs every day passes and nothing changes.
 - **By eye** (all 45 scenes where a plume or a large false rate changes), the 22 large marks that are gone follow wet or dark ground, shorelines and a salt basin that
   floods, two of them fields; the days left out are clouded, cut off or flooded differently. Six large ones are new, all on ground.
   Of the four plumes no longer hit, two had been hit by a mask on ground (243 and 63 t/h where UNEP has 27 and 18).
 - **Mostly those that carried a warning are gone.** "Looks like ground" stood on 28 of the 35 and stands on 9 of the 19, so the large false rates *without* a warning went from
-  7 to 10 (5 km: 4 to 7). The warning itself separates as before: 37 of 131 false and 17 of 167 right marks (before: 50 of 135 and 16 of 158). "Comparison image unusable" is
-  raised on 57 instead of 114 of the 1,478 runs.
+  7 to 10 (5 km: 4 to 7). The warning itself still separates, but less: 37 of 131 false and 17 of 167 right marks (before: 50 of 135 and 16 of 158). So false marks *without* it went
+  from 85 to 94 of 877 plume-free days, and where the run uses a single day from 4 to 12 of 92. "Comparison image unusable" is raised on 57 instead of 114 of the 1,478 runs.
+
+*Checked in review.* All counts above, both tests, and the checksums were computed again from the raw results with separate scripts, and they agree. The scene list
+has gaps: 22 of the scenes stood on an older reserve list (nothing suggests that one had been opened), 2 fall on a day that UNEP used as its own background image, and one
+lies 9.98 km from an older image where the rule says 10. Without these 25 all ten marks come out the same. Runs *without* a source point, which the test leaves out, were compared on
+the same 1,478 scenes at 10 km: where no day is left out nothing changes; where one is, the strongest blob is often another one (no overlap in 239 of 558 runs with fewer days and
+108 of 136 with a single one), and rates above 100 t/h on days without a plume fall from 170 to 139. That is a comparison, no test.
 
 **Test 2: rejected, the hint stays out.** Judged with version A, which ships. Counted where the hint can appear: nothing marked at the source and a score available.
 

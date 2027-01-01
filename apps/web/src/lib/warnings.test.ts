@@ -60,6 +60,12 @@ describe("notes", () => {
     expect(notes(flags)).toEqual([expect.stringMatching(/single-scene MBSP/)]);
   });
 
+  it("does not say that no other clear day exists, since only the five nearest are tried", () => {
+    expect(notes(["composite_reference_unavailable"])).toEqual([
+      expect.stringMatching(/among the five nearest of the same orbit and satellite/),
+    ]);
+  });
+
   it("never speaks of one comparison day, since a composite has five", () => {
     const flags = ["incomplete_reference", "reference_mismatch", "surface_change"];
     flags.push("possible_reference_contamination");
