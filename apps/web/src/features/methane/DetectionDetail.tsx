@@ -63,7 +63,9 @@ export function DetectionDetail() {
         <>
           <NumbersTable rows={detectionNumbers(detail)} />
           <div className="hist-block">
-            <h4>Monte-Carlo Q</h4>
+            <h4>
+              {detail.rate_range ? "Monte-Carlo Q (wind, formula, noise only)" : "Monte-Carlo Q"}
+            </h4>
             <McHistogram histogram={histogram} />
           </div>
           <PhysicsDiagnostics detail={detail} />

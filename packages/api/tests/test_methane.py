@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from openearth.methane.rate_range import RateRange
 from openearth.settings import Settings
 from openearth_api.db import _MIGRATIONS, create_db_engine, migrate
 from openearth_api.deps import ensure_ee
@@ -201,7 +202,12 @@ def analyze_ready(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     app.dependency_overrides[ensure_ee] = lambda: None
     result = _canned_result(with_plume=True)
     at_source = dataclasses.replace(result.plume, source_hit=True)
-    result = dataclasses.replace(result, plume=at_source, source_score=6.0)
+    result = dataclasses.replace(
+        result,
+        plume=at_source,
+        source_score=6.0,
+        rate_range=RateRange(1900.0, 3100.0, 9200.0, 13000.0),
+    )
     monkeypatch.setattr(svc_analyze, "analyze", lambda *a, **k: result)
 
 
@@ -229,10 +235,13 @@ def test_analyze_flow_end_to_end(client: TestClient, analyze_ready: None) -> Non
     assert feed[0]["site_id"] == site_id
     assert feed[0]["q_kg_h"] == pytest.approx(8000.0)
     assert feed[0]["status"] == "candidate"
+    expected = {"p05_kg_h": 1900, "p16_kg_h": 3100, "p84_kg_h": 9200, "p95_kg_h": 13000}
+    assert feed[0]["rate_range"] == expected
 
     # Detail
     detail = client.get(f"/api/methane/detections/{det_id}").json()
     assert detail["method"] == "mbsp"
+    assert detail["rate_range"] == detail["result"]["rate_range"] == expected
     assert detail["ime_kg"] == pytest.approx(1000.0)
     assert detail["mask_geojson"]["type"] == "FeatureCollection"
     assert detail["overlay_bounds"][0] == [pytest.approx(53.9), pytest.approx(38.5)]
@@ -306,6 +315,10 @@ def test_a_result_says_which_signal_its_outline_was_drawn_on(
     result = dataclasses.replace(canned, plume=plume, source_score=score)
     payload = svc_analyze._result_payload(result, 120.0)
     assert (payload["source_score"], payload["mask_domain"]) == (score, domain)
+
+
+def test_a_rate_without_a_source_has_no_range_of_its_own() -> None:
+    assert svc_analyze._result_payload(_canned_result(), 120.0)["rate_range"] is None
 
 
 def test_a_result_names_the_satellites_of_both_images() -> None:

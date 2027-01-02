@@ -43,6 +43,25 @@ export function formatEmission(
   return `${opts?.approx ? "~" : ""}${body} t/h`;
 }
 
+/** What a row of the feed and the detail view both hold about a rate. */
+type Rate = Pick<DetectionDetail, "q_kg_h" | "q_sigma_kg_h" | "rate_range">;
+
+/** Two ends in t/h with two significant digits: more would claim a precision the range lacks. */
+function formatRange(lowKgh: number, highKgh: number): string {
+  const round = (kgh: number) => Number((kgh / 1000).toPrecision(2));
+  return `${round(lowKgh)}–${round(highKgh)}`;
+}
+
+export const RATE_RANGE_CAPTION =
+  "in brackets: where UNEP's rate for the same image likely lies, if this is a plume. Rates from other satellites lie in it in only about half of the cases";
+
+/** Our rate in one line, with the range measured for a rate at a known source, else with its ±. */
+export function formatRate(rate: Rate): string {
+  const { q_kg_h, q_sigma_kg_h, rate_range: range } = rate;
+  if (!range) return formatEmission(q_kg_h, q_sigma_kg_h);
+  return `${formatEmission(q_kg_h, null)} (${formatRange(range.p16_kg_h, range.p84_kg_h)})`;
+}
+
 export interface VerdictBadge {
   label: string;
   className: string;
@@ -121,14 +140,7 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
   const r = (detail.result ?? {}) as Record<string, unknown>;
   const calib = (r.calibration ?? {}) as Record<string, unknown>;
   return [
-    {
-      label: "Q (median)",
-      value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h),
-      // No other rate was measured there.
-      ...(measuredAtSource(detail) && detail.q_kg_h != null
-        ? { hint: SOURCE_RATE_TOOLTIP, note: sourceRateNote(detail.q_kg_h / 1000) }
-        : {}),
-    },
+    ...rateRows(detail),
     { label: "IME", value: fmt(detail.ime_kg, 1, "kg") },
     { label: "Plume length L", value: fmt(r.l_m, 0, "m") },
     { label: "U_eff", value: fmt(r.u_eff_ms, 2, "m/s") },
@@ -179,29 +191,48 @@ function measuredAtSource(detail: DetectionDetail): boolean {
   return (detail.result as Record<string, unknown> | null)?.mask_domain === "source_signal";
 }
 
-/** UNEP's rate over ours for the middle two thirds of the plumes found at a known source, by our own
- * rate in t/h (docs/methane_methods.md §8.12). */
-const SOURCE_RATE_CLASSES = [
-  { below: 5, low: 0.7, high: 1.8, lead: "" },
-  { below: 20, low: 0.4, high: 1.1, lead: "Rates of this size tend to read high. " },
-  {
-    below: Infinity,
-    low: 0.1,
-    high: 1,
-    lead: "Rates of this size are very uncertain and usually too high. ",
-  },
-];
-
-/** What the ± leaves out. The error grows with the rate that we read, so one sentence for all
- * rates would be wrong for the small ones and too mild for the large ones. */
-function sourceRateNote(q: number): string {
-  const { low, high, lead } = SOURCE_RATE_CLASSES.find((c) => q < c.below)!;
-  const here = (factor: number) => Number((q * factor).toPrecision(2));
-  return `${lead}For two in three plumes of this size in our tests, UNEP's rate was ${low} to ${high} times ours, here ${here(low)} to ${here(high)} t/h. The ± does not include this.`;
+/** The rate, and at a known source the range it was measured to have (docs/methane_methods.md
+ * §8.13) in place of the ±, which is too narrow there. */
+function rateRows(detail: DetectionDetail): NumberRow[] {
+  const label = "Q (median)";
+  const { q_kg_h: q, rate_range: range } = detail;
+  if (q != null && range) {
+    return [
+      { label, value: formatEmission(q, null) },
+      {
+        label: "Likely UNEP rate",
+        value: `${formatRange(range.p16_kg_h, range.p84_kg_h)} t/h`,
+        hint: RATE_RANGE_TOOLTIP,
+        note: rateRangeNote(q, range),
+      },
+    ];
+  }
+  const value = formatEmission(q, detail.q_sigma_kg_h);
+  return [
+    q != null && measuredAtSource(detail)
+      ? { label, value, note: NO_RANGE_NOTE }
+      : { label, value },
+  ];
 }
 
-const SOURCE_RATE_TOOLTIP =
-  "the ± covers the wind, the formula and part of the noise. UNEP's rate, which is an estimate too, lay within it for 58% of the plumes found in our test, below it for 33% and above it for 9%";
+/** What the range is measured against, and that other satellites agree with it less often. */
+function rateRangeNote(q: number, range: NonNullable<Rate["rate_range"]>): string {
+  // Most of the range lies below the rate itself, which a reader would not expect.
+  const high = Math.sqrt(range.p16_kg_h * range.p84_kg_h) < 0.7 * q;
+  const lead = high ? "A rate like this one usually reads too high. " : "";
+  const wider = formatRange(range.p05_kg_h, range.p95_kg_h);
+  const others =
+    q >= 20_000
+      ? "and the others more often below it than above"
+      : "so the true rate is less certain";
+  return `${lead}If this is a plume, UNEP's rate from the same image is in this range in two of three cases, and within ${wider} t/h in almost nine of ten. Rates from other satellites were in it in only about half of the cases, ${others}.`;
+}
+
+const NO_RANGE_NOTE =
+  "The ± is too narrow for a rate at a known source, above all for a large one. Analyse the scene again to get a range that fits.";
+
+const RATE_RANGE_TOOLTIP =
+  "where UNEP's rate for the same image lies, given our rate and how dark the mark is. In a test on 258 other plumes it held 65%, and the wider one 85%; the ± held 55%. Of 51 rates from another satellite within the hour it held 53% and 82%. It is not an interval around the true emission, because UNEP's rate is an estimate from the same picture. It was made on oil and gas sites: for landfills, coal mines and sources at sea it is hardly tested";
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =

@@ -24,6 +24,7 @@ import {
   disagreementBadge,
   formatEmission,
   formatFloorTh,
+  formatRate,
   histogramOption,
   kghToTh,
   mlDetectionNumbers,
@@ -363,50 +364,60 @@ it("shows the ground change only when it was measured", () => {
   expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
 });
 
-it("says beside a rate at a known source what its ± leaves out, and nothing of the sort otherwise", () => {
-  const rate = (mask_domain: string) =>
-    detectionNumbers({
-      flags: [],
-      q_kg_h: 5000,
-      q_sigma_kg_h: 1900,
-      result: { mask_domain },
-    } as unknown as DetectionDetail).find((r) => r.label === "Q (median)");
-  expect(rate("source_signal")?.value).toBe("5.0 ± 1.9 t/h");
-  expect(rate("source_signal")?.hint).toMatch(
-    /part of the noise.*58% of the plumes found.*below it for 33% and above it for 9%/,
+/** A detection at a known source, as stored since ALGO 20. */
+const atSource = (q_kg_h: number | null, rate_range: DetectionDetail["rate_range"]) =>
+  ({
+    flags: [],
+    q_kg_h,
+    q_sigma_kg_h: 9100,
+    rate_range,
+    result: { mask_domain: "source_signal" },
+  }) as unknown as DetectionDetail;
+const LARGE = { p05_kg_h: 1710, p16_kg_h: 2340, p84_kg_h: 19960, p95_kg_h: 26800 };
+const SMALL = { p05_kg_h: 1010, p16_kg_h: 1420, p84_kg_h: 4710, p95_kg_h: 7300 };
+
+it("gives a rate at a known source the range that was measured for it, not the ±", () => {
+  const [rate, range] = detectionNumbers(atSource(20000, LARGE));
+  expect(rate).toEqual({ label: "Q (median)", value: "20.0 t/h" });
+  expect(range).toMatchObject({ label: "Likely UNEP rate", value: "2.3–20 t/h" });
+  expect(range?.note).toBe(
+    "A rate like this one usually reads too high. If this is a plume, UNEP's rate from the same image is in this range in two of three cases, and within 1.7–27 t/h in almost nine of ten. Rates from other satellites were in it in only about half of the cases, and the others more often below it than above.",
   );
-  expect(rate("frozen_lut_delta_omega")?.hint).toBeUndefined();
-  // docs/methane_methods.md §8.12. Shown under the rate, not only on hover.
-  expect(rate("source_signal")?.note).toMatch(/± does not include this/);
-  expect(rate("frozen_lut_delta_omega")?.note).toBeUndefined();
+  expect(range?.hint).toMatch(/not.* the true emission/);
 });
 
-it.each([
-  [1600, /^For two in three .* 0\.7 to 1\.8 times ours, here 1\.1 to 2\.9 t\/h\./],
-  [4990, /^For two in three .* 0\.7 to 1\.8 times ours, here 3\.5 to 9 t\/h\./],
-  [
-    5000,
-    /^Rates of this size tend to read high\. .* 0\.4 to 1\.1 times ours, here 2 to 5\.5 t\/h\./,
-  ],
-  [
-    19990,
-    /^Rates of this size tend to read high\. .* 0\.4 to 1\.1 times ours, here 8 to 22 t\/h\./,
-  ],
-  [
-    20000,
-    /^Rates of this size are very uncertain and usually too high\. .* 0\.1 to 1 times ours, here 2 to 20 t\/h\./,
-  ],
-  [151000, /usually too high\. .* here 15 to 150 t\/h\./],
-])("gives the range that fits the size of the rate: %i kg/h", (q_kg_h, note) => {
-  const rate = (q: number | null) =>
-    detectionNumbers({
-      flags: [],
-      q_kg_h: q,
-      q_sigma_kg_h: 1000,
-      result: { mask_domain: "source_signal" },
-    } as unknown as DetectionDetail).find((r) => r.label === "Q (median)");
-  expect(rate(q_kg_h)?.note).toMatch(note);
-  expect(rate(null)?.note).toBeUndefined();
+it("does not call a rate too high whose range lies around it", () => {
+  const range = detectionNumbers(atSource(3000, SMALL))[1];
+  expect(range?.value).toBe("1.4–4.7 t/h");
+  expect(range?.note).toMatch(/^If this is a plume, UNEP's rate .* only about half of the cases/);
+  // Below 20 t/h the other satellites' rates lie above it more often than below (methods §8.13).
+  expect(range?.note).not.toMatch(/more often below/);
+  const halfway = { ...LARGE, p16_kg_h: 5000 };
+  expect(detectionNumbers(atSource(20000, halfway))[1]?.note).toMatch(/usually reads too high/);
+});
+
+it("says that the ± of an older result at a known source is too narrow", () => {
+  const rows = detectionNumbers(atSource(20000, null));
+  expect(rows[0]?.value).toBe("20.0 ± 9.1 t/h");
+  expect(rows[0]?.note).toMatch(/± is too narrow.*Analyse the scene again/);
+  expect(rows.some((r) => r.label === "Likely UNEP rate")).toBe(false);
+});
+
+it("leaves the ± alone where the source test did not measure, and where there is no rate", () => {
+  const elsewhere = {
+    ...atSource(20000, null),
+    result: { mask_domain: "frozen_lut_delta_omega" },
+  } as unknown as DetectionDetail;
+  expect(detectionNumbers(elsewhere)[0]).toEqual({
+    label: "Q (median)",
+    value: "20.0 ± 9.1 t/h",
+  });
+  expect(detectionNumbers(atSource(null, null))[0]).toEqual({ label: "Q (median)", value: "—" });
+});
+
+it("shows the same range in the feed and beside UNEP's rate", () => {
+  expect(formatRate(atSource(20000, LARGE))).toBe("20.0 t/h (2.3–20)");
+  expect(formatRate(atSource(20000, null))).toBe("20.0 ± 9.1 t/h");
 });
 
 it("leaves out the band ratios where the rate does not rest on them", () => {

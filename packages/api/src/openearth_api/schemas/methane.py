@@ -129,6 +129,15 @@ class AnalyzeRequest(BaseModel):
         return self
 
 
+class RateRangeOut(BaseModel):
+    """Where UNEP's rate for the plume is expected, given ours (kg/h, methods §8.13)."""
+
+    p05_kg_h: float
+    p16_kg_h: float
+    p84_kg_h: float
+    p95_kg_h: float
+
+
 class DetectionOut(BaseModel):
     """Summary row for the detection feed (headline numbers only)."""
 
@@ -141,6 +150,8 @@ class DetectionOut(BaseModel):
     scene_time_utc: str
     q_kg_h: float | None
     q_sigma_kg_h: float | None
+    # For a plume at a known source since ALGO 20; None elsewhere and in older rows.
+    rate_range: RateRangeOut | None = None
     xch4_max_ppb: float | None
     u10_ms: float | None
     wind_from_deg: float | None

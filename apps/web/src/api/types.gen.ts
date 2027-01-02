@@ -1158,6 +1158,7 @@ export interface components {
       q_kg_h: number | null;
       /** Q Sigma Kg H */
       q_sigma_kg_h: number | null;
+      rate_range?: components["schemas"]["RateRangeOut"] | null;
       /** Reference Scene Id */
       reference_scene_id: string | null;
       /** Result */
@@ -1214,6 +1215,7 @@ export interface components {
       q_kg_h: number | null;
       /** Q Sigma Kg H */
       q_sigma_kg_h: number | null;
+      rate_range?: components["schemas"]["RateRangeOut"] | null;
       /** Scene Id */
       scene_id: string;
       /** Scene Time Utc */
@@ -1722,6 +1724,20 @@ export interface components {
       vis_max: number;
       /** Vis Min */
       vis_min: number;
+    };
+    /**
+     * RateRangeOut
+     * @description Where UNEP's rate for the plume is expected, given ours (kg/h, methods §8.13).
+     */
+    RateRangeOut: {
+      /** P05 Kg H */
+      p05_kg_h: number;
+      /** P16 Kg H */
+      p16_kg_h: number;
+      /** P84 Kg H */
+      p84_kg_h: number;
+      /** P95 Kg H */
+      p95_kg_h: number;
     };
     /** ReferenceEventOut */
     ReferenceEventOut: {

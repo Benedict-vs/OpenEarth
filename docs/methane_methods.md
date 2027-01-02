@@ -252,6 +252,9 @@ jointly perturbing four terms per draw:
 The reported Q is the MC median; the band is the MC standard deviation; percentiles and a
 histogram feed the UI. Same seed ⇒ bit-for-bit identical estimate.
 
+**At a known source the Lab shows a measured range in place of this band (ALGO 20, §8.13).** The four terms leave out most of the error there, which comes from the outline and from ground that
+darkened along with the gas, and grows with the rate. The Monte Carlo is still run and stored.
+
 ### Error budget — literature vs modeling choices
 
 | Term | Value | Source |
@@ -305,7 +308,7 @@ are in this repository as calibration events (§8.10).
 ## 7. Limitations
 
 - **With a known source** *(ALGO 19, measured in §8.12)*: about four in ten of UNEP's plumes of 2 t/h or more are still missed, 7 % of plume-free days get a mark at the source, most of them without a warning, and the rates read
-  28 % above UNEP's in the median, those of 20 t/h and more far more (half of UNEP's rates there are below 0.4 times ours). Finding nothing does not prove that a source is quiet.
+  28 % above UNEP's in the median, those of 20 t/h and more far more (half of UNEP's rates there are below 0.4 times ours). Since ALGO 20 such a rate has a range that holds UNEP's rate about as often as it says (§8.13). It is no interval around the true emission. Finding nothing does not prove that a source is quiet.
 - **No scattering / single-scene surface heterogeneity** — MBSP has no reference to cancel
   static surface structure, so bright/dark terrain produces false positives; MBMP needs a
   genuinely plume-free reference.
@@ -1784,12 +1787,12 @@ Of the opened scenes that the settings were made on, 298 came from the same cach
   | 5 to 20 t/h | 330, 168 | 0.71 (0.65 to 0.78) | 0.40 to 1.09 | 0.24 to 1.44 | 72 % |
   | 20 t/h and more | 84, 57 | 0.40 (0.22 to 0.62) | 0.10 to 0.97 | 0.07 to 1.16 | 42 % |
 
-  - **The Lab shows the 68 % column under each rate at a source,** in t/h, beside the ± and not in its place. Counted in review, after the result. On half-degree cells left out of the fit it holds 67, 67 and 63 % of the rates (the 90 % column 89, 89 and 86 %), so about what it says. Of the
+  - **The Lab showed the 68 % column under each rate at a source,** in t/h, beside the ± (ALGO 19; since ALGO 20 it has the range of §8.13 in place of both). Counted in review, after the result. On half-degree cells left out of the fit it holds 67, 67 and 63 % of the rates (the 90 % column 89, 89 and 86 %), so about what it says. Of the
     calibration events below it holds 66 and 90 of 97, of the independent ones 14 and 17 of 22; but most of these lie within 2 km of a place in the 625, on other days. At places that are new, it is 19 and 23 of 26, and 7 and 8 of 9.
   - It contains UNEP's own error, and it depends on which plumes are in the lists. They start at 2 t/h in UNEP's reading, which alone lifts the ratio for small rates, so "ours reads low below 5 t/h" is not shown.
   - From 20 t/h the lists disagree: the median is 0.64 on the new list (34 plumes), 0.12 for 2A and 2B (15) and 0.31 for 2C (35) in the other. Why is not known. With a warning about the ground or the comparison image UNEP's rate is an eighth of ours (22 plumes), without one 0.59 (62).
   - A mark of 20 t/h or more is no surer sign of a plume than a smaller one: 34 on plume days and 6 on plume-free days here, for 5 to 20 t/h 104 and 25.
-  - *A constant factor would not repair it.* Dividing by 1.30 helps little here and makes it worse on the calibration events and the independent ones. A ± that depends on our rate is the thing to build, with a test of its own on new images.
+  - *A constant factor would not repair it.* Dividing by 1.30 helps little here and makes it worse on the calibration events and the independent ones. A ± that depends on our rate is the thing to build, with a test of its own on new images (done in §8.13).
 - **117 of 323 plumes are still missed**, among them 5 of 20 t/h or more. 16 of the 150 that the mask rule had marked are lost, so "does not look like a plume" is not proof of none (of its 68 false marks 43 go). By eye, UNEP's plume is plain in our signal in 6 of those 16; in the others the old mark was mostly a few pixels
   beside it.
 - **False marks on clear days are not clearly fewer.** The fall from 68 to 49 of 700 is at the edge of chance (the 95 % interval ends at +0.1; sign-flip p, one-sided, 0.014 by region and quarter, 0.041 if each place counts once). In western Turkmenistan 5 instead of 3 of 46 such days are marked.
@@ -1847,6 +1850,118 @@ written down before the first run and before the result above was known. These c
 
 **What this does not show.** UNEP's rates are estimates from the same images, and UNEP chose which plumes to list. Most places lie near one that was looked at before; of the 40 plumes more than 50 km from any, 22 → 25 are found, too few to say. A source position was always given: without one the Lab still uses the mask rule alone, with its misses and its large
 false rates. Nothing here is about offshore sources or plumes below 2 t/h.
+
+### 8.13 A range that depends on the rate (2027-01-02, ALGO 20)
+
+**Question.** §8.12 found that the ± of a rate at a known source is the same share of every rate, while the error grows with the rate that we read: UNEP's rate lay in our 5 to 95 % range for 81 % of the plumes that we read below 5 t/h and for 42 % of those from 20 t/h on.
+Can the Lab give a range that is right at every size of rate?
+
+**What the range says.** Where UNEP's rate for the same plume, from the same image, lies: between its inner ends for two plumes in three, between its outer ends for nine in ten. **It is no interval around the true emission.** UNEP's rate is an estimate from the same picture,
+so an error that both share stays hidden.
+
+**Why large readings are so uncertain** (the 625 opened plumes of §8.12). The 84 that we read at 20 t/h or more are of two kinds. 34 are large in UNEP's reading too, and ours is 1.3 times theirs in the median. 50 are smaller, and we read them more than 5 times too high. The second kind is mostly a very dark mark:
+where the mean signal in the outline is at least 5 times the noise outside, UNEP's rate is 0.16 of ours in the median (43 plumes), elsewhere 0.62 (41). How many of each kind a list holds is why the three lists of §8.12 disagreed (0.64, 0.12 and 0.31). Giving every list the mix of UNEP's whole table moves these
+medians towards each other only in part. The rest can be chance in groups of 15 to 35 plumes, or something that was not found. Why some marks are too dark is not shown either; ground that darkened along with the gas would do it.
+
+**The rule** (`methane/rate_range.py`). Each of the four ends is
+
+`ln(UNEP / q) = a + b·ln q + c·max(ln(q/10), 0) + d·g(q)·(ln D − 1)`,
+
+with q our rate in t/h, `g` rising from 0 at 5 t/h to 1 at 20 t/h, and D the darkness of the mark just described. It is a weighted quantile regression on 767 plumes found at 10 km on days that earlier tests had used, 142 of them (0.5 to 2 t/h, and 20 t/h and more) measured for this. Weights give them the mix of UNEP's Sentinel-2 table from 0.5 t/h on.
+Lists that start at 2 t/h had made small rates look as if they read low. The size of the outline, the noise, the Monte Carlo's own ± and the way the mark is tied to the source add little once rate and darkness are in (interval score 1.88 to 1.91 on places left out, 1.89 without them). A rule without darkness was worse on places left out of the fit (2.06 against 1.90, difference −0.26 to −0.08).
+
+| Our rate | Darkness | two in three | nine in ten |
+|---|---|---|---|
+| 1 t/h | any | 0.7 to 2.2 t/h | 0.6 to 4.1 t/h |
+| 5 t/h | any | 2.2 to 6.6 | 1.3 to 9.6 |
+| 10 t/h | 3 (usual) | 3.5 to 11 | 1.9 to 14 |
+| 20 t/h | 2 | 10 to 21 | 5.6 to 26 |
+| 20 t/h | 5 (usual at this size) | 3.7 to 20 | 2.2 to 26 |
+| 20 t/h | 8 | 2.2 to 20 | 1.3 to 25 |
+| 40 t/h | 5 | 7.5 to 38 | 4.5 to 48 |
+
+**Method.** The shipped `analyze()` in a box of 10 km around the source, one seed. List, pass marks, rule with its code, and report were fixed by checksum before the first image was opened. Nothing was chosen afterwards.
+
+- *Group A decides:* 549 plumes that UNEP published from Sentinel-2 at 0.5 t/h or more, all that the limits allow from 2 t/h on (at most 8 per source and 40 per half-degree cell) and 260 below. The list was drawn to hold no image that had served here in any role within 10 km (15 had, see below; four more come from an old reserve that was never opened, which the plan had meant to leave alone). Many sources leak on many days, so the list shares
+  places with the fit, never days; the places more than 5 km from every plume of the fit are also counted alone.
+- *Group B looks from outside:* 337 unused Sentinel-2 images taken within an hour of a rate by EMIT, EnMAP, PRISMA or Landsat of 1 t/h or more. That is another instrument, another image and another method, **but these rates were worked out by UNEP as well**. Ten of the 51 found ones are also in group A: the same plume on the same overpass, seen by Landsat. Without them the new range holds 49 and 83 %, the ± 32 and 37 %, the three rows 49 and 68 %. Rates from elsewhere exist for 8 places within two
+  hours, too few to say anything.
+- Only plumes that the Lab finds have a rate. Group A is weighted so that the whole has the mix of rates of UNEP's table, because the list holds more large plumes than there are. Intervals: 90 %, from drawing half-degree cells with replacement.
+
+SHA-256 of the marks: `b3cced6ce8476658b942dfa3f0ca6ead2e6ea7f7f6623ff80479dc5493427eab`, of the list: `68f1ccde69eb8498d20755c0d7bc433d65063ebd241c091aefde4cf255aa5de4`.
+
+**Result: adopted.** All 886 cases ran. In 7 the image ends at the source, so they are left out. In group A the Lab finds 258 of 547 plumes (174 of 288 from 2 t/h on), and every one has a range. All marks had to hold.
+
+| | Criterion (group A, weighted) | Result |
+|---|---|---|
+| 1 | The two-in-three range holds UNEP's rate for 60 to 78 % | 65 % (58 to 70) |
+| 2 | The nine-in-ten range for 83 to 97 % | 85 % (79 to 90) |
+| 3 | Share below and share above the two-in-three range differ by at most 14 points | 15 and 20 % |
+| 4 | Ours below 5 t/h: at least 52 and 76 % | 68 and 92 % (112 plumes) |
+| | Ours 5 to 20 t/h: at least 52 and 76 % | 63 and 83 % (118) |
+| | Ours 20 t/h and more: at least 45 and 70 % | 63 and 76 % (28) |
+| 5 | Interval score better than that of today's ± and of the three rows of §8.12, for both ranges | −0.99 and −3.66; −0.25 and −0.63 |
+
+| UNEP's rate lies in the two-in-three / nine-in-ten range | new range | the ± / the 5 to 95 % of the Monte Carlo | three rows of §8.12 |
+|---|---|---|---|
+| **Group A, all 258** | **65 / 85 %** | 55 / 70 % | 58 / 76 % |
+| … below and above the two-in-three range | 15 and 20 % | 29 and 16 % | 23 and 19 % |
+| … ours below 5 t/h | 68 / 92 % | 61 / 80 % | 62 / 82 % |
+| … ours 5 to 20 t/h | 63 / 83 % | 57 / 73 % | 57 / 71 % |
+| … ours 20 t/h and more | 63 / 76 % | 34 / 37 % | 53 / 78 % |
+| … every plume counted once | 62 / 86 % | 52 / 66 % | 53 / 71 % |
+| … more than 5 km from every plume of the fit (43) | 73 / 86 % | | |
+| **Group B, another instrument, all 51** | **53 / 82 %** | 39 / 45 % | 51 / 73 % |
+| … ours 20 t/h and more (10) | 40 / 80 % | 10 / 10 % | 90 / 90 % |
+
+The reason found on the opened plumes shows again: of the 28 rates of 20 t/h or more, 21 come from marks with a darkness of 5 or more, and UNEP's rate is 0.12 of ours there in the median. For the other 7 it is 0.76. At 5 km, from the same images except for the comparison days of 18 cases, it is the same: 65 and 84 % of 260 plumes, with all marks held, and 55 and 82 % of 49 in group B.
+
+**15 test images had been comparison days in the development run of this work.** The list of used images had been made before that run was finished. Their plumes had not been looked at. Without them the result is the same: 65 and 85 % of 253 plumes in group A, all marks hold, and 53 and 82 % of 49 in group B.
+
+All counts were repeated with separate code, which gives the same numbers. The report stopped once, in group B, at a plume for which the source test was not available (one image to compare with, ground changed, 563 t/h, with warnings). Such a result has no range and keeps its ±, so it was left out and the report run again. Group A
+had been printed before and is the same in both.
+
+**On events that were opened long ago** (§8.10, not used for the fit, nothing decided by them). Of the 97 of UNEP's events that count, 96 have a range. The two-in-three range holds 60 of these 96, the ± 61, the nine-in-ten range 87 and the Monte Carlo's 78. The new range misses almost only upwards (34 above, 2 below). Nearly all of that is the
+list: it starts at 5 t/h in UNEP's reading, and on the plumes of the fit the same cut alone moves the share above from 16 to 32 %. **So if something else says that a source is large, the range sits too low.** Of the 22 events whose rates do not rest on UNEP's reading of the same image (16 of them UNEP's too, from other satellites) it holds 10 and 16, the ± 7 and 14. The three rows of §8.12 held more on both lists (65 and 90 of 96, 14 and 17 of 22).
+
+**Side questions**
+
+- *Marks that nothing ties to the source but the plume shape* (`source_linked`, §8.12). On the newer list they were 6 % of the plumes found and 24 % of the false marks. On the list of §8.11 they are 11 and 14 %, so the pattern did not come back, and they get no warning. In the test UNEP's rate lies in the range for 56 and 83 % of the 32 such plumes, for all 258 it is 65 and 85 %.
+- *Does looking at the picture help?* 72 marks of the list of §8.11, half of them on days without a listed plume, were judged from the signal without the key (one judge). Of the 36 real ones 14 look like a plume, 12 perhaps, 10 do not. Of the 36 others 4 do, 7 perhaps, 25 do not. In §8.12 it had
+  looked clearer (23, 6 and 1 of 30 real ones). A look sorts out many false marks, but one real plume in four looks like nothing, so the Lab gives no such advice.
+
+**Checked in review.** All marks and the tables were counted again from the raw results with separate scripts, at 10 and 5 km and without the 15 images: the same numbers. The checksums match a record kept outside, made before the first image was opened by the account of the thread that ran the test, and the shipped rule is the tested file. 80 random cases run again give the 19 stored values that were compared
+(rate, outline, range, warnings and comparison days among them) bit for bit. A separate fit gives the same coefficients to 0.0005. If the places are drawn again, the ends of the two-in-three range move by 6 to 24 % (90 % intervals). The least firm end is the lower one of the nine-in-ten range for a large rate on a light mark (12 t/h for 40 t/h at a darkness of 2, interval 7 to 21). If each place counts once and the sizes are
+weighted as in the marks, the test reads 63 and 82 % over all, and 50 and 65 % from 20 t/h on. Counted that way, which the plan didn't ask for, two marks would just be missed (83 % over all and 70 % from 20 t/h on for the wider range): the large rates rest on few places.
+
+**Rates other than UNEP's reading of Sentinel-2, all that is opened** (177 cases: group B, 104 plumes of the fit, and the 22 independent events, six of which are metered or other authors' rates; 171 are other satellites' rates). The place was left out of the fit each time, and most are second readings of a plume that UNEP read from Sentinel-2 too:
+
+| Our rate | Cases | below the two-in-three range | in it | above | in the nine-in-ten range |
+|---|---|---|---|---|---|
+| below 5 t/h | 59 | 5 | 32 | 22 | 52 |
+| 5 to 20 t/h | 82 | 18 | 44 | 20 | 65 |
+| 20 t/h and more | 36 | 12 | 16 | 8 | 23 |
+
+**So about half of them lie in the range that holds two in three of UNEP's readings** (other satellites alone: 89 of 171, and 15 of 33 from 20 t/h on), and the Lab says so wherever it shows the range. On the 36 large ones the three rows of §8.12 held 26 and 28, with a range about ten times wide, where this one is about four times wide in the median. On 1,025 of UNEP's own rates, places left out, it is the other way round: this rule has the best score
+(1.95, without darkness 2.11, three rows 2.16; from 20 t/h on 2.52, 2.99 and 2.98). A rule whose lower ends never lie above those of the rule without darkness would hold 24 of the 36, but 77 % of UNEP's large readings where it should hold two in three. It was made from these misses, so it needs a test on new images.
+
+**Flares may be why large rates read too high** (seen in review, after the result; no test). A flare that burns on a comparison day and not on the day itself leaves the ground darker in B12, as methane does. Counted as burning: B12 above 1.0 within 120 m of the source. Of the 84 older plumes that we read at 20 t/h or more, 30 of 41
+with a flare on any of these days read more than 3 times UNEP's rate, and 9 of 43 without; from 5 to 20 t/h it is 26 of 69 and 11 of 261. Of the 28 in the test, UNEP's rate is 0.10 of ours where a flare burned on a comparison day only (19), and 0.81 where none did (8). 35 plumes that were chosen for being large in UNEP's reading do not show it, and
+hardly could. The cause is not shown: of the 9 older plumes with a flare burning on the day itself as well, 8 read more than 3 times too high, and an unlit flare can vent methane. If it holds, the rate itself could be put right and not only its range.
+
+**Limits that come with it**
+
+- **The wider range holds a little less than nine in ten.** 85 % in the test, and 90 % is the upper end of its interval. The Lab says "almost nine in ten". It is short for Sentinel-2C (79 % of 99 plumes, 12 above it and 8 below), and outside Algeria and Turkmenistan (80 % of 106). Both were seen after the result, so nothing was changed for them.
+- **Against another instrument it is better than the ±, but not than the three rows it replaces.** Over the 51 plumes both do about as well (score 2.85 and 2.78). From 20 t/h on the other instrument's rate lies in the new range for 4 of 10 and in the row for 9 of 10. Five of the six misses lie below, all at marks with a darkness of 1.3 to 5.3,
+  where the range is narrower at its lower end: there a light mark is no sign of a good rate. In the pictures four of these five marks are probably something else than the plume (changed ground, a platform, another direction), and one is unclear. So darkness tells how far our rate is from UNEP's reading of the same image (group A: score −0.18 with it, −0.28 to −0.07), and it is not shown that it tells how far it is from the true emission (group B: +0.17, −0.11 to +0.50; on 104 such plumes that had been
+  opened before, the rule without it held a little more, 54 and 82 against 50 and 78 %). Ten plumes are few, the plume changes within the hour, and the other rate has its own error.
+- **The Lab finds few of the plumes of group B:** 52 of 332, among them 29 of 61 of Landsat's and 11 of 164 of EMIT's. Why was not looked into. Where it marks an EMIT plume, EMIT's rate is 0.27 of ours in the median (11 plumes), so some of these marks may be something else.
+- **The range takes for granted that there is a plume.** A false mark gets one too, and it looks like any other: for the 93 marks of §8.11 and §8.12 on days without a listed plume it starts at 0.8 t/h or more. Nothing here says how likely a mark is real. The Lab says "if this is a plume".
+- **From 20 t/h on it is wide:** the upper end of the two-in-three range is 9 times the lower one in group A, where most such marks are dark, and about 4 times for the 36 large ones above, where most are light. That is what these readings are worth. The rate itself mostly lies at the upper end or just above it (above in 25 of the 28, by 3 % in the median), because the rate was not corrected, only its range.
+- **It is made for the mix of plumes in UNEP's table.** At a source known to be large it sits too low (above). Above 60 t/h the factor stays that of 60 t/h, because there are too few such plumes. It was tested with the composite, not with a pinned day. UNEP's table has no Sentinel-2 plume from a landfill or a coal mine, so the fit knows oil and gas sites only: at the 13 landfill plumes of group B (10 places) the other rate is a third of ours, and the range holds 8 (the wider one 11). Two plumes of
+  group B are at sea, and both lie outside the two-in-three range.
+- **Nothing else changed.** Masks, rates and the Monte Carlo are those of ALGO 19: the calibration runs (baselines v6.1 and v6.1-independent) give the same values. The ± and the percentiles are still stored. Without a source point, or where the source test could not run, the Lab still shows the ±. A result from before ALGO 20 at a source says
+  that its ± is too narrow and that a new run gives the range.
 
 ## 9. ML tier — a candidate ranker over the physics pipeline (Phase 5)
 

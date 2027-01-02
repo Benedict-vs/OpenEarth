@@ -45,6 +45,7 @@ from openearth.methane.evidence import (
 from openearth.methane.flare import nhi_hot_mask
 from openearth.methane.ime import EmissionEstimate, McParams, quantify
 from openearth.methane.plume import PlumeMask, detect_plume, distance_to_mask_m
+from openearth.methane.rate_range import RateRange, source_rate_range
 from openearth.methane.retrieval import RetrievalChip, fetch_chip, mbsp
 from openearth.methane.scenes import (
     S2Scene,
@@ -174,6 +175,9 @@ class DetectionResult:
     # (source_plume, methods §8.12). None where it cannot be asked: no source, no reference
     # pass, or too little data around the source.
     source_score: float | None = None
+    # Where UNEP's rate for the plume is expected, given ours (rate_range, methods §8.13). Only
+    # for a plume the source test outlined: the range was measured on those.
+    rate_range: RateRange | None = None
 
 
 # Below this share of pixels that every composite member has, a level taken over them is
@@ -791,6 +795,7 @@ def analyze(
         detect_plume, grid=grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=source_rc
     )
     at_source: tuple[EmissionEstimate, PlumeMask] | None = None
+    rate_range: RateRange | None = None
     if view is not None and view.test.found(marked=rule(mask_delta_omega).source_hit is True):
         draw = partial(outline_source_plume, view.test, grid, min_area_px=min_area_px)
         at_source = measure(view.d_omega, outline=lambda k: draw(k_sigma=k))
@@ -798,6 +803,7 @@ def analyze(
         emission, plume = at_source
         delta_r, delta_omega = view.delta_r, view.d_omega
         measured = replace(t_pass, d_omega=view.d_omega)
+        rate_range = source_rate_range(emission)
     else:
         emission, plume = measure(delta_omega, mask_field=mask_delta_omega)
         measured = t_pass
@@ -885,4 +891,5 @@ def analyze(
         skipped_references=reference.skipped if reference is not None else [],
         shape=shape,
         source_score=view.test.score if view is not None else None,
+        rate_range=rate_range,
     )

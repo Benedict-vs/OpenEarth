@@ -9,6 +9,7 @@ natural owner is its runner.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 from typing import TYPE_CHECKING, Any
@@ -93,6 +94,9 @@ def _result_payload(result: DetectionResult, xch4_max: float | None) -> dict[str
             "source_distance_m": result.source_distance_m,
             "surface_change": result.surface_change,
             "percentiles": em.percentiles,
+            # Where UNEP's rate is expected, given ours (ALGO 20). Only for a plume that the
+            # source test outlined; the percentiles above are the Monte Carlo's own.
+            "rate_range": dataclasses.asdict(result.rate_range) if result.rate_range else None,
             "histogram": em.histogram,
             "calibration": result.calibration,
             "ime_kg": em.ime_kg,

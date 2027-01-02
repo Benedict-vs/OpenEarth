@@ -602,6 +602,16 @@
             ],
             "title": "Q Sigma Kg H"
           },
+          "rate_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reference_scene_id": {
             "anyOf": [
               {
@@ -810,6 +820,16 @@
               }
             ],
             "title": "Q Sigma Kg H"
+          },
+          "rate_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "scene_id": {
             "title": "Scene Id",
@@ -2300,6 +2320,35 @@
           "requires_builder"
         ],
         "title": "ProductOut",
+        "type": "object"
+      },
+      "RateRangeOut": {
+        "description": "Where UNEP's rate for the plume is expected, given ours (kg/h, methods \u00a78.13).",
+        "properties": {
+          "p05_kg_h": {
+            "title": "P05 Kg H",
+            "type": "number"
+          },
+          "p16_kg_h": {
+            "title": "P16 Kg H",
+            "type": "number"
+          },
+          "p84_kg_h": {
+            "title": "P84 Kg H",
+            "type": "number"
+          },
+          "p95_kg_h": {
+            "title": "P95 Kg H",
+            "type": "number"
+          }
+        },
+        "required": [
+          "p05_kg_h",
+          "p16_kg_h",
+          "p84_kg_h",
+          "p95_kg_h"
+        ],
+        "title": "RateRangeOut",
         "type": "object"
       },
       "ReferenceEventOut": {

@@ -55,7 +55,9 @@ if TYPE_CHECKING:
 # 18: Sentinel-2C is analysed (methods §8.11; no change to masks or rates of 2A and 2B).
 # 19: at a given source, the source test decides whether there is a plume, and draws and
 #    measures it on its own signal (methods §8.12). Nothing changes without a source.
-ALGO_VERSION = 19
+# 20: a rate at a given source has a range that depends on it (methods §8.13; no change to masks
+#    or rates).
+ALGO_VERSION = 20
 
 # Open-ended date ranges keep collecting new scenes upstream; closed
 # historical ranges are immutable.

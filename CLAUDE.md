@@ -65,7 +65,8 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
     `plume.py` (robust-σ threshold + components + outline; ALGO 8 joins a mask to the source through
     the un-opened threshold when nothing solid sits there → `source_linked`), `source_plume.py` (ALGO 19, §8.12: with a source point and a
     reference, B12 predicted from the other bands and all reference days, a plume-shaped test at the source, and its outline + rate;
-    it overrules the mask rule there — `source_mark_rejected` — and never runs without a source, so noise floors and blind scans are unaffected), `ime.py` (IME + seeded joint MC;
+    it overrules the mask rule there — `source_mark_rejected` — and never runs without a source, so noise floors and blind scans are unaffected), `rate_range.py` (ALGO 20, §8.13: where UNEP's rate lies given our rate and the darkness of the mark;
+    only for outlines of the source test, never an interval around the true emission), `ime.py` (IME + seeded joint MC;
     `quantify(mask_field=…)` thresholds the frozen-LUT ΔΩ, IME uses reporting ΔΩ),
     `detect.py` (7-step cancellable orchestrator; `analyze(reference_mode="single"|"composite")` —
     default `"composite"` since ALGO 15: median-composite MBMP reference, k=5, median-AMF + spread flag,
@@ -127,7 +128,7 @@ docker compose up --build     # full stack → :8080 (uv api + nginx web, SSE-sa
   `create_app()` must stay EE-free AND DB-free at creation time — `scripts/export_openapi.py`
   and web CI rely on it; the DB engine + EE init happen in the lifespan. EE-touching routes
   depend on `deps.ensure_ee`. One diskcache tier (`cache.py`, sha256 canonical-JSON keys +
-  `ALGO_VERSION` — now **19**: at a given source the source test decides, outlines and measures, §8.12; 18 = Sentinel-2C is analysed, §8.11; 17 = a composite leaves out the days that fail the pixel check, §8.9; 16 = only flags that held up on UNEP's images are left, §8.8, and the Lab shows them as three plain warnings, `apps/web/src/lib/warnings.ts`; 15 = the automatic reference is the composite, §8.7; 13 = the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` still gives the stored score and the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
+  `ALGO_VERSION` — now **20**: a rate at a given source carries a measured range in place of the ±, §8.13; 19 = at a given source the source test decides, outlines and measures, §8.12; 18 = Sentinel-2C is analysed, §8.11; 17 = a composite leaves out the days that fail the pixel check, §8.9; 16 = only flags that held up on UNEP's images are left, §8.8, and the Lab shows them as three plain warnings, `apps/web/src/lib/warnings.ts`; 15 = the automatic reference is the composite, §8.7; 13 = the hint `possible_plume` of 11 is gone, §8.5 (`methane/shape.py` still gives the stored score and the visible rate); 12 = composite reference medians the B12/B11 ratio, §7.1; 10 = flag `blind_ground`; 9 = pixel check of references, §7 of the methods doc); tile URLs are never cached. Tests fake EE by monkeypatching the core fns
   imported by name into `services/*`. **earthaccess never appears under `packages/core`** — it
   is an `api` dependency, **lazy-imported inside `services/emit.py`** so `create_app()` stays
   credential-free; Earthdata auth is env-only (`EARTHDATA_TOKEN` / `~/.netrc`, never committed).

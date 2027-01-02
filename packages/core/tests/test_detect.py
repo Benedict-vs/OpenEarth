@@ -24,6 +24,7 @@ from openearth.methane.conversion import forward_signal, load_lut
 from openearth.methane.detect import DetectionResult, analyze
 from openearth.methane.ime import McParams, ime_kg, plume_length_m, u_eff_ms
 from openearth.methane.plume import detect_plume
+from openearth.methane.rate_range import source_rate_range
 from openearth.methane.retrieval import CHIP_BANDS, RetrievalChip
 from openearth.methane.scenes import S2Scene
 from openearth.methane.wind import ERA5_LAND_HOURLY_ID, WindSample
@@ -1227,6 +1228,9 @@ def test_a_faint_plume_at_the_source_is_found_and_measured(monkeypatch: pytest.M
     assert result.emission.ime_kg == pytest.approx(
         ime_kg(result.delta_omega, result.plume.mask, grid)
     )
+    # The range belongs to this rate (methods §8.13).
+    assert result.rate_range == source_rate_range(result.emission)
+    assert result.rate_range is not None
     # The older shape test still gives the visible rate, and no hint (methods §8.5).
     assert result.shape is not None
     assert result.shape.plume_like
@@ -1303,6 +1307,7 @@ def test_a_mark_that_is_no_plume_from_the_source_gets_no_rate(
     assert "no_plume" in result.flags
     assert result.plume.n_pixels == 0
     assert np.isnan(result.emission.q_kg_h)
+    assert result.rate_range is None
 
 
 def test_without_a_source_the_mask_rule_still_decides_alone(
@@ -1312,3 +1317,6 @@ def test_without_a_source_the_mask_rule_still_decides_alone(
     assert result.source_score is None
     assert result.plume.n_pixels > 0
     assert "source_mark_rejected" not in result.flags
+    # The range was measured on outlines of the source test and says nothing about this one.
+    assert np.isfinite(result.emission.q_kg_h)
+    assert result.rate_range is None
