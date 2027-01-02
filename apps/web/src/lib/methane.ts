@@ -53,7 +53,7 @@ function formatRange(lowKgh: number, highKgh: number): string {
 }
 
 export const RATE_RANGE_CAPTION =
-  "in brackets: where UNEP's rate for the same image likely lies, if this is a plume";
+  "in brackets: where UNEP's rate for the same image likely lies, if this is a plume. Rates from other satellites lie in it in only about half of the cases";
 
 /** Our rate in one line, with the range measured for a rate at a known source, else with its ±. */
 export function formatRate(rate: Rate): string {

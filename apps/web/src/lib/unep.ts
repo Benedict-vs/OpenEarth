@@ -1,6 +1,6 @@
 import type { Site, SiteIn, UnepComparison, UnepPlume, UnepSource } from "../api/types";
 import { KM_PER_DEG } from "./analysisArea";
-import { formatEmission, formatRate, type NumberRow } from "./methane";
+import { formatEmission, formatRate, RATE_RANGE_CAPTION, type NumberRow } from "./methane";
 
 /** Map layers of the published outlines, bottom first; LabMap keeps them above a detection's own. */
 export const UNEP_OUTLINE_LAYERS = ["unep-outline-edge", "unep-outline"] as const;
@@ -48,11 +48,12 @@ export function comparisonRows(
   plume: UnepPlume,
   ours: Parameters<typeof formatRate>[0],
 ): NumberRow[] {
-  const rows = [
+  const rows: NumberRow[] = [
     { label: "UNEP's rate", value: formatEmission(plume.q_kg_h, plume.q_sigma_kg_h) },
     {
       label: "Our rate",
       value: plume.mask_in_outline == null ? "none" : formatRate(ours),
+      ...(plume.mask_in_outline != null && ours.rate_range ? { hint: RATE_RANGE_CAPTION } : {}),
     },
   ];
   if (plume.mask_in_outline != null && plume.outline_covered != null) {

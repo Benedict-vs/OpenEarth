@@ -390,7 +390,7 @@ it("does not call a rate too high whose range lies around it", () => {
   const range = detectionNumbers(atSource(3000, SMALL))[1];
   expect(range?.value).toBe("1.4–4.7 t/h");
   expect(range?.note).toMatch(/^If this is a plume, UNEP's rate .* only about half of the cases/);
-  // Below 20 t/h the other satellites' rates lie above it as often (methods §8.13).
+  // Below 20 t/h the other satellites' rates lie above it more often than below (methods §8.13).
   expect(range?.note).not.toMatch(/more often below/);
   const halfway = { ...LARGE, p16_kg_h: 5000 };
   expect(detectionNumbers(atSource(20000, halfway))[1]?.note).toMatch(/usually reads too high/);
