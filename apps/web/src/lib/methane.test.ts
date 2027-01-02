@@ -379,9 +379,9 @@ const SMALL = { p05_kg_h: 1010, p16_kg_h: 1420, p84_kg_h: 4710, p95_kg_h: 7300 }
 it("gives a rate at a known source the range that was measured for it, not the ±", () => {
   const [rate, range] = detectionNumbers(atSource(20000, LARGE));
   expect(rate).toEqual({ label: "Q (median)", value: "20.0 t/h" });
-  expect(range).toMatchObject({ label: "Likely range", value: "2.3–20 t/h" });
+  expect(range).toMatchObject({ label: "Likely UNEP rate", value: "2.3–20 t/h" });
   expect(range?.note).toBe(
-    "A rate like this one usually reads too high. UNEP's rate lay in this range for two in three plumes like it, and within 1.7–27 t/h for almost nine in ten.",
+    "A rate like this one usually reads too high. If this is a plume, UNEP's rate from the same image is in this range in two of three cases, and within 1.7–27 t/h in almost nine of ten. Rates from other satellites were in it in only about half of the cases, and the others more often below it than above.",
   );
   expect(range?.hint).toMatch(/not.* the true emission/);
 });
@@ -389,14 +389,18 @@ it("gives a rate at a known source the range that was measured for it, not the �
 it("does not call a rate too high whose range lies around it", () => {
   const range = detectionNumbers(atSource(3000, SMALL))[1];
   expect(range?.value).toBe("1.4–4.7 t/h");
-  expect(range?.note).toMatch(/^UNEP's rate lay in this range/);
+  expect(range?.note).toMatch(/^If this is a plume, UNEP's rate .* only about half of the cases/);
+  // Below 20 t/h the other satellites' rates lie above it as often (methods §8.13).
+  expect(range?.note).not.toMatch(/more often below/);
+  const halfway = { ...LARGE, p16_kg_h: 5000 };
+  expect(detectionNumbers(atSource(20000, halfway))[1]?.note).toMatch(/usually reads too high/);
 });
 
 it("says that the ± of an older result at a known source is too narrow", () => {
   const rows = detectionNumbers(atSource(20000, null));
   expect(rows[0]?.value).toBe("20.0 ± 9.1 t/h");
   expect(rows[0]?.note).toMatch(/± is too narrow.*Analyse the scene again/);
-  expect(rows.some((r) => r.label === "Likely range")).toBe(false);
+  expect(rows.some((r) => r.label === "Likely UNEP rate")).toBe(false);
 });
 
 it("leaves the ± alone where the source test did not measure, and where there is no rate", () => {

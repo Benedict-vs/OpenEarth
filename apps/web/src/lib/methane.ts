@@ -52,6 +52,9 @@ function formatRange(lowKgh: number, highKgh: number): string {
   return `${round(lowKgh)}–${round(highKgh)}`;
 }
 
+export const RATE_RANGE_CAPTION =
+  "in brackets: where UNEP's rate for the same image likely lies, if this is a plume";
+
 /** Our rate in one line, with the range measured for a rate at a known source, else with its ±. */
 export function formatRate(rate: Rate): string {
   const { q_kg_h, q_sigma_kg_h, rate_range: range } = rate;
@@ -197,7 +200,7 @@ function rateRows(detail: DetectionDetail): NumberRow[] {
     return [
       { label, value: formatEmission(q, null) },
       {
-        label: "Likely range",
+        label: "Likely UNEP rate",
         value: `${formatRange(range.p16_kg_h, range.p84_kg_h)} t/h`,
         hint: RATE_RANGE_TOOLTIP,
         note: rateRangeNote(q, range),
@@ -212,18 +215,24 @@ function rateRows(detail: DetectionDetail): NumberRow[] {
   ];
 }
 
+/** What the range is measured against, and that other satellites agree with it less often. */
 function rateRangeNote(q: number, range: NonNullable<Rate["rate_range"]>): string {
   // Most of the range lies below the rate itself, which a reader would not expect.
   const high = Math.sqrt(range.p16_kg_h * range.p84_kg_h) < 0.7 * q;
   const lead = high ? "A rate like this one usually reads too high. " : "";
-  return `${lead}UNEP's rate lay in this range for two in three plumes like it, and within ${formatRange(range.p05_kg_h, range.p95_kg_h)} t/h for almost nine in ten.`;
+  const wider = formatRange(range.p05_kg_h, range.p95_kg_h);
+  const others =
+    q >= 20_000
+      ? "and the others more often below it than above"
+      : "so the true rate is less certain";
+  return `${lead}If this is a plume, UNEP's rate from the same image is in this range in two of three cases, and within ${wider} t/h in almost nine of ten. Rates from other satellites were in it in only about half of the cases, ${others}.`;
 }
 
 const NO_RANGE_NOTE =
   "The ± is too narrow for a rate at a known source, above all for a large one. Analyse the scene again to get a range that fits.";
 
 const RATE_RANGE_TOOLTIP =
-  "where UNEP's rate for the same image lies, given our rate and how dark the mark is. In a test on 258 other plumes it held 65%, and the wider one 85%; the ± held 55%. Of 51 rates from another satellite within the hour it held 53% and 82%. It is not an interval around the true emission, because UNEP's rate is an estimate from the same picture";
+  "where UNEP's rate for the same image lies, given our rate and how dark the mark is. In a test on 258 other plumes it held 65%, and the wider one 85%; the ± held 55%. Of 51 rates from another satellite within the hour it held 53% and 82%. It is not an interval around the true emission, because UNEP's rate is an estimate from the same picture. It was made on oil and gas sites: for landfills, coal mines and sources at sea it is hardly tested";
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =

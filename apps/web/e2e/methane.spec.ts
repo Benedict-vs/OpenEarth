@@ -26,7 +26,7 @@ async function openSite(app: Page): Promise<void> {
 
 const warnings = (app: Page) => app.getByRole("list", { name: "Warnings" });
 
-const RANGE_NOTE = /UNEP's rate lay in this range for two in three plumes like it/;
+const RANGE_NOTE = /UNEP's rate from the same image is in this range in two of three cases/;
 
 interface RunOptions {
   target?: string;
@@ -67,6 +67,7 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await expect(app.getByText(RANGE_NOTE)).toBeVisible();
   await expect(app.getByRole("row", { name: /^Q \(median\)/ })).not.toContainText("±");
   await expect(app.locator(".detection-card.active")).toContainText(/\d t\/h \([\d.]+–[\d.]+\)/);
+  await expect(app.getByTitle(/in brackets: where UNEP's rate/)).toBeVisible();
   await expect(warnings(app)).toHaveCount(0);
   await expect(app.locator(".flag-tag")).toHaveCount(0);
 });

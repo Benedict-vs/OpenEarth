@@ -55,6 +55,28 @@ def test_the_range_is_the_fitted_quantiles_at_this_rate_and_darkness() -> None:
     assert _factors(20.0, darkness=6.0) == pytest.approx(by_hand)
 
 
+@pytest.mark.parametrize(
+    ("rate", "darkness", "expected"),
+    [
+        (1.0, 3.0, (0.562, 0.697, 2.155, 4.084)),
+        (5.0, 3.0, (1.345, 2.224, 6.650, 9.568)),
+        (6.0, 10.0, (1.241, 2.095, 7.513, 10.50)),
+        (10.0, 3.0, (1.860, 3.470, 10.79, 13.79)),
+        (12.0, 1.8, (3.121, 5.895, 12.91, 16.38)),
+        (20.0, 2.0, (5.631, 10.40, 20.78, 26.05)),
+        (20.0, 8.0, (1.317, 2.207, 19.85, 25.31)),
+        (30.0, 0.5, (11.70, 21.59, 30.57, 37.86)),  # as at a darkness of 1.5
+        (40.0, 5.0, (4.494, 7.513, 38.38, 47.93)),
+        (58.0, 14.0, (2.265, 3.457, 52.39, 65.70)),
+    ],
+)
+def test_the_ranges_are_those_that_were_tested(
+    rate: float, darkness: float, expected: tuple[float, ...]
+) -> None:
+    """In t/h. What methods §8.13 found holds for this fit only: another one needs its own test."""
+    assert [f * rate for f in _factors(rate, darkness)] == pytest.approx(expected, rel=1e-3)
+
+
 @pytest.mark.parametrize("rate", [0.1, 0.7, 2.0, 5.0, 10.0, 20.0, 60.0, 400.0])
 @pytest.mark.parametrize("darkness", [0.3, 2.0, 4.0, 9.0, 40.0])
 def test_the_four_ends_never_cross(rate: float, darkness: float) -> None:
