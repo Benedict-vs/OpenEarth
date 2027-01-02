@@ -363,7 +363,7 @@ it("shows the ground change only when it was measured", () => {
   expect(detectionNumbers(changed).find((r) => r.label === "Ground change")?.value).toMatch(/31/);
 });
 
-it("says that a rate at a known source tends to read high, and nothing of the sort otherwise", () => {
+it("says beside a rate at a known source what its ± leaves out, and nothing of the sort otherwise", () => {
   const rate = (mask_domain: string) =>
     detectionNumbers({
       flags: [],
@@ -377,10 +377,36 @@ it("says that a rate at a known source tends to read high, and nothing of the so
   );
   expect(rate("frozen_lut_delta_omega")?.hint).toBeUndefined();
   // docs/methane_methods.md §8.12. Shown under the rate, not only on hover.
-  expect(rate("source_signal")?.note).toMatch(
-    /half of the plumes found.*more than 1\.28 times UNEP's rate.*± does not include this/,
-  );
+  expect(rate("source_signal")?.note).toMatch(/± does not include this/);
   expect(rate("frozen_lut_delta_omega")?.note).toBeUndefined();
+});
+
+it.each([
+  [1600, /^For two in three .* 0\.7 to 1\.8 times ours, here 1\.1 to 2\.9 t\/h\./],
+  [4990, /^For two in three .* 0\.7 to 1\.8 times ours, here 3\.5 to 9 t\/h\./],
+  [
+    5000,
+    /^Rates of this size tend to read high\. .* 0\.4 to 1\.1 times ours, here 2 to 5\.5 t\/h\./,
+  ],
+  [
+    19990,
+    /^Rates of this size tend to read high\. .* 0\.4 to 1\.1 times ours, here 8 to 22 t\/h\./,
+  ],
+  [
+    20000,
+    /^Rates of this size are very uncertain and usually too high\. .* 0\.1 to 1 times ours, here 2 to 20 t\/h\./,
+  ],
+  [151000, /usually too high\. .* here 15 to 150 t\/h\./],
+])("gives the range that fits the size of the rate: %i kg/h", (q_kg_h, note) => {
+  const rate = (q: number | null) =>
+    detectionNumbers({
+      flags: [],
+      q_kg_h: q,
+      q_sigma_kg_h: 1000,
+      result: { mask_domain: "source_signal" },
+    } as unknown as DetectionDetail).find((r) => r.label === "Q (median)");
+  expect(rate(q_kg_h)?.note).toMatch(note);
+  expect(rate(null)?.note).toBeUndefined();
 });
 
 it("leaves out the band ratios where the rate does not rest on them", () => {

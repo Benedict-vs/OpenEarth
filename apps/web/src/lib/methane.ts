@@ -125,7 +125,9 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
       label: "Q (median)",
       value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h),
       // No other rate was measured there.
-      ...(measuredAtSource(detail) ? { hint: SOURCE_RATE_TOOLTIP, note: SOURCE_RATE_NOTE } : {}),
+      ...(measuredAtSource(detail) && detail.q_kg_h != null
+        ? { hint: SOURCE_RATE_TOOLTIP, note: sourceRateNote(detail.q_kg_h / 1000) }
+        : {}),
     },
     { label: "IME", value: fmt(detail.ime_kg, 1, "kg") },
     { label: "Plume length L", value: fmt(r.l_m, 0, "m") },
@@ -177,11 +179,29 @@ function measuredAtSource(detail: DetectionDetail): boolean {
   return (detail.result as Record<string, unknown> | null)?.mask_domain === "source_signal";
 }
 
-/** How rates at a known source did in the test (docs/methane_methods.md §8.12). */
-const SOURCE_RATE_NOTE =
-  "Rates at a known source tend to read high: half of the plumes found in our test read more than 1.28 times UNEP's rate. The ± does not include this.";
+/** UNEP's rate over ours for the middle two thirds of the plumes found at a known source, by our own
+ * rate in t/h (docs/methane_methods.md §8.12). */
+const SOURCE_RATE_CLASSES = [
+  { below: 5, low: 0.7, high: 1.8, lead: "" },
+  { below: 20, low: 0.4, high: 1.1, lead: "Rates of this size tend to read high. " },
+  {
+    below: Infinity,
+    low: 0.1,
+    high: 1,
+    lead: "Rates of this size are very uncertain and usually too high. ",
+  },
+];
+
+/** What the ± leaves out. The error grows with the rate that we read, so one sentence for all
+ * rates would be wrong for the small ones and too mild for the large ones. */
+function sourceRateNote(q: number): string {
+  const { low, high, lead } = SOURCE_RATE_CLASSES.find((c) => q < c.below)!;
+  const here = (factor: number) => Number((q * factor).toPrecision(2));
+  return `${lead}For two in three plumes of this size in our tests, UNEP's rate was ${low} to ${high} times ours, here ${here(low)} to ${here(high)} t/h. The ± does not include this.`;
+}
+
 const SOURCE_RATE_TOOLTIP =
-  "the ± covers the wind, the formula and part of the noise. UNEP's rate lay within it for 58% of the plumes found in our test, below it for 33% and above it for 9%";
+  "the ± covers the wind, the formula and part of the noise. UNEP's rate, which is an estimate too, lay within it for 58% of the plumes found in our test, below it for 33% and above it for 9%";
 
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =

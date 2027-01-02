@@ -26,7 +26,7 @@ async function openSite(app: Page): Promise<void> {
 
 const warnings = (app: Page) => app.getByRole("list", { name: "Warnings" });
 
-const RATE_NOTE = /Rates at a known source tend to read high.*± does not include this/;
+const RATE_NOTE = /UNEP's rate was .* times ours, here .* t\/h\. The ± does not include this/;
 
 interface RunOptions {
   target?: string;

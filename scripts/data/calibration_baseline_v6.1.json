@@ -148,6 +148,7 @@
       "invalid_fraction": 0.6667,
       "flags": [
         "wind_fallback_used",
+        "source_test_unavailable",
         "source_not_in_mask",
         "surface_correlated",
         "surface_change",
