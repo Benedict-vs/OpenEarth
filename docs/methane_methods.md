@@ -1698,7 +1698,7 @@ checksum before the first download, and no result was looked at until all 1,323 
 ground around it. SHA-256 of the marks: `0f9c3f93b1981a39c60b1c733834c6d34f3dfbadc7253c09e92156344ee8fdfd`, of the list: `c70a178247f68cd36530a69613c13f6fe777d20c9e1107f8cd36c151003e9755`.
 
 **Checked in review.** All counts of the tables and all marks were computed again from the raw results with separate scripts, and all checksums match (that they are older than the first download rests on file times). The final
-code was run again on all 1,323 cases and the 1,047 of 2C, at both sizes: every mask, score, rate and ± is the stored one, bit for bit. Both versions had the same images, reference days and wind in every case. 26 scenes of the list were
+code was run again on all 1,323 cases and the 1,047 of 2C, at both sizes (5 km: the 1,033 that have data there): every mask, score, rate and ± is the stored one, bit for bit. Both versions had the same images, reference days and wind in every case. 26 scenes of the list were
 in the cache of the §8.11 test at the same time, as reference days there; without them it is 144 → 195 of 304 plumes, 68 → 49 of 698 plume-free days and 6 → 0 large rates. Grouped by source, region or country, or with any one
 cell left out (+16.4 to +18.4), the gain in plumes stays.
 
@@ -1764,12 +1764,12 @@ Of the opened scenes that the settings were made on, 298 came from the same cach
   - *The outline is the main cause.* Ours has 15 % fewer pixels than UNEP's and holds 15 % more gas. One reason is that it is drawn on the same noisy signal that is then summed: it takes in pixels that noise has lifted and leaves out those it has
     lowered. On synthetic plumes that adds about 13 % (12 to 17) of the 37 % between the two columns. Two other ways in review
     agree roughly: 1,056 plumes of known rate put into real plume-free days read 16 % high when found, 7 % of it from this, and an outline from one half of the reference days with the rate from the other half points to about 13 %, loosely. In all
-    that explains a quarter to a half of the gap. What makes up the rest is not known. Smoother, wider or narrower outlines move the median between 0.90 and 1.30, and none lowers the scatter. 27 % of our gas lies outside UNEP's outline. By eye, in several of the rates furthest off that is a round patch at the source.
+    that explains a quarter to a half of the gap. What makes up the rest is not known. Smoother, wider or narrower outlines move the median between 1.14 and 1.30, the best plume shape itself as the outline to 0.90, and none lowers the scatter. 27 % of our gas lies outside UNEP's outline. By eye, in several of the rates furthest off that is a round patch at the source.
   - *The plumes that are missed are fainter in our signal than UNEP's rate says:* inside the same outlines the plumes found read 0.95 and the missed ones 0.60. That is not our noise, as far as the synthetic plumes can tell: there both read the same (1.01 and 1.02).
   - *The wind is not a cause* (ours is 0.99 times UNEP's).
   - ALGO 17 drew its outline on its own signal too and read 1.11 on the plumes that both versions find, the new one 1.31.
   - It does not show on the 140 events below, where the same version reads 0.98. They come from UNEP's older table, from 5 t/h. The 15 such plumes of this test read 0.89, those of the newer table from 5 t/h 1.25.
-  - *Sources that also leak on the reference days hide a part of it.* Over this list and that of §8.11 (1,010 plumes) the median is 1.38 where no reference day has a plume in UNEP's tables (404 plumes), 1.27 with one such day, and 1.05 and 1.09 with two and with
+  - *Sources that also leak on the reference days hide a part of it.* Over this list and that of §8.11 (1,010 plumes) the median is 1.26, and 1.38 where no reference day has a plume in UNEP's tables (404 plumes; on this list alone 1.44 instead of 1.28), 1.27 with one such day, and 1.05 and 1.09 with two and with
     more. Such plumes are also found less often, by both versions: 48 → 70 % with no such day, 46 → 61, 36 → 51 and 36 → 56 % with one, two and more.
   - **Nothing was corrected.** A factor from this list would be fitted to UNEP's reading, and the events that do not rest on UNEP read 0.88. An outline that is not drawn on the signal it sums is the thing to try next, in a test of its own.
 - **The ± of a rate does not cover this. It is wide enough on average, but it sits too high, and for large rates it fails.** It holds the wind, the threshold, the formula and part of the noise. UNEP's rate lies within ±σ for 58 % of the plumes found,
