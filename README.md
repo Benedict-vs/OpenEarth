@@ -9,7 +9,8 @@ Engine through a clean API and a fast MapLibre GL web app.
 
 *Methane Lab retrieval of the January 2020 well blowout near Hassi Messaoud, Algeria (Sentinel-2,
 MBMP): no plume on 2 January, 32.6 ± 11.2 t/h on 4 January, against 21 ± 6 t/h published (Pandey
-et al. 2023). The speckle along the dunes is surface noise.*
+et al. 2023). The speckle along the dunes is surface noise. Drawn with an earlier version; the current one
+gives 34.5 ± 10.9 t/h.*
 
 ## Stack
 
@@ -136,7 +137,7 @@ share changed versions under the same licence.
   speeds, and UNEP's choice of reference image for three of them. They are in the entries marked `mars_s2l` in
   [`calibration_events.json`](scripts/data/calibration_events.json) and those marked `unep_eye_on_methane` in
   [`independent_events.json`](scripts/data/independent_events.json). The rates and uncertainties also appear in the
-  `calibration_baseline_*.json` files next to them, with source IDs, countries, satellite images and our rate recalculated with UNEP's wind, and in results under [`docs/`](docs). Baselines v5.4, v5.5 and v6 also say
+  `calibration_baseline_*.json` files next to them, with source IDs, countries, satellite images and our rate recalculated with UNEP's wind, and in results under [`docs/`](docs). Baselines v5.4, v5.5, v6 and v6.1 also say
   how much of our masks lies inside UNEP's outlines.
 - **Changed:** 139 plumes and 24 pairs were selected, their rates converted from kg/h to t/h and rounded, and the wind speed of the
   139 computed from its two components.

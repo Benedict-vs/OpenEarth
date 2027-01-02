@@ -410,7 +410,8 @@ def test_a_blob_in_the_reference_alone_is_not_a_mark_that_looks_like_ground(
         source_lonlat=_lonlat_of(*source_rc) if source_rc else None,
         mc=McParams(n=50, seed=1),
     )
-    assert result.flags == ["no_plume"]
+    # These 60 pixels are too few for the source test, which the mask rule then replaces.
+    assert result.flags == ["source_test_unavailable"] * bool(source_rc) + ["no_plume"]
 
 
 @pytest.mark.parametrize(("darker", "flagged"), [(1.0, False), (0.5, True)])
@@ -867,7 +868,8 @@ def test_linked_mask_counts_as_at_the_source(monkeypatch: pytest.MonkeyPatch) ->
         mc=McParams(n=50, seed=1),
     )
     assert result.plume.source_linked
-    assert result.flags == []  # as often right as a direct hit (methods §8.8)
+    # No warning: as often right as a direct hit (methods §8.8).
+    assert result.flags == ["source_test_unavailable"]
     assert result.source_distance_m is not None
     assert result.source_distance_m > 200
 
@@ -1210,10 +1212,22 @@ def _shape_run(
     return analyze(_BBOX, target.scene_id, source_lonlat=source, mc=McParams(n=20))
 
 
-def test_a_passed_shape_test_sets_no_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    """As a hint it was not reliable enough (methods §8.5): only the visible rate is used."""
+def test_a_faint_plume_at_the_source_is_found_and_measured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The mask rule sees speckle here and gave no plume. The source test decides (§8.12)."""
     result = _shape_run(monkeypatch, (0, 0), peak=0.008)
-    assert not result.plume.source_hit
+    assert result.plume.source_hit is True
+    assert result.source_score is not None
+    assert result.source_score > 3.5
+    assert "no_plume" not in result.flags
+    assert np.isfinite(result.emission.q_kg_h)
+    # The mark starts at the source (column 80) and lies downwind of it.
+    assert np.nonzero(result.plume.mask)[1].min() >= 76
+    # Mass, outline and the field the Lab draws belong together.
+    grid = result.grid
+    assert result.emission.ime_kg == pytest.approx(
+        ime_kg(result.delta_omega, result.plume.mask, grid)
+    )
+    # The older shape test still gives the visible rate, and no hint (methods §8.5).
     assert result.shape is not None
     assert result.shape.plume_like
     assert result.shape.q90_t_h is not None
@@ -1233,7 +1247,68 @@ def test_blind_ground_elsewhere_changes_neither_the_verdict_nor_the_visible_rate
     assert blind.shape.q90_t_h == pytest.approx(clear.q90_t_h, rel=0.25)
 
 
+def test_the_source_test_measures_a_plume_over_blind_ground_all_the_same(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It does not convert each image on its own, which is what bright ground spoils (§7)."""
+    clear = _shape_run(monkeypatch, (0, 0), peak=0.05)
+    blind = _shape_run(monkeypatch, (60, 125), peak=0.05)
+    assert "blind_ground" in blind.flags
+    assert blind.emission.q_kg_h == pytest.approx(clear.emission.q_kg_h, rel=0.1)
+
+
 def test_no_visible_rate_for_a_source_on_blind_ground(monkeypatch: pytest.MonkeyPatch) -> None:
     result = _shape_run(monkeypatch, (90, 125), peak=0.0)
     assert "blind_ground" in result.flags
     assert result.shape is None or result.shape.q90_t_h is None
+
+
+def _changed_ground_run(
+    monkeypatch: pytest.MonkeyPatch, *, source: tuple[int, int] | None
+) -> DetectionResult:
+    """Ground that got darker in B12 in patches all over, one of them over the source."""
+    n = 260
+    monkeypatch.setattr(sys.modules[__name__], "_SHAPE", (n, n))
+    rng = np.random.default_rng(5)
+    rows, cols = np.indices((n, n))
+    dark = np.zeros((n, n))
+    for row, col in [(132, 122), *rng.integers(0, n, (14, 2)).tolist()]:
+        size = rng.uniform(8, 16)
+        dark += 0.12 * np.exp(-0.5 * (np.hypot(rows - row, cols - col) / size) ** 4)
+    target = _target_scene()
+    _install_fakes(monkeypatch, target_delta=np.zeros((n, n)))
+
+    def fetch(scene: S2Scene, _bbox: BBox, **_k: object) -> RetrievalChip:
+        r12 = 0.2 * (1.0 + rng.normal(0.0, 0.004, (n, n)))
+        if scene.scene_id == target.scene_id:
+            r12 = r12 * np.exp(-dark)
+        return _textured_chip(scene, np.full((n, n), 0.2), r12)
+
+    monkeypatch.setattr(detect_mod, "fetch_chip", fetch)
+    return analyze(
+        _BBOX,
+        target.scene_id,
+        source_lonlat=_lonlat_of(*source) if source else None,
+        mc=McParams(n=20),
+    )
+
+
+def test_a_mark_that_is_no_plume_from_the_source_gets_no_rate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Changed ground under the source, which the mask rule measured as a large plume (§8.12)."""
+    result = _changed_ground_run(monkeypatch, source=(130, 120))
+    assert result.source_score is not None
+    assert "source_mark_rejected" in result.flags
+    assert "no_plume" in result.flags
+    assert result.plume.n_pixels == 0
+    assert np.isnan(result.emission.q_kg_h)
+
+
+def test_without_a_source_the_mask_rule_still_decides_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _changed_ground_run(monkeypatch, source=None)
+    assert result.source_score is None
+    assert result.plume.n_pixels > 0
+    assert "source_mark_rejected" not in result.flags

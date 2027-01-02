@@ -67,7 +67,13 @@ const WARNINGS: readonly WarningSpec[] = [
 
 const NOTES: Record<string, string> = {
   blind_ground:
-    "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane in both images, or has no usable data. A plume over it looks weaker or vanishes. In our test plumes were still found about as often as elsewhere.",
+    "More than 20% of the ground (within 1 km of the source, if one is set) is too bright for the conversion to methane in both images, or has no usable data. Without a source point, a plume over it looks weaker or vanishes. In our test plumes were still found about as often as elsewhere.",
+  source_mark_rejected:
+    "Something at the source stands out, but it does not look like a plume that starts there, so no rate is given. It can still be one: in our test this took away 43 of 68 false marks, and 16 of 150 real plumes.",
+  source_plume_not_outlined:
+    "The signal at the source looks like a plume, but too little of it is above the threshold k to outline it, so the source gets no rate. A lower k or a smaller minimum area may show it.",
+  source_test_unavailable:
+    "There is too little data around the source, or the area is too small, to test for a plume there. So only the older rule was used, which misses more plumes and gives more false rates.",
   sparse_chip: "Less than 70% of the area has data in the target image.",
   source_outside_chip:
     "The source point lies outside the analysis area and was not used. Centre the area on the source.",
@@ -80,10 +86,10 @@ const NOTES: Record<string, string> = {
     "The images of the composite reference differ widely in sun and viewing angle, so its conversion to methane is only approximate.",
 };
 
-/** What the test of Sentinel-2C against 2A and 2B showed (docs/methane_methods.md §8.11), for
- * the three ways to read an image. */
+/** What the tests of Sentinel-2C against 2A and 2B showed (docs/methane_methods.md §8.12, for the
+ * scan §8.11), for the three ways to read an image. */
 const SENTINEL_2C = {
-  mbmp: "Sentinel-2C image. In our test at known sources, 40% of UNEP's plumes of 2 t/h or more were found in 2C images and 46% in 2A and 2B images. The 2C rates were lower and less certain: half of them were below 0.87 of UNEP's rate (2A and 2B: 0.98), and half were off by more than a factor of 1.7 (2A and 2B: 1.5).",
+  mbmp: "Sentinel-2C image. In our test with the source point set, 61% of UNEP's plumes of 2 t/h or more were found in 2C images, as many as in 2A and 2B images. The 2C rates read higher: half of them were above 1.29 times UNEP's rate (2A and 2B: 1.16). Half were off by more than a factor of 1.5, as with 2A and 2B.",
   mbsp: "Sentinel-2C image. Our test of 2C images was done with a comparison image (MBMP). How well a single image (MBSP) works with 2C has not been tested.",
   ml: "Sentinel-2C image. In our test the scan marked a spot near the source for 12% of the known plumes in 2C images and for 9% in 2A and 2B images, so it misses most of them with any satellite.",
 };

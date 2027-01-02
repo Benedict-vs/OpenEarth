@@ -695,7 +695,13 @@ def test_the_pinned_configuration_runs_the_events_that_have_a_box(
 
 @pytest.mark.parametrize(
     ("version", "events_path"),
-    [("5.5", _EVENTS_PATH), ("5.5-independent", _INDEPENDENT_PATH), ("6", _EVENTS_PATH)],
+    [
+        ("5.5", _EVENTS_PATH),
+        ("5.5-independent", _INDEPENDENT_PATH),
+        ("6", _EVENTS_PATH),
+        ("6.1", _EVENTS_PATH),
+        ("6.1-independent", _INDEPENDENT_PATH),
+    ],
 )
 def test_lab_baseline_follows_from_its_rows(version: str, events_path: Path) -> None:
     baseline = json.loads(

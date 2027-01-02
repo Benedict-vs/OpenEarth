@@ -14,7 +14,7 @@ import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from functools import cache
+from functools import cache, partial
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -54,6 +54,12 @@ from openearth.methane.scenes import (
     require_supported,
 )
 from openearth.methane.shape import ShapeEvidence, shape_evidence
+from openearth.methane.source_plume import (
+    SourcePlume,
+    clean_signal,
+    find_source_plume,
+    outline_source_plume,
+)
 from openearth.methane.wind import (
     GLOBAL_ERA5_HOURLY_ID,
     WindSample,
@@ -164,6 +170,10 @@ class DetectionResult:
     # mask, a rate or a flag, methods §8.5). None without a source, without a reference
     # pass, or where the field cannot be judged.
     shape: ShapeEvidence | None = None
+    # Score of the source test that decides whether there is a plume at the given source
+    # (source_plume, methods §8.12). None where it cannot be asked: no source, no reference
+    # pass, or too little data around the source.
+    source_score: float | None = None
 
 
 # Below this share of pixels that every composite member has, a level taken over them is
@@ -329,6 +339,8 @@ class _Reference:
     # over the member span), else the scene's own AMF.
     amf: float
     quality: ReferenceQuality
+    # The day itself, or a composite's days one by one: the source test uses each.
+    days: list[RetrievalChip]
     skipped: list[SkippedReference] = field(default_factory=list)
     # Empty ⇒ a single reference.
     members: list[ReferenceMember] = field(default_factory=list)
@@ -361,7 +373,7 @@ def _given_reference(
     _require_curve(scene, lut)
     chip = fetch_chip(scene, bbox)
     quality = reference_quality(target.bands, chip.bands, source_rc)
-    return _Reference(scene, chip, scene.amf, quality)
+    return _Reference(scene, chip, scene.amf, quality, [chip])
 
 
 def _check_days(
@@ -405,6 +417,7 @@ def _composite_reference(
         chip=median,
         amf=float(np.median(amfs)),
         quality=reference_quality(target.bands, median.bands, source_rc),
+        days=chips,
         skipped=left_out,
         members=[
             ReferenceMember(
@@ -455,7 +468,10 @@ def _automatic_reference(
         return None, flags
     chip, quality, rejected = choose_reference(target, ranked, fetch, source_rc, steps.check_cancel)
     skipped = {s.scene_id: s for s in [*left_out, *rejected] if s.scene_id != chip.scene.scene_id}
-    return _Reference(chip.scene, chip, chip.scene.amf, quality, list(skipped.values())), flags
+    return (
+        _Reference(chip.scene, chip, chip.scene.amf, quality, [chip], list(skipped.values())),
+        flags,
+    )
 
 
 def _reference_flags(reference: _Reference) -> list[str]:
@@ -511,6 +527,38 @@ def _retrieve_pass(chip: RetrievalChip, amf: float, lut: CH4Lut, mask_lut: CH4Lu
         d_omega=invert_fractional_signal(delta_r, lut, spacecraft, amf),
         mask_d_omega=invert_fractional_signal(delta_r, mask_lut, spacecraft, amf),
     )
+
+
+# ── Step 6: is there a plume at the given source? ──
+
+
+@dataclass(frozen=True)
+class _SourceView:
+    """The signal around a given source, and what the source test says about it."""
+
+    delta_r: NDArray[np.float64]
+    d_omega: NDArray[np.float64]
+    test: SourcePlume
+
+
+def _look_at_source(
+    target: RetrievalChip,
+    days: list[RetrievalChip],
+    source_rc: tuple[int, int],
+    wind: WindSample,
+    lut: CH4Lut,
+) -> _SourceView | None:
+    """Clean the target's signal with the reference *days* and test it at the source.
+
+    The signal is B12 against its prediction on one day, so a single inversion at the target's
+    AMF turns it into ΔΩ. None: too little data around the source to judge."""
+    signal = clean_signal(target, days, source_rc)
+    test = find_source_plume(signal, source_rc, wind.u_ms, wind.v_ms)
+    if test is None:
+        return None
+    delta_r = np.expm1(-signal)
+    d_omega = invert_fractional_signal(delta_r, lut, target.scene.spacecraft, target.scene.amf)
+    return _SourceView(delta_r, d_omega, test)
 
 
 # ── After quantification: what speaks for and against the result ──
@@ -642,6 +690,12 @@ def analyze(
     left out (§8.9). Fewer than ``COMPOSITE_MIN`` left falls back to ``'single'`` (``flags``
     gains ``'composite_reference_unavailable'``): the best-ranked scene that passes the
     same check, or the least bad of the first ``REFERENCE_ATTEMPTS``, flagged, when none does.
+    With *source_lonlat* and a reference, the source test (``source_plume``, §8.12) decides
+    whether there is a plume at the source, and draws and measures it on its own signal. A mark
+    of the mask rule at the source that the test does not take for a plume is dropped (``flags``
+    gains ``'source_mark_rejected'``). A plume it finds but cannot outline gets no rate
+    (``'source_plume_not_outlined'``). With too little data around the source to ask it, the mask
+    rule stands alone (``'source_test_unavailable'``).
     No plume above threshold is a valid result (``flags`` gains ``'no_plume'``),
     not an exception.
     """
@@ -718,17 +772,47 @@ def analyze(
     # invariant to reporting-LUT recalibrations while still using the per-pass inversion that
     # actually localises the plume (raw −ΔR masking displaces the mask off-source for MBMP —
     # see docs/methane_methods.md §3/§8). Mass (IME) and the noise bootstrap use the reporting ΔΩ.
-    emission, plume = quantify(
-        delta_omega,
-        grid,
-        wind,
-        sigma_u10,
-        mask_field=mask_delta_omega,
+    measure = partial(
+        quantify,
+        grid=grid,
+        wind=wind,
+        sigma_u10=sigma_u10,
         k_sigma=k_sigma,
         min_area_px=min_area_px,
         source_rc=source_rc,
         mc=mc,
     )
+    # At a given source the source test decides, and a plume it finds has its own outline and
+    # its own signal. Anything else is left to the mask rule, which may mark a spot elsewhere.
+    view: _SourceView | None = None
+    if reference is not None and source_rc is not None:
+        view = _look_at_source(target_chip, reference.days, source_rc, wind, lut)
+    rule = partial(
+        detect_plume, grid=grid, k_sigma=k_sigma, min_area_px=min_area_px, source_rc=source_rc
+    )
+    at_source: tuple[EmissionEstimate, PlumeMask] | None = None
+    if view is not None and view.test.found(marked=rule(mask_delta_omega).source_hit is True):
+        draw = partial(outline_source_plume, view.test, grid, min_area_px=min_area_px)
+        at_source = measure(view.d_omega, outline=lambda k: draw(k_sigma=k))
+    if view is not None and at_source is not None and at_source[1].n_pixels > 0:
+        emission, plume = at_source
+        delta_r, delta_omega = view.delta_r, view.d_omega
+        measured = replace(t_pass, d_omega=view.d_omega)
+    else:
+        emission, plume = measure(delta_omega, mask_field=mask_delta_omega)
+        measured = t_pass
+        if at_source is not None:
+            flags.append("source_plume_not_outlined")
+        elif view is not None and plume.source_hit:
+            flags.append("source_mark_rejected")
+        elif view is None and reference is not None and source_rc is not None:
+            flags.append("source_test_unavailable")
+        if view is not None and plume.source_hit:
+            # Something stands out at the source, but the source test does not take it for a
+            # plume, or cannot outline one. Measured all the same, changed ground under the
+            # source read more than 100 t/h on 6 of 999 days without a plume (§8.12).
+            nothing = PlumeMask(np.zeros_like(plume.mask), plume.sigma, k_sigma, 0, 0.0)
+            emission, plume = measure(delta_omega, outline=lambda _k: nothing)
 
     # A given source location must never be silently dropped: outside the chip it
     # was ignored, and with nothing at the source the mask fell back to the chip's
@@ -753,7 +837,8 @@ def analyze(
         flags.append("no_plume")
     else:
         flags.extend(_plume_flags(plume, target_chip, ground_change))
-    clip_fractions = _clip_fractions(plume, t_pass, r_pass, lut)
+    # The source test inverts one signal, not two passes.
+    clip_fractions = _clip_fractions(plume, measured, r_pass if measured is t_pass else None, lut)
     # The conversion ends there. On real scenes this is mostly ground, not gas (methods §8.8).
     if clip_fractions["target_hi"] > _LUT_HI_CLIP_FLAG_FRACTION:
         flags.append("lut_hi_clipped_mask")
@@ -799,4 +884,5 @@ def analyze(
         reference_quality=reference.quality if reference is not None else None,
         skipped_references=reference.skipped if reference is not None else [],
         shape=shape,
+        source_score=view.test.score if view is not None else None,
     )

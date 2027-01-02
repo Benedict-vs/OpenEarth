@@ -45,6 +45,9 @@ describe("notes", () => {
   it("gives every other flag that is still raised a text of its own", () => {
     for (const flag of [
       "blind_ground",
+      "source_mark_rejected",
+      "source_plume_not_outlined",
+      "source_test_unavailable",
       "sparse_chip",
       "source_outside_chip",
       "no_reference_mbsp_fallback",
@@ -53,6 +56,15 @@ describe("notes", () => {
       "composite_amf_spread",
     ])
       expect(notes([flag])).toEqual([expect.stringMatching(/^[A-Z].{40,}\.$/)]);
+  });
+
+  it("says that a spot without a rate can still be a plume", () => {
+    // docs/methane_methods.md §8.12: of the marks of the mask rule, how many the test drops.
+    expect(notes(["no_plume", "source_mark_rejected"])).toEqual([
+      expect.stringMatching(
+        /does not look like a plume.*can still be one.*43 of 68 false marks, and 16 of 150 real plumes/,
+      ),
+    ]);
   });
 
   it("does not speak of a single reference when there was none either", () => {
@@ -87,10 +99,12 @@ describe("notes", () => {
 
   it("says for Sentinel-2C alone how its test went, also where no plume was found", () => {
     const note = notes(["no_plume"], { spacecraft: "Sentinel-2C" });
-    expect(note).toEqual([expect.stringMatching(/40% of UNEP's plumes.*46% in 2A and 2B/)]);
-    // docs/methane_methods.md §8.11: all that missed its mark has to be said.
-    expect(note[0]).toMatch(/below 0\.87 of UNEP's rate \(2A and 2B: 0\.98\)/);
-    expect(note[0]).toMatch(/factor of 1\.7 \(2A and 2B: 1\.5\)/);
+    expect(note).toEqual([
+      expect.stringMatching(/source point set, 61% of UNEP's plumes.*as many as in 2A and 2B/),
+    ]);
+    // docs/methane_methods.md §8.12: where 2C does worse has to be said.
+    expect(note[0]).toMatch(/above 1\.29 times UNEP's rate \(2A and 2B: 1\.16\)/);
+    expect(note[0]).toMatch(/off by more than a factor of 1\.5, as with 2A and 2B/);
     expect(labels("no_plume")).toEqual([]);
     for (const spacecraft of ["Sentinel-2A", "Sentinel-2B"])
       expect(notes([], { spacecraft })).toEqual([]);

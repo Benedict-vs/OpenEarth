@@ -94,6 +94,8 @@ export interface NumberRow {
   value: string;
   /** Tooltip on the label, for a row that is easy to misread. */
   hint?: string;
+  /** Shown under the row: what a reader must not miss. */
+  note?: string;
 }
 
 function fmt(value: unknown, digits = 2, unit = ""): string {
@@ -119,15 +121,27 @@ export function detectionNumbers(detail: DetectionDetail): NumberRow[] {
   const r = (detail.result ?? {}) as Record<string, unknown>;
   const calib = (r.calibration ?? {}) as Record<string, unknown>;
   return [
-    { label: "Q (median)", value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h) },
+    {
+      label: "Q (median)",
+      value: formatEmission(detail.q_kg_h, detail.q_sigma_kg_h),
+      // No other rate was measured there.
+      ...(measuredAtSource(detail) && detail.q_kg_h != null
+        ? { hint: SOURCE_RATE_TOOLTIP, note: sourceRateNote(detail.q_kg_h / 1000) }
+        : {}),
+    },
     { label: "IME", value: fmt(detail.ime_kg, 1, "kg") },
     { label: "Plume length L", value: fmt(r.l_m, 0, "m") },
     { label: "U_eff", value: fmt(r.u_eff_ms, 2, "m/s") },
     { label: "U10 ± σ", value: `${fmt(r.u10_ms, 1)} ± ${fmt(r.sigma_u10_ms, 1)} m/s` },
     { label: "Wind from", value: fmt(detail.wind_from_deg, 0, "°") },
     { label: "ΔXCH4 max", value: fmt(detail.xch4_max_ppb, 0, "ppb") },
-    { label: "c (target)", value: fmt(calib.c_target, 4) },
-    { label: "c (reference)", value: fmt(calib.c_ref, 4) },
+    // The band ratio of each image. At a known source the rate does not rest on them.
+    ...(measuredAtSource(detail)
+      ? []
+      : [
+          { label: "c (target)", value: fmt(calib.c_target, 4) },
+          { label: "c (reference)", value: fmt(calib.c_ref, 4) },
+        ]),
     // Only when a source point was given: how far the reported mask is from it.
     ...(typeof r.source_distance_m === "number"
       ? [{ label: "Source → mask", value: fmt(r.source_distance_m, 0, "m") }]
@@ -160,13 +174,42 @@ export function mlDetectionNumbers(detail: DetectionDetail): NumberRow[] {
   ];
 }
 
+/** The source test drew the outline and gave the rate, not the mask rule. */
+function measuredAtSource(detail: DetectionDetail): boolean {
+  return (detail.result as Record<string, unknown> | null)?.mask_domain === "source_signal";
+}
+
+/** UNEP's rate over ours for the middle two thirds of the plumes found at a known source, by our own
+ * rate in t/h (docs/methane_methods.md §8.12). */
+const SOURCE_RATE_CLASSES = [
+  { below: 5, low: 0.7, high: 1.8, lead: "" },
+  { below: 20, low: 0.4, high: 1.1, lead: "Rates of this size tend to read high. " },
+  {
+    below: Infinity,
+    low: 0.1,
+    high: 1,
+    lead: "Rates of this size are very uncertain and usually too high. ",
+  },
+];
+
+/** What the ± leaves out. The error grows with the rate that we read, so one sentence for all
+ * rates would be wrong for the small ones and too mild for the large ones. */
+function sourceRateNote(q: number): string {
+  const { low, high, lead } = SOURCE_RATE_CLASSES.find((c) => q < c.below)!;
+  const here = (factor: number) => Number((q * factor).toPrecision(2));
+  return `${lead}For two in three plumes of this size in our tests, UNEP's rate was ${low} to ${high} times ours, here ${here(low)} to ${here(high)} t/h. The ± does not include this.`;
+}
+
+const SOURCE_RATE_TOOLTIP =
+  "the ± covers the wind, the formula and part of the noise. UNEP's rate, which is an estimate too, lay within it for 58% of the plumes found in our test, below it for 33% and above it for 9%";
+
 /** What the "Visible from (simulated)" row means, and what it does not. */
 const VISIBLE_FROM_TOOLTIP =
-  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes are harder: of UNEP's plumes of 2 t/h or more on fresh images, the automatic composite reference found 72 of 120 above the upper rate, 49 of 98 between the two and 22 of 104 below the lower one. So finding nothing does not prove that the source emits less";
+  "a rough guide, not a detection limit: at the lower rate half, at the upper rate nine in ten simulated plumes from this source would pass the plume-shape test in this scene. Real plumes are harder: of UNEP's plumes of 2 t/h or more on fresh images, the Lab with a source point found 74 of 85 above the upper rate, 52 of 73 between the two and 30 of 68 below the lower one. So finding nothing does not prove that the source emits less";
 
 /** Tooltip for the empirical-noise-floor context (fix 1 + fix 9b). */
 export const NOISE_FLOOR_TOOLTIP =
-  "the median rate this method reports on plume-free scenes from this site (or from all sites). Context only, not a test of a result: many real plumes that we find lie below it too";
+  "the median rate this method reports on plume-free scenes from this site (or from all sites) when no source point is set. Context only, not a test of a result: many real plumes that we find lie below it too";
 
 /** Format a floor Q (kg/h) as "6.3 t/h", or "—". */
 export function formatFloorTh(kgh: number | null | undefined): string {

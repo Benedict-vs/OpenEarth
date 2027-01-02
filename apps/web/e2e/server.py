@@ -57,7 +57,8 @@ from openearth_api.services import (
 # date → (metadata complete, plume strength as peak ΔΩ in mol/m²)
 SCENES = {
     "20240705": (False, 0.0),  # no view angle: must be skipped, not break the search
-    "20240706": (True, 0.11),  # a plume too faint for the mask rule
+    "20240706": (True, 0.11),  # a plume too faint for the mask rule, not for the source test
+    "20240708": (True, 0.0),  # WET_GROUND: no plume, but dark patches, one at the source
     "20240710": (True, 0.0),  # plume-free reference
     "20240712": (True, 0.0),  # FLARE: plume-free, but a gas flare burns next to the source
     "20240715": (True, 1.2),  # reference with its own plume at the source
@@ -73,6 +74,7 @@ SCENES = {
 OTHER_2025 = "20250725"
 CLOUDED = "20240718"  # its tile metadata still says 2 % cloud, as real scenes do
 FLARE = "20240712"
+WET_GROUND = "20240708"
 SOURCE_LON, SOURCE_LAT = 54.2, 38.5  # centre of the site, so of the default area
 
 
@@ -118,6 +120,15 @@ def _fetch_chip(scene: scenes.S2Scene, bbox: Any, **_kwargs: object) -> Retrieva
     if day == CLOUDED:
         cloud = cols < grid.width // 2
         bands = {band: np.where(cloud, 0.75, values) for band, values in bands.items()}
+    if day == WET_GROUND:
+        patches = np.random.default_rng(3)
+        centres = [(row0 + 5, col0 - 4)]
+        centres += patches.uniform(0, grid.height, (60, 2)).tolist()
+        dark = np.zeros(rows.shape)
+        for row, col in centres:
+            edge = np.hypot(rows - row, cols - col) / patches.uniform(8, 16)
+            dark += 0.12 * np.exp(-0.5 * edge**4)
+        bands["B12"] = bands["B12"] * np.exp(-dark)
     if day == FLARE:
         flare = (np.abs(across + 10) <= 1) & (np.abs(along) <= 1)  # 200 m north of the source
         for band, hot in (("B8A", 0.15), ("B11", 0.8), ("B12", 1.4)):

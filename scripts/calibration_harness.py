@@ -5,8 +5,8 @@ Runs ``openearth.methane.detect.analyze`` on every event of ``scripts/data/calib
 and compares the rate with the one published for the same Sentinel-2 image.
 
     uv run python scripts/calibration_harness.py                                # print
-    uv run python scripts/calibration_harness.py --compare 6                    # diff
-    uv run python scripts/calibration_harness.py --freeze-as 6.1                # write
+    uv run python scripts/calibration_harness.py --compare 6.1                  # diff
+    uv run python scripts/calibration_harness.py --freeze-as 6.2                # write
     uv run python scripts/calibration_harness.py --config pinned --compare 5.4
 
 Two configurations:
