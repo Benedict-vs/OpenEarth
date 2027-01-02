@@ -130,6 +130,8 @@ def test_no_data_at_the_edge_of_a_strip_never_counts_as_ground(fill: float) -> N
     whole = mbsp(bands["B11"][:, 10:], bands["B12"][:, 10:])
     cube[:, :10, :] = fill
     bands = _fill_to_reflectance(cube, CHIP_BANDS)
+    assert np.isnan(bands["B12"][:, :10]).all() == (fill == _FILL)
+    assert (np.nan_to_num(bands["B12"][:, :10]) == 0.0).all()  # as the app reads it
     edge = mbsp(bands["B11"], bands["B12"])
     assert edge.c == pytest.approx(whole.c, rel=1e-6)
     assert np.isnan(edge.delta_r[:, :10]).all()

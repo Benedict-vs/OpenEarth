@@ -71,17 +71,19 @@ def _build_scene_image(scene_id: str) -> ee.Image:
 def _fill_to_reflectance(
     cube: NDArray[np.float32], bands: tuple[str, ...]
 ) -> dict[str, NDArray[np.float32]]:
-    """Split a ``(H,W,B)`` DN cube into per-band reflectance, ``_FILL`` and below → NaN.
+    """Split a ``(H,W,B)`` DN cube into per-band reflectance, ``_FILL`` → NaN.
 
     Outside a scene's footprint ``computePixels`` gives 0, which the retrieval leaves out. Another
     way of fetching may put its own fill there, such as -2147483648 in an ``int32`` array. Read as
-    ground it would set the calibration constant of the whole chip (methods §8.11).
+    ground it would set the calibration constant of the whole chip (methods §8.11), so anything
+    below ``_FILL`` becomes the 0 that the app gets. Not NaN: the ML channels tell the two apart.
     """
     out: dict[str, NDArray[np.float32]] = {}
     for i, band in enumerate(bands):
         dn = cube[:, :, i]
         refl = (dn / 1e4).astype(np.float32)
-        refl[dn <= _FILL] = np.nan
+        refl[dn == _FILL] = np.nan
+        refl[dn < _FILL] = 0.0
         out[band] = refl
     return out
 
