@@ -248,6 +248,7 @@ def _detection_out(row: Detection, physics_agreement: str | None = None) -> Dete
         scene_time_utc=row.scene_time_utc,
         q_kg_h=row.q_kg_h,
         q_sigma_kg_h=row.q_sigma_kg_h,
+        rate_range=json.loads(row.result_json).get("rate_range"),
         xch4_max_ppb=row.xch4_max_ppb,
         u10_ms=row.u10_ms,
         wind_from_deg=row.wind_from_deg,

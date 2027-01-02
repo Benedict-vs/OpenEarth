@@ -26,7 +26,7 @@ async function openSite(app: Page): Promise<void> {
 
 const warnings = (app: Page) => app.getByRole("list", { name: "Warnings" });
 
-const RATE_NOTE = /UNEP's rate was .* times ours, here .* t\/h\. The ± does not include this/;
+const RANGE_NOTE = /UNEP's rate lay in this range for two in three plumes like it/;
 
 interface RunOptions {
   target?: string;
@@ -63,8 +63,10 @@ test("a plume is quantified at its source, without a warning on a clean referenc
   await openSite(app);
   await analyze(app, CLEAN);
   await expect(app.getByText("Visible from (simulated)")).toBeVisible();
-  // Beside the rate, not only on hover: the ± alone says too little.
-  await expect(app.getByText(RATE_NOTE)).toBeVisible();
+  // Under the rate, not only on hover, and in the feed too, in place of the ±.
+  await expect(app.getByText(RANGE_NOTE)).toBeVisible();
+  await expect(app.getByRole("row", { name: /^Q \(median\)/ })).not.toContainText("±");
+  await expect(app.locator(".detection-card.active")).toContainText(/\d t\/h \([\d.]+–[\d.]+\)/);
   await expect(warnings(app)).toHaveCount(0);
   await expect(app.locator(".flag-tag")).toHaveCount(0);
 });
@@ -103,7 +105,9 @@ test("the same changed ground is marked when no source is given", async ({ app }
   await openSite(app);
   await analyze(app, CLEAN, { target: WET_GROUND, source: null });
   await expect(app.getByRole("list", { name: "Notes" })).toHaveCount(0);
-  await expect(app.getByText(RATE_NOTE)).toHaveCount(0);
+  // The range was measured at known sources only.
+  await expect(app.getByText(RANGE_NOTE)).toHaveCount(0);
+  await expect(app.getByRole("row", { name: /^Q \(median\)/ })).toContainText("±");
 });
 
 test("a run that marks nothing has no warning about the ground", async ({ app }) => {
@@ -289,6 +293,9 @@ test("a UNEP source opens as a site, and UNEP's plume is compared on the same im
   const section = app.getByTestId("unep-section");
   await expect(section).toContainText("Our mask overlaps the plume UNEP published.");
   await expect(section).toContainText("6.5 ± 1.5 t/h");
+  await expect(section.getByRole("row", { name: /^Our rate/ })).toContainText(
+    /\d t\/h \([\d.]+–[\d.]+\)/,
+  );
   await expect(section).toContainText("not independent evidence");
   await expect(section.getByRole("link", { name: "CC-BY-NC-SA 4.0" })).toBeVisible();
 });

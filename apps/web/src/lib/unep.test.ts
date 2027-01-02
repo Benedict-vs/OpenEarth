@@ -43,13 +43,15 @@ it("leaves the period open for a source only Landsat has seen", () => {
 });
 
 it("sets our numbers beside UNEP's and says when they are not the same object", () => {
-  const ours = { q_kg_h: 5200, q_sigma_kg_h: 2000 };
+  const ours = { q_kg_h: 5200, q_sigma_kg_h: 2000, rate_range: null };
   expect(comparisonRows(plume(0.8), ours).map((r) => r.value)).toEqual([
     "6.5 ± 1.5 t/h",
     "5.2 ± 2.0 t/h",
     "80 %",
     "11 %",
   ]);
+  const rate_range = { p05_kg_h: 1400, p16_kg_h: 2200, p84_kg_h: 6900, p95_kg_h: 9900 };
+  expect(comparisonRows(plume(0.8), { ...ours, rate_range })[1]?.value).toBe("5.2 t/h (2.2–6.9)");
   expect(comparisonVerdict(plume(0.8))).toMatch(/overlaps/);
   expect(comparisonVerdict(plume(0))).toMatch(/not about the same object/);
   expect(comparisonRows(plume(null), ours).map((r) => r.value)).toEqual(["6.5 ± 1.5 t/h", "none"]);

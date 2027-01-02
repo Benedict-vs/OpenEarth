@@ -7,7 +7,7 @@ import {
   matchesFeedFilter,
   tagCounts,
 } from "../../lib/feedFilter";
-import { ML_Q_CAPTION, disagreementBadge, formatEmission } from "../../lib/methane";
+import { ML_Q_CAPTION, disagreementBadge, formatEmission, formatRate } from "../../lib/methane";
 import { labWarnings, warningInfo } from "../../lib/warnings";
 import { useMethaneStore } from "../../stores/methaneStore";
 
@@ -208,7 +208,7 @@ function DetectionCard({
             {formatEmission(detection.q_kg_h, detection.q_sigma_kg_h, { approx: true })}
           </span>
         ) : (
-          formatEmission(detection.q_kg_h, detection.q_sigma_kg_h)
+          formatRate(detection)
         )}
       </div>
       <div className="card-meta">
